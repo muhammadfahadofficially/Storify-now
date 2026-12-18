@@ -673,6 +673,8 @@ export const SETTINGS_SECTION_SCHEMAS = {
     "size",
     "colorMode",
     "glassy",
+    "bgOpacity",
+    "hideOnScroll",
     "showBadges",
     "actionLabel",
     "actionHref",

@@ -47,6 +47,10 @@ export interface BottomBarSettings {
   size: BottomBarSize;
   colorMode: BottomBarColorMode;
   glassy: boolean;
+  /** Background opacity / transparency ratio (0–100%). */
+  bgOpacity: number;
+  /** Smoothly hide on scroll down and glide back on scroll up, synced with the Header. */
+  hideOnScroll: boolean;
   showBadges: boolean;
   actionLabel: string;
   actionHref: string;
@@ -103,6 +107,8 @@ export const DEFAULT_BOTTOM_BAR_SETTINGS: BottomBarSettings = {
   size: "normal",
   colorMode: "auto",
   glassy: true,
+  bgOpacity: 82,
+  hideOnScroll: true,
   showBadges: true,
   actionLabel: "Shop",
   actionHref: "/products",
@@ -156,6 +162,11 @@ export function normalizeBottomBarSettings(value: unknown): BottomBarSettings {
     size: readOneOf(value.size, BOTTOM_BAR_SIZES, defaults.size),
     colorMode: readOneOf(value.colorMode, BOTTOM_BAR_COLOR_MODES, defaults.colorMode),
     glassy: readBoolean(value.glassy, defaults.glassy),
+    bgOpacity:
+      typeof value.bgOpacity === "number" && Number.isFinite(value.bgOpacity)
+        ? Math.min(100, Math.max(0, Math.round(value.bgOpacity)))
+        : defaults.bgOpacity,
+    hideOnScroll: readBoolean(value.hideOnScroll, defaults.hideOnScroll),
     showBadges: readBoolean(value.showBadges, defaults.showBadges),
     actionLabel: readString(value.actionLabel, defaults.actionLabel).trim().slice(0, 24) || defaults.actionLabel,
     actionHref: normalizeHref(value.actionHref, defaults.actionHref),

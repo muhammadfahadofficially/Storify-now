@@ -245,23 +245,36 @@ export interface HeaderSettings {
     defaultCurrency: string;
   };
   mobile: {
-    /** Mobile top bar style: rounded glass pill (Logo | Location + Theme & Menu) or classic compact. */
+    /** Mobile top bar style: rounded glass pill or classic compact. */
     style: "glass-pill" | "classic";
-    /** Apply frosted glass backdrop to the left Logo | Location pill. */
+    /** Apply frosted glass backdrop to the mobile header pills and buttons. */
     glassy: boolean;
-    /** Show Location next to the logo inside the rounded pill on one line. */
+    /** Background opacity / transparency ratio (0–100%, where lower = more transparent glass). */
+    bgOpacity: number;
+    /** Smoothly hide on scroll down and glide back on scroll up, synced with the Bottom Bar. */
+    hideOnScroll: boolean;
+    /** Show the store logo image in the mobile header. */
+    showLogo: boolean;
+    /** Show the store brand name text in the mobile header. */
+    showBrandName: boolean;
+    /** Show Location pill in the sub-row below the top bar. */
     showLocation: boolean;
     /** Show the Dark / Light mode toggle button on the right side. */
     showThemeToggle: boolean;
+    /** Show the Share button on the right side (navigator.share with clipboard fallback). */
+    showShareButton: boolean;
     /** Show the Menu icon + label button on the right side. */
     showMenuButton: boolean;
     /** Short label shown beside the menu icon (default "Menu"). */
     menuButtonLabel: string;
     /** Icon key from the Icon Library for the menu button (default "menu"). */
     menuButtonIcon: string;
-    /** Show cart shortcut in the mobile top bar (off by default when Cart is in the Bottom Bar). */
+    /** Show cart shortcut in the mobile top bar. */
     showCartButton: boolean;
+    /** Show inline auto-typing search bar inside the mobile top header. */
     showSearch: boolean;
+    /** Rotating auto-typing placeholder phrases shown inside the mobile search bar. */
+    searchPlaceholders: string[];
     showAccountSummary: boolean;
     showCategoryShortcuts: boolean;
     showCollections: boolean;
@@ -473,13 +486,23 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
   mobile: {
     style: "glass-pill",
     glassy: true,
+    bgOpacity: 75,
+    hideOnScroll: true,
+    showLogo: true,
+    showBrandName: true,
     showLocation: true,
     showThemeToggle: true,
-    showMenuButton: true,
+    showShareButton: true,
+    showMenuButton: false,
     menuButtonLabel: "Menu",
     menuButtonIcon: "menu",
     showCartButton: false,
-    showSearch: false,
+    showSearch: true,
+    searchPlaceholders: [
+      "Search products...",
+      "Search trending deals...",
+      "Search brands & categories...",
+    ],
     showAccountSummary: true,
     showCategoryShortcuts: true,
     showCollections: true,
@@ -847,6 +870,21 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
           ? mobile.style
           : defaults.mobile.style,
       glassy: normalizeBoolean(mobile.glassy, defaults.mobile.glassy),
+      bgOpacity: normalizeLimit(
+        mobile.bgOpacity,
+        defaults.mobile.bgOpacity,
+        0,
+        100,
+      ),
+      hideOnScroll: normalizeBoolean(
+        mobile.hideOnScroll,
+        defaults.mobile.hideOnScroll,
+      ),
+      showLogo: normalizeBoolean(mobile.showLogo, defaults.mobile.showLogo),
+      showBrandName: normalizeBoolean(
+        mobile.showBrandName,
+        defaults.mobile.showBrandName,
+      ),
       showLocation: normalizeBoolean(
         mobile.showLocation,
         defaults.mobile.showLocation,
@@ -854,6 +892,10 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
       showThemeToggle: normalizeBoolean(
         mobile.showThemeToggle,
         defaults.mobile.showThemeToggle,
+      ),
+      showShareButton: normalizeBoolean(
+        mobile.showShareButton,
+        defaults.mobile.showShareButton,
       ),
       showMenuButton: normalizeBoolean(
         mobile.showMenuButton,
@@ -877,6 +919,12 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
         mobile.showSearch,
         defaults.mobile.showSearch,
       ),
+      searchPlaceholders: (() => {
+        const cleaned = normalizeStringArray(mobile.searchPlaceholders)
+          .map((item) => item.slice(0, 60))
+          .slice(0, 8);
+        return cleaned.length > 0 ? cleaned : defaults.mobile.searchPlaceholders;
+      })(),
       showAccountSummary: normalizeBoolean(
         mobile.showAccountSummary,
         defaults.mobile.showAccountSummary,

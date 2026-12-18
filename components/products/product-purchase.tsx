@@ -18,6 +18,7 @@ import { useQuoteOffers } from "@/hooks/use-quote-offers";
 import { useCollectionOffer } from "@/hooks/use-collection-offer";
 import { useCart } from "@/hooks/use-cart";
 import { toast } from "@/components/ui/toast-notification";
+import { ProductMobileBottomBar } from "@/components/products/product-mobile-bottom-bar";
 import { type Locale } from "@/config/i18n.config";
 import type { ProductFulfillmentNotes } from "@/lib/products/fulfillment-notes";
 import { formatCurrency } from "@/lib/intl/money";
@@ -866,6 +867,8 @@ export function ProductPurchaseProvider({
   return (
     <ProductPurchaseContext.Provider value={purchase}>
       {children}
+
+      <ProductMobileBottomBar />
 
       {purchase.isSizeGuideOpen && (
         <ProductSizeGuide

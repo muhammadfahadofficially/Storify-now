@@ -22,6 +22,7 @@ import { useMobileMenu } from "@/stores/mobile-menu";
 import { useHydrated } from "@/hooks/use-client-value";
 import { type Locale } from "@/config/i18n.config";
 import { TabBar, type TabItem } from "@/components/tab-bar";
+import { isProductDetailPath, useScrollReveal } from "@/hooks/use-scroll-reveal";
 import {
   getDefaultBottomBarSettings,
   normalizeBottomBarSettings,
@@ -88,6 +89,10 @@ export function StoreBottomNav({
   );
 
   const dashboardHref = getRoleDashboardPath(locale, user?.role);
+  const isProductPage = isProductDetailPath(pathname);
+  const { visible: scrollVisible } = useScrollReveal({
+    enabled: config.hideOnScroll && !isMenuOpen && !isAccountOpen,
+  });
 
   useEffect(() => {
     if (!isLoading && isAuthenticated && !isSynced && !dashboardHref) {
@@ -270,7 +275,8 @@ export function StoreBottomNav({
     locale,
   ]);
 
-  if (!config.enabled || tabItems.length === 0) {
+  // Disabled on product detail pages — ProductMobileBottomBar takes over with Add to Cart & Buy Now.
+  if (!config.enabled || tabItems.length === 0 || isProductPage) {
     return null;
   }
 
@@ -324,6 +330,8 @@ export function StoreBottomNav({
           size={config.size}
           colorMode={config.colorMode}
           glassy={config.glassy}
+          bgOpacity={config.bgOpacity}
+          hidden={!scrollVisible}
           value={activeTabId}
           onChange={handleSelect}
           actionLabel={config.actionLabel}

@@ -291,10 +291,10 @@ export function BottomBarStudio() {
             className={cn(
               "flex min-h-[150px] flex-col items-center justify-end rounded-2xl border p-4 transition-colors",
               config.colorMode === "dark"
-                ? "bg-neutral-900"
+                ? "bg-gradient-to-br from-neutral-900 via-indigo-950/60 to-neutral-900"
                 : config.colorMode === "light"
-                  ? "bg-neutral-100"
-                  : "bg-muted/60",
+                  ? "bg-gradient-to-br from-sky-100 via-white to-amber-100"
+                  : "bg-gradient-to-br from-primary/15 via-muted to-secondary/30",
               !config.enabled && "opacity-50",
             )}
           >
@@ -305,6 +305,7 @@ export function BottomBarStudio() {
                 size={config.size}
                 colorMode={config.colorMode}
                 glassy={config.glassy}
+                bgOpacity={config.bgOpacity}
                 value={
                   previewTabs.some((t) => t.id === previewTab)
                     ? previewTab
@@ -432,6 +433,48 @@ export function BottomBarStudio() {
                 onCheckedChange={(showBadges) =>
                   setConfig((prev) => (prev ? { ...prev, showBadges } : prev))
                 }
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border p-3">
+              <div>
+                <p className="text-sm font-medium">Hide on Scroll Down</p>
+                <p className="text-xs text-muted-foreground">
+                  Glides out with the header when scrolling down and returns on scroll up.
+                </p>
+              </div>
+              <Switch
+                checked={config.hideOnScroll}
+                onCheckedChange={(hideOnScroll) =>
+                  setConfig((prev) => (prev ? { ...prev, hideOnScroll } : prev))
+                }
+              />
+            </div>
+
+            <div className="space-y-2 rounded-xl border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium">Background Opacity</p>
+                  <p className="text-xs text-muted-foreground">
+                    Lower values make the bar more transparent &amp; glassy.
+                  </p>
+                </div>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
+                  {config.bgOpacity}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={config.bgOpacity}
+                aria-label="Bottom bar background opacity"
+                onChange={(e) => {
+                  const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                  setConfig((prev) => (prev ? { ...prev, bgOpacity: val } : prev));
+                }}
+                className="h-2 w-full cursor-pointer accent-primary"
               />
             </div>
           </div>

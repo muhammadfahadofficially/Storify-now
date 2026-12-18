@@ -545,6 +545,10 @@ export interface TabBarProps {
   size?: BottomBarSize;
   colorMode?: BottomBarColorMode;
   glassy?: boolean;
+  /** Background opacity percentage (0–100). Lower = more transparent glass. */
+  bgOpacity?: number;
+  /** When true (e.g. scrolling down), hides the bar smoothly with Motion Brew's blur-glide animation. */
+  hidden?: boolean;
   value?: string;
   defaultValue?: string;
   onChange?: (id: string) => void;
@@ -652,6 +656,8 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
     size = "normal",
     colorMode = "auto",
     glassy = false,
+    bgOpacity = 82,
+    hidden = false,
     value,
     defaultValue,
     onChange,
@@ -710,17 +716,30 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
   const isForcedDark = colorMode === "dark";
   const isForcedLight = colorMode === "light";
 
+  const clampedOpacity = Math.min(100, Math.max(0, Math.round(bgOpacity)));
+  const alpha = clampedOpacity / 100;
+  const surfaceBgStyle: React.CSSProperties = {
+    backgroundColor: isForcedDark
+      ? `rgba(24, 24, 27, ${alpha})`
+      : isForcedLight
+        ? `rgba(255, 255, 255, ${alpha})`
+        : `color-mix(in srgb, var(--card) ${clampedOpacity}%, transparent)`,
+  };
+
   const surfaceClass = isForcedDark
-    ? glassy
-      ? "bg-[#18181b]/88 text-white backdrop-blur-xl border border-white/12 shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]"
-      : "bg-[#18181b] text-white border border-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]"
+    ? cn(
+        "text-white border border-white/12 shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]",
+        (glassy || clampedOpacity < 100) && "backdrop-blur-xl",
+      )
     : isForcedLight
-      ? glassy
-        ? "bg-white/88 text-[#242423] backdrop-blur-xl border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)]"
-        : "bg-white text-[#242423] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)]"
-      : glassy
-        ? "bg-white/88 text-[#242423] border border-black/[0.06] backdrop-blur-xl shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:bg-[#18181b]/88 dark:text-white dark:border-white/12 dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]"
-        : "bg-white text-[#242423] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:bg-[#18181b] dark:text-white dark:border dark:border-white/10";
+      ? cn(
+          "text-[#242423] border border-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)]",
+          (glassy || clampedOpacity < 100) && "backdrop-blur-xl",
+        )
+      : cn(
+          "text-foreground border border-border/60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]",
+          (glassy || clampedOpacity < 100) && "backdrop-blur-xl",
+        );
 
   const activePillBg = isForcedDark
     ? "bg-white/[0.12]"
@@ -969,10 +988,21 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       initial={still ? false : { opacity: 0, y: 24, filter: "blur(6px)" }}
-      animate={shown ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
-      transition={{ duration: 0.6, ease: GLIDE }}
+      animate={
+        hidden
+          ? still
+            ? { opacity: 0 }
+            : { opacity: 0, y: 36, filter: "blur(6px)" }
+          : shown
+            ? { opacity: 1, y: 0, filter: "blur(0px)" }
+            : undefined
+      }
+      transition={{ duration: hidden ? 0.34 : 0.5, ease: GLIDE }}
+      style={surfaceBgStyle}
+      aria-hidden={hidden || undefined}
       className={cn(
-        "relative w-[380px] max-w-full rounded-full",
+        "relative w-[380px] max-w-full rounded-full transition-colors duration-200",
+        hidden && "pointer-events-none",
         sz.bar,
         surfaceClass,
         className,
