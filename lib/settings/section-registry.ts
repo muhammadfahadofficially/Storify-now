@@ -674,7 +674,9 @@ export const SETTINGS_SECTION_SCHEMAS = {
     "colorMode",
     "glassy",
     "showBadges",
-    "centerAction",
+    "actionLabel",
+    "actionHref",
+    "actionIcon",
     "tabs",
   ] as const),
   footer: section([
