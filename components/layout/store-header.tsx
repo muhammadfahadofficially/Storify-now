@@ -114,6 +114,7 @@ import {
   darkenHeaderLayout,
 } from "@/lib/site-config/header-layout-scheme";
 import { LocationPickerLazy } from "@/components/layout/location-picker-lazy";
+import { IconLibraryGlyph } from "@/lib/site-config/icon-library";
 import {
   alignItemsValue,
   columnStyle,
@@ -513,6 +514,16 @@ function StoreHeaderBar({
     showMarketSelector && (headerSettings?.mobile.showMarketSelectors ?? true);
   const showMobileThemeSelector =
     showThemeToggle && (headerSettings?.mobile.showThemeSelector ?? true);
+  const mobileStyle = headerSettings?.mobile.style ?? "glass-pill";
+  const mobileGlassy = headerSettings?.mobile.glassy ?? true;
+  const mobileShowLocation = headerSettings?.mobile.showLocation ?? true;
+  const mobileShowThemeToggle = headerSettings?.mobile.showThemeToggle ?? true;
+  const mobileShowMenuButton = headerSettings?.mobile.showMenuButton ?? true;
+  const mobileMenuButtonLabel =
+    headerSettings?.mobile.menuButtonLabel?.trim() || "Menu";
+  const mobileMenuButtonIcon =
+    headerSettings?.mobile.menuButtonIcon?.trim() || "menu";
+  const mobileShowCartButton = headerSettings?.mobile.showCartButton ?? false;
   const rawCategoryPromoHref =
     headerSettings?.categoryMenu.promoHref?.trim() || "";
   const categoryPromoHref =
@@ -2726,45 +2737,171 @@ function StoreHeaderBar({
             })}
           </div>
 
-          {/* Below lg: the compact bar. The cart is the storefront's only
-              cart entry point here, so it renders regardless of the desktop
-              icons; the menu drawer opens from the bottom nav's Menu tab. */}
+          {/* Below lg: Mobile-first header (Glass Pill default or Classic). */}
           <div className={cn(headerContainerClass, "lg:hidden")} style={headerContainerStyle}>
-            <div className="flex items-center justify-between gap-4 py-3">
-              <Link
-                href={`/${locale}`}
-                className="flex min-w-0 shrink-0 items-center gap-2"
-              >
-                {currentLogoUrl ? (
-                  <span
-                    className="relative block h-8 overflow-hidden"
-                    style={{ width: "calc(var(--layout-mobile) * var(--chrome-logo-mobile) + var(--layout-tablet) * var(--chrome-logo-tablet))" }}
+            {mobileStyle === "glass-pill" ? (
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                {/* Left rounded glassy pill: Logo | Location on a single line */}
+                <div
+                  className={cn(
+                    "inline-flex min-w-0 max-w-[68%] items-center gap-2 rounded-full border px-2.5 py-1.5 transition-colors",
+                    mobileGlassy
+                      ? "border-foreground/12 bg-background/70 shadow-[0_2px_10px_rgba(15,23,42,0.06)] backdrop-blur-md dark:border-white/15 dark:bg-white/[0.08]"
+                      : "border-border bg-muted/40",
+                  )}
+                >
+                  <Link
+                    href={`/${locale}`}
+                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"
                   >
-                    <AppImage
-                      src={currentLogoUrl}
-                      alt={headerLogoAlt || storeName || "Logo"}
-                      className="h-8 w-full object-contain object-left"
-                      width={144}
-                      height={32}
-                      priority
-                    />
-                  </span>
-                ) : (
-                  <>
-                    <Store className="h-6 w-6 text-store-link" />
-                    <span className="truncate text-xl font-bold">
-                      {brandName}
-                    </span>
-                  </>
-                )}
-              </Link>
-              <div className="flex shrink-0 items-center gap-4 text-foreground/90">
-                {cartButton(20)}
-              </div>
-            </div>
+                    {currentLogoUrl ? (
+                      <span className="relative block h-5 w-[76px] overflow-hidden sm:w-[88px]">
+                        <AppImage
+                          src={currentLogoUrl}
+                          alt={headerLogoAlt || storeName || "Logo"}
+                          className="h-5 w-full object-contain object-left"
+                          width={96}
+                          height={20}
+                          priority
+                        />
+                      </span>
+                    ) : (
+                      <>
+                        <Store className="h-4 w-4 shrink-0 text-store-link" />
+                        <span className="max-w-[88px] truncate text-xs font-bold leading-none">
+                          {brandName}
+                        </span>
+                      </>
+                    )}
+                  </Link>
 
-            {/* The phone's search row: submits through the same handler,
-                so results and the AI trigger behave identically. */}
+                  {mobileShowLocation ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="h-3.5 w-px shrink-0 bg-foreground/20"
+                      />
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <LocationPickerLazy
+                          appearance="header"
+                          caption={null}
+                          iconSize={12}
+                          className="w-full min-w-0 whitespace-nowrap text-[11px] font-medium leading-none"
+                        />
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+
+                {/* Right compact controls: Dark/Light toggle + Menu icon & text */}
+                <div className="flex shrink-0 items-center gap-1.5 text-foreground/90">
+                  {mobileShowCartButton ? cartButton(18) : null}
+
+                  {mobileShowThemeToggle ? (
+                    <button
+                      type="button"
+                      onClick={handleThemeToggle}
+                      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                      className={cn(
+                        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors active:scale-95",
+                        mobileGlassy
+                          ? "border-foreground/12 bg-background/70 shadow-[0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-md hover:bg-background/90 dark:border-white/15 dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+                          : "border-border bg-muted/40 hover:bg-muted",
+                      )}
+                    >
+                      {isDark ? (
+                        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  ) : null}
+
+                  {mobileShowMenuButton ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(true)}
+                      aria-label={mobileMenuButtonLabel}
+                      className={cn(
+                        "inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold leading-none transition-colors active:scale-95",
+                        mobileGlassy
+                          ? "border-foreground/12 bg-background/70 shadow-[0_2px_8px_rgba(15,23,42,0.05)] backdrop-blur-md hover:bg-background/90 dark:border-white/15 dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+                          : "border-border bg-muted/40 hover:bg-muted",
+                      )}
+                    >
+                      <IconLibraryGlyph
+                        name={mobileMenuButtonIcon}
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
+                      <span className="whitespace-nowrap">{mobileMenuButtonLabel}</span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-4 py-3">
+                <Link
+                  href={`/${locale}`}
+                  className="flex min-w-0 shrink-0 items-center gap-2"
+                >
+                  {currentLogoUrl ? (
+                    <span
+                      className="relative block h-8 overflow-hidden"
+                      style={{ width: "calc(var(--layout-mobile) * var(--chrome-logo-mobile) + var(--layout-tablet) * var(--chrome-logo-tablet))" }}
+                    >
+                      <AppImage
+                        src={currentLogoUrl}
+                        alt={headerLogoAlt || storeName || "Logo"}
+                        className="h-8 w-full object-contain object-left"
+                        width={144}
+                        height={32}
+                        priority
+                      />
+                    </span>
+                  ) : (
+                    <>
+                      <Store className="h-6 w-6 text-store-link" />
+                      <span className="truncate text-xl font-bold">
+                        {brandName}
+                      </span>
+                    </>
+                  )}
+                </Link>
+                <div className="flex shrink-0 items-center gap-3 text-foreground/90">
+                  {mobileShowThemeToggle ? (
+                    <button
+                      type="button"
+                      onClick={handleThemeToggle}
+                      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-muted"
+                    >
+                      {isDark ? (
+                        <Sun className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Moon className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  ) : null}
+                  {cartButton(20)}
+                  {mobileShowMenuButton ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(true)}
+                      aria-label={mobileMenuButtonLabel}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium hover:bg-muted"
+                    >
+                      <IconLibraryGlyph
+                        name={mobileMenuButtonIcon}
+                        className="h-4 w-4 shrink-0"
+                      />
+                      <span>{mobileMenuButtonLabel}</span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            {/* Optional phone search row (controlled from Header Studio → Mobile) */}
             {showSearch && showMobileSearch && (
               <HeaderMobileSearch
                 placeholder={searchPlaceholder}
@@ -2778,12 +2915,8 @@ function StoreHeaderBar({
               />
             )}
 
-            {/* The phone's "Deliver to" strip, under the search the way the
-                marketplace apps draw it. Its own row rather than a slot in
-                the compact bar: the bar has room for a logo and a cart, and
-                a city name truncated to three letters tells nobody where
-                they are. */}
-            {showLocationPicker ? (
+            {/* Classic-only secondary location strip */}
+            {mobileStyle === "classic" && showLocationPicker ? (
               <div className="-mt-1 pb-2">
                 <LocationPickerLazy
                   appearance="header"

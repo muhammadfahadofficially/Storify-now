@@ -1,8 +1,62 @@
-import * as React from "react"
+"use client";
 
-import { cn } from "@/lib/utils"
+import * as React from "react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+import { cn } from "@/lib/utils";
+
+function Input({
+  className,
+  type,
+  value,
+  onFocus,
+  onBlur,
+  onChange,
+  ...props
+}: React.ComponentProps<"input">) {
+  const isNumber = type === "number";
+  // When a controlled numeric field holds 0 and the user backspaces it to "",
+  // many forms run `Number(e.target.value) || 0` which would snap "0" right
+  // back into the box. Keeping the box visually empty while focused lets the
+  // user clear 0 cleanly and type a new number.
+  const [clearedZero, setClearedZero] = React.useState(false);
+
+  const isZeroValue =
+    isNumber && (value === 0 || value === "0");
+
+  const resolvedValue =
+    isNumber && clearedZero && isZeroValue ? "" : value;
+
+  const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
+    if (isNumber && event.currentTarget.value === "0") {
+      event.currentTarget.select();
+    }
+    onFocus?.(event);
+  };
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (isNumber) {
+      const raw = event.target.value;
+      if (raw === "") {
+        setClearedZero(true);
+      } else {
+        setClearedZero(false);
+        if (/^-?0+\d/.test(raw)) {
+          const cleaned = raw.replace(/^(-?)0+(?=\d)/, "$1");
+          event.target.value = cleaned;
+          event.currentTarget.value = cleaned;
+        }
+      }
+    }
+    onChange?.(event);
+  };
+
+  const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    if (clearedZero) {
+      setClearedZero(false);
+    }
+    onBlur?.(event);
+  };
+
   // data-slot goes after the spread: FormControl passes its own down through
   // Slot, and the store theme finds fields by this one.
   return (
@@ -15,9 +69,13 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      {...(value !== undefined ? { value: resolvedValue } : {})}
+      onFocus={handleFocus}
+      onChange={handleChange}
+      onBlur={handleBlur}
       data-slot="input"
     />
-  )
+  );
 }
 
-export { Input }
+export { Input };

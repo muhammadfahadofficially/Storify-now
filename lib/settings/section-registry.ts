@@ -667,6 +667,16 @@ export const SETTINGS_SECTION_SCHEMAS = {
     "utilityMenu",
     "pagesMenu",
   ] as const),
+  bottomBar: section([
+    "enabled",
+    "variant",
+    "size",
+    "colorMode",
+    "glassy",
+    "showBadges",
+    "centerAction",
+    "tabs",
+  ] as const),
   footer: section([
     // The footer AS A LAYOUT, as `header` keeps its own above. It must be
     // listed: the route REPLACES the whole footer object with the

@@ -8,6 +8,7 @@ import { normalizeCheckoutSettings } from "@/lib/checkout/checkout-config";
 import { serviceFeeTaxRate } from "@/lib/checkout/service-fee";
 import { normalizeFooterSettings } from "@/lib/site-config/footer-config";
 import { normalizeHeaderSettings } from "@/lib/site-config/header-config";
+import { normalizeBottomBarSettings } from "@/lib/site-config/bottom-bar-config";
 import { resolveActiveTheme } from "@/lib/storefront/themes/registry";
 import { resolveStoredProductCardConfig } from "@/lib/storefront/themes/product-card";
 import { resolveBrand } from "@/lib/branding/brand";
@@ -62,6 +63,7 @@ export const getStorefrontSettings = unstable_cache(
       returnWindowDays: resolveReturnPolicy(settings).windowDays,
       footerSettings: normalizeFooterSettings(settings.footer),
       headerSettings: normalizeHeaderSettings(settings.header),
+      bottomBarSettings: normalizeBottomBarSettings(settings.bottomBar),
       // The home page's section list is NOT here: it lives in the theme
       // engine's own cached fetcher (lib/storefront/pages/get-home-page.ts).
       /** Fallback locale for translatable section content (`lt()`). */

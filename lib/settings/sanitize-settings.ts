@@ -5,6 +5,7 @@ import { getSettings } from "@/models";
 import { normalizeContentPagesSettings } from "@/lib/site-config/content-pages-config";
 import { normalizeHeaderSettings } from "@/lib/site-config/header-config";
 import { normalizeFooterSettings } from "@/lib/site-config/footer-config";
+import { normalizeBottomBarSettings } from "@/lib/site-config/bottom-bar-config";
 import { normalizeCheckoutSettings } from "@/lib/checkout/checkout-config";
 import {
   normalizeReferralSettings,
@@ -63,6 +64,7 @@ export function sanitizeSettings(settings: unknown): Record<string, unknown> {
     }
   }
   safe.header = normalizeHeaderSettings(safe.header);
+  safe.bottomBar = normalizeBottomBarSettings(safe.bottomBar);
   safe.footer = normalizeFooterSettings(safe.footer);
   safe.checkout = normalizeCheckoutSettings(safe.checkout);
   safe.productCard = resolveStoredProductCardConfig(

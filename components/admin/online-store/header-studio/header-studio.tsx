@@ -31,6 +31,7 @@ import {
 } from "@/lib/site-config/header-layout";
 import { getDefaultHeaderLayout } from "@/lib/site-config/header-layout-default";
 import {
+  getDefaultHeaderSettings,
   normalizeHeaderSettings,
   type HeaderSettings,
 } from "@/lib/site-config/header-config";
@@ -55,6 +56,7 @@ import {
   HeaderStudioPreview,
   type PreviewBrand,
 } from "@/components/admin/online-store/header-studio/header-studio-preview";
+import { MobileHeaderEditor } from "@/components/admin/online-store/header-studio/mobile-header-editor";
 import {
   addRow,
   findColumn,
@@ -530,8 +532,15 @@ export function HeaderStudio({ initialChromeSections, themeColors }: HeaderStudi
               size="sm"
               disabled={isSaving}
               onClick={() => {
-                setLayout(getDefaultHeaderLayout());
-                setSelection(null);
+                if (device === "desktop") {
+                  setLayout(getDefaultHeaderLayout());
+                  setSelection(null);
+                } else {
+                  const defaults = getDefaultHeaderSettings();
+                  setHeader((prev) =>
+                    prev ? { ...prev, mobile: defaults.mobile } : prev,
+                  );
+                }
               }}
             >
               <RotateCcw className="h-4 w-4" />
@@ -588,12 +597,14 @@ export function HeaderStudio({ initialChromeSections, themeColors }: HeaderStudi
           </Button>
         </div>
 
-        <HeaderStudioPreview
-          layout={layout}
-          brand={brand}
-          announcement={announcement}
-          showLocation={header.widgets.showLocationPicker}
-        />
+        <div className="overflow-x-auto">
+          <HeaderStudioPreview
+            layout={layout}
+            brand={brand}
+            announcement={announcement}
+            showLocation={header.widgets.showLocationPicker}
+          />
+        </div>
       </section>
 
       {/* Storefront options the layout tree does not carry are edited in
@@ -693,7 +704,17 @@ export function HeaderStudio({ initialChromeSections, themeColors }: HeaderStudi
       </DndContext>
       </section>
 
-      </> : <p className="py-4 text-sm text-muted-foreground">{tSafe("admin.responsive.compactHeader", "Mobile and tablet use the compact logo, cart and search header. Set their content width, padding and logo width above.")}</p>}
+      </> : (
+        <MobileHeaderEditor
+          mobile={header.mobile}
+          brand={brand}
+          onChange={(patch) =>
+            setHeader((prev) =>
+              prev ? { ...prev, mobile: { ...prev.mobile, ...patch } } : prev,
+            )
+          }
+        />
+      )}
 
       <TemplateDialog
         open={templateOpen}

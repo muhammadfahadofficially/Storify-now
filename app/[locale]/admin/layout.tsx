@@ -79,7 +79,7 @@ export default async function AdminLayout({ children, params }: LayoutProps) {
               posEnabled={canAccessPos}
               storeChannel={storeChannel}
             />
-            <main className="isolate flex-1 min-w-0 space-y-8 overflow-x-clip p-6 md:p-6">
+            <main className="isolate flex-1 min-w-0 space-y-6 overflow-x-clip p-3 sm:p-4 md:space-y-8 md:p-6">
               {children}
             </main>
           </SidebarInset>

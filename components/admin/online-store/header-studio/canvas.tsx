@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { GripVertical, Megaphone, Plus, Trash2 } from "lucide-react";
 import { useDroppable } from "@dnd-kit/core";
 import {
@@ -259,16 +260,17 @@ function CanvasRow({
       </button>
 
       <div
-        className="grid min-w-0 flex-1"
-        style={{
-          // The columns' own shares, as the preview draws them: a 3.2fr
-          // search column reads as the wide one here too, so the canvas
-          // and the header agree on which column is which.
-          gridTemplateColumns: visibleColumns(row)
-            .map((column) => `minmax(0, ${column.width}fr)`)
-            .join(" "),
-          columnGap: row.gap,
-        }}
+        className="flex min-w-0 flex-1 flex-col gap-2 md:grid md:[grid-template-columns:var(--canvas-cols)]"
+        style={
+          {
+            // The columns' own shares on desktop; stacks vertically on phones
+            // so right-side columns and edit buttons are never clipped.
+            "--canvas-cols": visibleColumns(row)
+              .map((column) => `minmax(0, ${column.width}fr)`)
+              .join(" "),
+            columnGap: row.gap,
+          } as CSSProperties
+        }
       >
         {visibleColumns(row).map((column) => (
           <CanvasColumn
@@ -290,7 +292,7 @@ function CanvasRow({
           event.stopPropagation();
           onRemoveRow();
         }}
-        className="flex items-center text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 hover:text-destructive focus-visible:opacity-100"
+        className="flex shrink-0 items-center text-muted-foreground opacity-100 transition-opacity md:opacity-0 md:group-hover/row:opacity-100 hover:text-destructive focus-visible:opacity-100"
       >
         <Trash2 className="h-4 w-4" />
       </button>

@@ -40,6 +40,7 @@ import {
   mergeLegalPagePatch,
 } from "@/lib/site-config/legal-pages";
 import { normalizeFooterSettings } from "@/lib/site-config/footer-config";
+import { normalizeBottomBarSettings } from "@/lib/site-config/bottom-bar-config";
 import { normalizeCheckoutSettings } from "@/lib/checkout/checkout-config";
 import { serviceFeeSaveError } from "@/lib/checkout/service-fee";
 import { quantizeToCurrency } from "@/lib/intl/money";
@@ -1753,6 +1754,9 @@ export const PUT = withApi(
           mergeContentPagesSettings(settings.contentPages, sectionData),
         );
         settings.markModified("contentPages");
+      } else if (section === "bottomBar") {
+        settings.set("bottomBar", normalizeBottomBarSettings(sectionData));
+        settings.markModified("bottomBar");
       } else if (section === "footer") {
         settings.set("footer", normalizeFooterSettings(sectionData));
         settings.markModified("footer");
@@ -1871,6 +1875,9 @@ export const PUT = withApi(
             mergeContentPagesSettings(settings.contentPages, value),
           );
           settings.markModified("contentPages");
+        } else if (key === "bottomBar" && isPlainObject(value)) {
+          settings.set("bottomBar", normalizeBottomBarSettings(value));
+          settings.markModified("bottomBar");
         } else if (key === "footer" && isPlainObject(value)) {
           settings.set("footer", normalizeFooterSettings(value));
           settings.markModified("footer");

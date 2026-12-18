@@ -39,6 +39,7 @@ export interface NumberDraftOptions {
   whenEmpty?: number | "keep";
   /** Applied to every value before it is sent, e.g. rounding to a step. */
   normalize?: (value: number) => number;
+  onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
@@ -56,6 +57,7 @@ export function useNumberDraft({
   max = Number.POSITIVE_INFINITY,
   whenEmpty,
   normalize = (next) => next,
+  onFocus,
   onBlur,
   onKeyDown,
 }: NumberDraftOptions) {
@@ -95,8 +97,16 @@ export function useNumberDraft({
           : String(current),
     min: Number.isFinite(min) ? min : undefined,
     max: Number.isFinite(max) ? max : undefined,
+    onFocus: (event: FocusEvent<HTMLInputElement>) => {
+      if (event.currentTarget.value === "0") {
+        event.currentTarget.select();
+      }
+      onFocus?.(event);
+    },
     onChange: (event: { target: { value: string } }) => {
-      const text = event.target.value;
+      // Strip redundant leading zeros (e.g. "05" -> "5") while preserving "0" and "0.5".
+      const raw = event.target.value;
+      const text = /^-?0+\d/.test(raw) ? raw.replace(/^(-?)0+(?=\d)/, "$1") : raw;
       if (text.trim() === "") {
         if (whenEmpty === "keep") {
           setDraft({ text, value: current });
@@ -144,6 +154,7 @@ export function NumberInput({
   max,
   whenEmpty,
   normalize,
+  onFocus,
   onBlur,
   onKeyDown,
   ...props
@@ -155,6 +166,7 @@ export function NumberInput({
     max,
     whenEmpty,
     normalize,
+    onFocus,
     onBlur,
     onKeyDown,
   });

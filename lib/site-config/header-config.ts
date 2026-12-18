@@ -245,6 +245,22 @@ export interface HeaderSettings {
     defaultCurrency: string;
   };
   mobile: {
+    /** Mobile top bar style: rounded glass pill (Logo | Location + Theme & Menu) or classic compact. */
+    style: "glass-pill" | "classic";
+    /** Apply frosted glass backdrop to the left Logo | Location pill. */
+    glassy: boolean;
+    /** Show Location next to the logo inside the rounded pill on one line. */
+    showLocation: boolean;
+    /** Show the Dark / Light mode toggle button on the right side. */
+    showThemeToggle: boolean;
+    /** Show the Menu icon + label button on the right side. */
+    showMenuButton: boolean;
+    /** Short label shown beside the menu icon (default "Menu"). */
+    menuButtonLabel: string;
+    /** Icon key from the Icon Library for the menu button (default "menu"). */
+    menuButtonIcon: string;
+    /** Show cart shortcut in the mobile top bar (off by default when Cart is in the Bottom Bar). */
+    showCartButton: boolean;
     showSearch: boolean;
     showAccountSummary: boolean;
     showCategoryShortcuts: boolean;
@@ -455,7 +471,15 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
     },
   },
   mobile: {
-    showSearch: true,
+    style: "glass-pill",
+    glassy: true,
+    showLocation: true,
+    showThemeToggle: true,
+    showMenuButton: true,
+    menuButtonLabel: "Menu",
+    menuButtonIcon: "menu",
+    showCartButton: false,
+    showSearch: false,
     showAccountSummary: true,
     showCategoryShortcuts: true,
     showCollections: true,
@@ -818,6 +842,37 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
       ).toUpperCase(),
     },
     mobile: {
+      style:
+        mobile.style === "classic" || mobile.style === "glass-pill"
+          ? mobile.style
+          : defaults.mobile.style,
+      glassy: normalizeBoolean(mobile.glassy, defaults.mobile.glassy),
+      showLocation: normalizeBoolean(
+        mobile.showLocation,
+        defaults.mobile.showLocation,
+      ),
+      showThemeToggle: normalizeBoolean(
+        mobile.showThemeToggle,
+        defaults.mobile.showThemeToggle,
+      ),
+      showMenuButton: normalizeBoolean(
+        mobile.showMenuButton,
+        defaults.mobile.showMenuButton,
+      ),
+      menuButtonLabel:
+        normalizeString(
+          mobile.menuButtonLabel,
+          defaults.mobile.menuButtonLabel,
+        ).trim().slice(0, 16) || defaults.mobile.menuButtonLabel,
+      menuButtonIcon:
+        normalizeString(
+          mobile.menuButtonIcon,
+          defaults.mobile.menuButtonIcon,
+        ).trim() || defaults.mobile.menuButtonIcon,
+      showCartButton: normalizeBoolean(
+        mobile.showCartButton,
+        defaults.mobile.showCartButton,
+      ),
       showSearch: normalizeBoolean(
         mobile.showSearch,
         defaults.mobile.showSearch,

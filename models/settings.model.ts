@@ -33,6 +33,10 @@ import {
   type FooterSettings,
 } from "@/lib/site-config/footer-config";
 import {
+  getDefaultBottomBarSettings,
+  type BottomBarSettings,
+} from "@/lib/site-config/bottom-bar-config";
+import {
   getDefaultCheckoutSettings,
   type CheckoutSettings,
 } from "@/lib/checkout/checkout-config";
@@ -1595,6 +1599,7 @@ interface IOnlineStoreSettings {
 }
 type INotificationSettings = NotificationSettings;
 type IHeaderSettings = HeaderSettings;
+type IBottomBarSettings = BottomBarSettings;
 type IFooterSettings = FooterSettings;
 type ICheckoutSettings = CheckoutSettings;
 
@@ -1913,6 +1918,7 @@ export interface ISettings extends Document {
   aiSalesAgent: IAISalesAgentSettings;
   aiAuthoring: IAIAuthoringSettings;
   header: IHeaderSettings;
+  bottomBar: IBottomBarSettings;
   footer: IFooterSettings;
   /** Storefront checkout appearance (constrained editor, never sectionized). */
   checkout: ICheckoutSettings;
@@ -4630,6 +4636,11 @@ const SettingsSchema = new Schema<ISettings>(
     header: {
       type: Schema.Types.Mixed,
       default: () => getDefaultHeaderSettings(),
+    },
+
+    bottomBar: {
+      type: Schema.Types.Mixed,
+      default: () => getDefaultBottomBarSettings(),
     },
 
     footer: {

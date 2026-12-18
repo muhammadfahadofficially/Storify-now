@@ -9,7 +9,7 @@ export const appConfig = {
   // App Info
   name: DEFAULT_STORE_NAME,
   description: "Multi-vendor E-commerce Platform",
-  version: "1.0.0",
+  version: "3.2.1",
 
   // Default vendor slug (used in single-vendor mode)
   // Multi-vendor mode is controlled via database: settings.multiVendorMode.enabled
