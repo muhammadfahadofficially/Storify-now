@@ -454,6 +454,46 @@ export function BottomBarStudio() {
             <div className="space-y-2 rounded-xl border p-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
+                  <p className="text-sm font-medium">Auto-Hide When Idle</p>
+                  <p className="text-xs text-muted-foreground">
+                    Hides automatically when there is no scrolling or screen touch.
+                  </p>
+                </div>
+                <Switch
+                  checked={config.idleAutoHide}
+                  onCheckedChange={(idleAutoHide) =>
+                    setConfig((prev) => (prev ? { ...prev, idleAutoHide } : prev))
+                  }
+                />
+              </div>
+              {config.idleAutoHide ? (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-xs text-muted-foreground">Hide after</span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={2}
+                      max={15}
+                      step={1}
+                      value={config.idleHideSeconds}
+                      aria-label="Idle auto-hide seconds"
+                      onChange={(e) => {
+                        const sec = Math.min(15, Math.max(2, Number(e.target.value) || 4));
+                        setConfig((prev) => (prev ? { ...prev, idleHideSeconds: sec } : prev));
+                      }}
+                      className="h-2 w-28 cursor-pointer accent-primary"
+                    />
+                    <span className="w-8 text-right text-xs font-semibold tabular-nums">
+                      {config.idleHideSeconds}s
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-2 rounded-xl border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
                   <p className="text-sm font-medium">Background Opacity</p>
                   <p className="text-xs text-muted-foreground">
                     Lower values make the bar more transparent &amp; glassy.

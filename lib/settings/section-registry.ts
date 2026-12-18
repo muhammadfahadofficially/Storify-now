@@ -675,6 +675,8 @@ export const SETTINGS_SECTION_SCHEMAS = {
     "glassy",
     "bgOpacity",
     "hideOnScroll",
+    "idleAutoHide",
+    "idleHideSeconds",
     "showBadges",
     "actionLabel",
     "actionHref",

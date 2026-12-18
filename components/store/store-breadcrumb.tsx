@@ -14,6 +14,7 @@ import { type Locale } from "@/config/i18n.config";
 import { buildLocalePath } from "@/lib/i18n/locale-prefix";
 import { JsonLd, generateBreadcrumbJsonLd } from "@/lib/site-config/seo";
 import { cn } from "@/lib/utils";
+import { HeaderBreadcrumbSync } from "@/components/store/header-breadcrumb-bridge";
 
 interface StoreBreadcrumbItem {
   /** Already-translated text — this component never guesses a label. */
@@ -115,8 +116,18 @@ export function StoreBreadcrumb({
         />
       ) : null}
 
+      <HeaderBreadcrumbSync
+        trail={trail.map((item, index) => ({
+          label: item.label,
+          href:
+            index === lastIndex || !item.href
+              ? undefined
+              : toLocalePath(locale, storeDefault, item.href),
+        }))}
+      />
+
       {hidden ? null : (
-      <Breadcrumb className={cn("mb-6", className)}>
+      <Breadcrumb className={cn("mb-6 hidden lg:block", className)}>
         <BreadcrumbList>
           {trail.map((item, index) => {
             const isCurrent = index === lastIndex || !item.href;

@@ -245,25 +245,31 @@ export interface HeaderSettings {
     defaultCurrency: string;
   };
   mobile: {
-    /** Mobile top bar style: rounded glass pill or classic compact. */
+    /** Mobile top bar style: floating rounded glass capsule or classic compact. */
     style: "glass-pill" | "classic";
-    /** Apply frosted glass backdrop to the mobile header pills and buttons. */
+    /** Bar height/size matching Bottom Bar options. */
+    size: "compact" | "normal" | "large";
+    /** Apply frosted glass backdrop to the floating mobile header capsule. */
     glassy: boolean;
-    /** Background opacity / transparency ratio (0–100%, where lower = more transparent glass). */
+    /** Background opacity / transparency ratio (0–100%, default 82% matching Bottom Bar). */
     bgOpacity: number;
     /** Smoothly hide on scroll down and glide back on scroll up, synced with the Bottom Bar. */
     hideOnScroll: boolean;
     /** Show the store logo image in the mobile header. */
     showLogo: boolean;
-    /** Show the store brand name text in the mobile header. */
+    /** Show the store brand name text on the home header. */
     showBrandName: boolean;
-    /** Show Location pill in the sub-row below the top bar. */
+    /** Animate the store brand name with a smooth theme-color gradient sweep. */
+    animateBrandName: boolean;
+    /** Show clickable Back + auto-scrolling breadcrumb (`Logo | Home > Page`) on sub-pages. */
+    showBreadcrumbInHeader: boolean;
+    /** Optional Location pill in a compact sub-row. */
     showLocation: boolean;
-    /** Show the Dark / Light mode toggle button on the right side. */
+    /** Show the Dark / Light mode toggle button. */
     showThemeToggle: boolean;
-    /** Show the Share button on the right side (navigator.share with clipboard fallback). */
+    /** Show the Share button on product detail pages (never on Home). */
     showShareButton: boolean;
-    /** Show the Menu icon + label button on the right side. */
+    /** Show the Menu button. */
     showMenuButton: boolean;
     /** Short label shown beside the menu icon (default "Menu"). */
     menuButtonLabel: string;
@@ -271,10 +277,27 @@ export interface HeaderSettings {
     menuButtonIcon: string;
     /** Show cart shortcut in the mobile top bar. */
     showCartButton: boolean;
-    /** Show inline auto-typing search bar inside the mobile top header. */
+    /** Show inline auto-typing search bar when enabled. */
     showSearch: boolean;
     /** Rotating auto-typing placeholder phrases shown inside the mobile search bar. */
     searchPlaceholders: string[];
+    /** Customizable right-side action icons (add/remove/reorder from Admin with Icon Library). */
+    actions: Array<{
+      id: string;
+      type:
+        | "theme"
+        | "notifications"
+        | "menu"
+        | "search"
+        | "cart"
+        | "wishlist"
+        | "account"
+        | "custom";
+      icon: string;
+      label: string;
+      href?: string;
+      enabled: boolean;
+    }>;
     showAccountSummary: boolean;
     showCategoryShortcuts: boolean;
     showCollections: boolean;
@@ -485,23 +508,38 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
   },
   mobile: {
     style: "glass-pill",
+    size: "normal",
     glassy: true,
-    bgOpacity: 75,
+    bgOpacity: 82,
     hideOnScroll: true,
     showLogo: true,
     showBrandName: true,
-    showLocation: true,
+    animateBrandName: true,
+    showBreadcrumbInHeader: true,
+    showLocation: false,
     showThemeToggle: true,
     showShareButton: true,
-    showMenuButton: false,
+    showMenuButton: true,
     menuButtonLabel: "Menu",
     menuButtonIcon: "menu",
     showCartButton: false,
-    showSearch: true,
+    showSearch: false,
     searchPlaceholders: [
       "Search products...",
       "Search trending deals...",
       "Search brands & categories...",
+    ],
+    actions: [
+      { id: "theme", type: "theme", icon: "sun", label: "Theme", enabled: true },
+      {
+        id: "notifications",
+        type: "notifications",
+        icon: "bell",
+        label: "Alerts",
+        href: "/account/notifications",
+        enabled: true,
+      },
+      { id: "menu", type: "menu", icon: "menu", label: "Menu", enabled: true },
     ],
     showAccountSummary: true,
     showCategoryShortcuts: true,
@@ -869,6 +907,12 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
         mobile.style === "classic" || mobile.style === "glass-pill"
           ? mobile.style
           : defaults.mobile.style,
+      size:
+        mobile.size === "compact" ||
+        mobile.size === "normal" ||
+        mobile.size === "large"
+          ? mobile.size
+          : defaults.mobile.size,
       glassy: normalizeBoolean(mobile.glassy, defaults.mobile.glassy),
       bgOpacity: normalizeLimit(
         mobile.bgOpacity,
@@ -884,6 +928,14 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
       showBrandName: normalizeBoolean(
         mobile.showBrandName,
         defaults.mobile.showBrandName,
+      ),
+      animateBrandName: normalizeBoolean(
+        mobile.animateBrandName,
+        defaults.mobile.animateBrandName,
+      ),
+      showBreadcrumbInHeader: normalizeBoolean(
+        mobile.showBreadcrumbInHeader,
+        defaults.mobile.showBreadcrumbInHeader,
       ),
       showLocation: normalizeBoolean(
         mobile.showLocation,
@@ -924,6 +976,43 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
           .map((item) => item.slice(0, 60))
           .slice(0, 8);
         return cleaned.length > 0 ? cleaned : defaults.mobile.searchPlaceholders;
+      })(),
+      actions: (() => {
+        const validTypes = new Set([
+          "theme",
+          "notifications",
+          "menu",
+          "search",
+          "cart",
+          "wishlist",
+          "account",
+          "custom",
+        ]);
+        if (!Array.isArray(mobile.actions)) return defaults.mobile.actions;
+        const parsed = mobile.actions
+          .slice(0, 6)
+          .flatMap((entry, idx) => {
+            if (!isRecord(entry)) return [];
+            const type =
+              typeof entry.type === "string" && validTypes.has(entry.type)
+                ? (entry.type as HeaderSettings["mobile"]["actions"][number]["type"])
+                : "custom";
+            const id =
+              normalizeString(entry.id, `action-${idx + 1}`).trim().slice(0, 40) ||
+              `action-${idx + 1}`;
+            const label =
+              normalizeString(entry.label, type).trim().slice(0, 24) || type;
+            const icon =
+              normalizeString(entry.icon, "sparkles").trim().slice(0, 32) ||
+              "sparkles";
+            const href =
+              typeof entry.href === "string" && entry.href.trim()
+                ? entry.href.trim().slice(0, 240)
+                : undefined;
+            const enabled = normalizeBoolean(entry.enabled, true);
+            return [{ id, type, icon, label, href, enabled }];
+          });
+        return parsed.length > 0 ? parsed : defaults.mobile.actions;
       })(),
       showAccountSummary: normalizeBoolean(
         mobile.showAccountSummary,

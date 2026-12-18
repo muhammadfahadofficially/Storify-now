@@ -179,6 +179,31 @@ export function ThemeProvider({
     getServerThemeSnapshot,
   );
 
+  const lastPointerRef = useCallback(() => {
+    return (
+      (window as unknown as { __storifyLastPointer?: { x: number; y: number } })
+        .__storifyLastPointer ?? null
+    );
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const recordPointer = (event: PointerEvent) => {
+      (
+        window as unknown as { __storifyLastPointer?: { x: number; y: number } }
+      ).__storifyLastPointer = { x: event.clientX, y: event.clientY };
+    };
+    window.addEventListener("pointerdown", recordPointer, {
+      capture: true,
+      passive: true,
+    });
+    return () => {
+      window.removeEventListener("pointerdown", recordPointer, {
+        capture: true,
+      });
+    };
+  }, []);
+
   const setTheme = useCallback(
     (value: Theme | ((theme: Theme) => Theme)) => {
       const currentTheme = readStoredTheme(storageKey, defaultTheme);
@@ -186,15 +211,67 @@ export function ThemeProvider({
         typeof value === "function" ? value(currentTheme) : value,
       );
 
-      try {
-        localStorage.setItem(storageKey, nextTheme);
-      } catch {
-        // Ignore storage failures in private browsing or restricted contexts.
+      const commit = () => {
+        try {
+          localStorage.setItem(storageKey, nextTheme);
+        } catch {
+          // Ignore storage failures in private browsing or restricted contexts.
+        }
+        applyTheme(nextTheme, attribute, enableColorScheme);
+        window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+      };
+
+      if (typeof document === "undefined" || nextTheme === currentTheme) {
+        commit();
+        return;
       }
 
-      window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const startViewTransition = (
+        document as unknown as {
+          startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+        }
+      ).startViewTransition;
+
+      if (prefersReduced || typeof startViewTransition !== "function") {
+        commit();
+        return;
+      }
+
+      const pt = lastPointerRef();
+      const x = pt ? pt.x : window.innerWidth / 2;
+      const y = pt ? pt.y : window.innerHeight / 2;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+
+      try {
+        const transition = startViewTransition.call(document, () => {
+          commit();
+        });
+        void transition.ready.then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 560,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          );
+        });
+      } catch {
+        commit();
+      }
     },
-    [defaultTheme, storageKey],
+    [attribute, defaultTheme, enableColorScheme, lastPointerRef, storageKey],
   );
 
   const clearTheme = useCallback(() => {

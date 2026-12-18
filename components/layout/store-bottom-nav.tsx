@@ -91,7 +91,8 @@ export function StoreBottomNav({
   const dashboardHref = getRoleDashboardPath(locale, user?.role);
   const isProductPage = isProductDetailPath(pathname);
   const { visible: scrollVisible } = useScrollReveal({
-    enabled: config.hideOnScroll && !isMenuOpen && !isAccountOpen,
+    enabled: (config.hideOnScroll || config.idleAutoHide) && !isMenuOpen && !isAccountOpen,
+    idleHideMs: config.idleAutoHide ? config.idleHideSeconds * 1000 : 0,
   });
 
   useEffect(() => {

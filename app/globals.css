@@ -2146,3 +2146,65 @@ body[data-store-theme]
 }
 @media (min-width: 1280px) { :root { --theme-container-width: 1280px; } }
 @media (min-width: 1360px) { :root { --theme-container-width: 1360px; } }
+
+/* === Storify v3.2.3: Smooth Circular Theme Wave, Brand Gradient & Header Marquee === */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+@keyframes storify-brand-gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.storify-brand-gradient-text {
+  background-image: linear-gradient(
+    90deg,
+    var(--primary) 0%,
+    var(--store-link, var(--accent-foreground)) 35%,
+    var(--foreground) 65%,
+    var(--primary) 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: storify-brand-gradient 5.5s ease-in-out infinite;
+}
+
+@keyframes storify-crumb-marquee {
+  0%, 16% {
+    transform: translateX(0);
+  }
+  84%, 100% {
+    transform: translateX(calc(-1 * var(--crumb-overflow, 0px)));
+  }
+}
+
+.storify-crumb-marquee {
+  animation: storify-crumb-marquee var(--crumb-duration, 9s) ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storify-brand-gradient-text,
+  .storify-crumb-marquee {
+    animation: none;
+  }
+}

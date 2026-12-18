@@ -640,7 +640,7 @@ export function HeaderStudio({ initialChromeSections, themeColors }: HeaderStudi
           }}
         />
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <StudioCanvas
             layout={layout}
             selection={selection}

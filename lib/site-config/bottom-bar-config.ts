@@ -51,6 +51,10 @@ export interface BottomBarSettings {
   bgOpacity: number;
   /** Smoothly hide on scroll down and glide back on scroll up, synced with the Header. */
   hideOnScroll: boolean;
+  /** Automatically hide when there is no scrolling or touching for a few seconds. */
+  idleAutoHide: boolean;
+  /** Seconds of inactivity before auto-hiding (2–15s, default 4s). */
+  idleHideSeconds: number;
   showBadges: boolean;
   actionLabel: string;
   actionHref: string;
@@ -109,6 +113,8 @@ export const DEFAULT_BOTTOM_BAR_SETTINGS: BottomBarSettings = {
   glassy: true,
   bgOpacity: 82,
   hideOnScroll: true,
+  idleAutoHide: true,
+  idleHideSeconds: 4,
   showBadges: true,
   actionLabel: "Shop",
   actionHref: "/products",
@@ -167,6 +173,12 @@ export function normalizeBottomBarSettings(value: unknown): BottomBarSettings {
         ? Math.min(100, Math.max(0, Math.round(value.bgOpacity)))
         : defaults.bgOpacity,
     hideOnScroll: readBoolean(value.hideOnScroll, defaults.hideOnScroll),
+    idleAutoHide: readBoolean(value.idleAutoHide, defaults.idleAutoHide),
+    idleHideSeconds:
+      typeof value.idleHideSeconds === "number" &&
+      Number.isFinite(value.idleHideSeconds)
+        ? Math.min(15, Math.max(2, Math.round(value.idleHideSeconds)))
+        : defaults.idleHideSeconds,
     showBadges: readBoolean(value.showBadges, defaults.showBadges),
     actionLabel: readString(value.actionLabel, defaults.actionLabel).trim().slice(0, 24) || defaults.actionLabel,
     actionHref: normalizeHref(value.actionHref, defaults.actionHref),

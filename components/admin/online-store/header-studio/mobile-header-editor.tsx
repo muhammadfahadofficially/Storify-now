@@ -2,13 +2,15 @@
 
 import { useState, type CSSProperties } from "react";
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
+  ChevronRight,
   MapPin,
   Moon,
   Plus,
   Search,
   Share2,
-  ShoppingBag,
   Store,
   Sun,
   Trash2,
@@ -33,6 +35,26 @@ import type { HeaderSettings } from "@/lib/site-config/header-config";
 import type { PreviewBrand } from "@/components/admin/online-store/header-studio/header-studio-preview";
 import { cn } from "@/lib/utils";
 
+type MobileAction = HeaderSettings["mobile"]["actions"][number];
+type PreviewScreen = "home" | "subpage" | "product";
+
+const ACTION_TYPES: Array<{ value: MobileAction["type"]; label: string; defaultIcon: IconLibraryKey }> = [
+  { value: "theme", label: "Dark / Light Mode", defaultIcon: "sun" },
+  { value: "notifications", label: "Notifications (Bell)", defaultIcon: "bell" },
+  { value: "menu", label: "Menu Drawer", defaultIcon: "menu" },
+  { value: "search", label: "Search Page", defaultIcon: "search" },
+  { value: "cart", label: "Cart Drawer", defaultIcon: "cart" },
+  { value: "wishlist", label: "Wishlist", defaultIcon: "heart" },
+  { value: "account", label: "Account", defaultIcon: "profile" },
+  { value: "custom", label: "Custom Link", defaultIcon: "sparkles" },
+];
+
+const SIZE_LABELS: Record<HeaderSettings["mobile"]["size"], string> = {
+  compact: "Compact",
+  normal: "Normal",
+  large: "Large",
+};
+
 interface MobileHeaderEditorProps {
   mobile: HeaderSettings["mobile"];
   brand: PreviewBrand;
@@ -45,88 +67,119 @@ export function MobileHeaderEditor({
   onChange,
 }: MobileHeaderEditorProps) {
   const [previewDark, setPreviewDark] = useState(false);
-  const [previewProductMode, setPreviewProductMode] = useState(false);
+  const [previewScreen, setPreviewScreen] = useState<PreviewScreen>("home");
 
   const logoSrc =
     previewDark && brand.darkLogoUrl ? brand.darkLogoUrl : brand.logoUrl;
-  const storeName = brand.storeName || "Your Store";
-  const menuLabel = mobile.menuButtonLabel?.trim() || "Menu";
-  const menuIcon = (mobile.menuButtonIcon || "menu") as IconLibraryKey;
-  const opacity = Math.min(100, Math.max(0, Math.round(mobile.bgOpacity ?? 75)));
+  const storeName = brand.storeName || "Storify";
+  const opacity = Math.min(100, Math.max(0, Math.round(mobile.bgOpacity ?? 82)));
   const alpha = opacity / 100;
+  const size = mobile.size ?? "normal";
+  const actions: MobileAction[] =
+    mobile.actions && mobile.actions.length > 0
+      ? mobile.actions
+      : [
+          { id: "theme", type: "theme", icon: "sun", label: "Theme", enabled: true },
+          {
+            id: "notifications",
+            type: "notifications",
+            icon: "bell",
+            label: "Alerts",
+            href: "/account/notifications",
+            enabled: true,
+          },
+          { id: "menu", type: "menu", icon: "menu", label: "Menu", enabled: true },
+        ];
   const placeholders =
     mobile.searchPlaceholders && mobile.searchPlaceholders.length > 0
       ? mobile.searchPlaceholders
       : ["Search products..."];
 
-  const pillSurfaceStyle: CSSProperties = {
+  const capsuleStyle: CSSProperties = {
     backgroundColor: previewDark
       ? `rgba(24, 24, 27, ${alpha})`
       : `rgba(255, 255, 255, ${alpha})`,
   };
+  const capsuleH =
+    size === "compact" ? "h-11 px-2.5" : size === "large" ? "h-14 px-3.5" : "h-12 px-3";
 
-  const updatePlaceholder = (index: number, value: string) => {
-    const next = [...placeholders];
-    next[index] = value;
-    onChange({ searchPlaceholders: next });
+  const updateAction = (index: number, patch: Partial<MobileAction>) => {
+    const next = actions.map((item, i) => (i === index ? { ...item, ...patch } : item));
+    onChange({ actions: next });
   };
 
-  const addPlaceholder = () => {
-    if (placeholders.length >= 8) return;
+  const moveAction = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= actions.length) return;
+    const next = [...actions];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    onChange({ actions: next });
+  };
+
+  const addAction = () => {
+    if (actions.length >= 6) return;
     onChange({
-      searchPlaceholders: [...placeholders, "Search new arrivals..."],
+      actions: [
+        ...actions,
+        {
+          id: `action-${Date.now()}`,
+          type: "custom",
+          icon: "sparkles",
+          label: "Deals",
+          href: "/products",
+          enabled: true,
+        },
+      ],
     });
   };
 
-  const removePlaceholder = (index: number) => {
-    if (placeholders.length <= 1) return;
-    onChange({
-      searchPlaceholders: placeholders.filter((_, i) => i !== index),
-    });
+  const removeAction = (index: number) => {
+    if (actions.length <= 1) return;
+    onChange({ actions: actions.filter((_, i) => i !== index) });
   };
+
+  const enabledActions = actions.filter((a) => a.enabled);
 
   return (
     <div className="space-y-4">
-      {/* Live Mobile Header Preview */}
+      {/* Live Floating Capsule Preview */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base">Mobile Header Preview</CardTitle>
+              <CardTitle className="text-base">Live Mobile Preview</CardTitle>
               <CardDescription>
-                Preview storefront and product-page back mode with live glass transparency.
+                Real floating glass header preview — switch pages &amp; Light/Dark to test.
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPreviewProductMode((prev) => !prev)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                  previewProductMode
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                {previewProductMode ? "Product Page" : "Storefront"}
-              </button>
+              {(["home", "subpage", "product"] as const).map((screen) => (
+                <button
+                  key={screen}
+                  type="button"
+                  onClick={() => setPreviewScreen(screen)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    previewScreen === screen
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {screen === "home"
+                    ? "Home"
+                    : screen === "subpage"
+                      ? "Sub-page"
+                      : "Product"}
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={() => setPreviewDark((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                {previewDark ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5" />
-                    Light
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5" />
-                    Dark
-                  </>
-                )}
+                {previewDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                {previewDark ? "Light" : "Dark"}
               </button>
             </div>
           </div>
@@ -134,243 +187,169 @@ export function MobileHeaderEditor({
         <CardContent>
           <div
             className={cn(
-              "mx-auto w-full max-w-[390px] overflow-hidden rounded-2xl border p-3 transition-colors",
+              "mx-auto w-full max-w-[390px] overflow-hidden rounded-2xl border p-3 pt-4 transition-colors",
               previewDark
                 ? "border-neutral-800 bg-gradient-to-br from-neutral-900 via-indigo-950/60 to-neutral-950 text-white"
                 : "border-neutral-200 bg-gradient-to-br from-sky-100 via-white to-amber-100 text-neutral-900",
             )}
           >
-            {mobile.style === "glass-pill" ? (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  {previewProductMode ? (
-                    <span
-                      style={pillSurfaceStyle}
-                      className={cn(
-                        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold",
-                        previewDark ? "border-white/15" : "border-black/10",
-                        (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                      )}
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      Back
-                    </span>
+            <div
+              style={capsuleStyle}
+              className={cn(
+                "flex w-full items-center justify-between gap-2 rounded-full border shadow-md transition-colors",
+                previewDark ? "border-white/15" : "border-black/10",
+                (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
+                capsuleH,
+              )}
+            >
+              {/* Left: Pinned Logo + Gradient Name or Breadcrumb */}
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                {mobile.showLogo ? (
+                  logoSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={logoSrc}
+                      alt={storeName}
+                      className="h-5 max-w-[70px] shrink-0 object-contain"
+                    />
                   ) : (
-                    <div
-                      style={pillSurfaceStyle}
-                      className={cn(
-                        "inline-flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border px-2.5",
-                        previewDark ? "border-white/15" : "border-black/10",
-                        (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                      )}
-                    >
-                      {(mobile.showLogo || mobile.showBrandName) ? (
-                        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-                          {mobile.showLogo && logoSrc ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={logoSrc}
-                              alt={storeName}
-                              className="h-4 max-w-[64px] object-contain"
-                            />
-                          ) : mobile.showLogo ? (
-                            <Store className="h-4 w-4 shrink-0 text-primary" />
-                          ) : null}
-                          {mobile.showBrandName && (!logoSrc || !mobile.showLogo) ? (
-                            <span className="max-w-[72px] truncate text-xs font-bold leading-none">
-                              {storeName}
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : null}
-
-                      {(mobile.showLogo || mobile.showBrandName) && mobile.showSearch ? (
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "h-3.5 w-px shrink-0",
-                            previewDark ? "bg-white/25" : "bg-black/20",
-                          )}
-                        />
-                      ) : null}
-
-                      {mobile.showSearch ? (
-                        <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 truncate text-[11px] opacity-70">
-                          <Search className="h-3 w-3 shrink-0" />
-                          <span className="truncate">{placeholders[0]}</span>
-                        </span>
-                      ) : null}
-                    </div>
-                  )}
-
-                  {/* Right buttons: Theme + Share (+ optional Cart/Menu) */}
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {mobile.showCartButton ? (
-                      <span
-                        style={pillSurfaceStyle}
-                        className={cn(
-                          "inline-flex h-9 w-9 items-center justify-center rounded-full border",
-                          previewDark ? "border-white/15" : "border-black/10",
-                          (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                        )}
-                      >
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                      </span>
-                    ) : null}
-
-                    {mobile.showThemeToggle ? (
-                      <button
-                        type="button"
-                        onClick={() => setPreviewDark((prev) => !prev)}
-                        style={pillSurfaceStyle}
-                        className={cn(
-                          "inline-flex h-9 w-9 items-center justify-center rounded-full border",
-                          previewDark ? "border-white/15" : "border-black/10",
-                          (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                        )}
-                        aria-label="Toggle preview theme"
-                      >
-                        {previewDark ? (
-                          <Sun className="h-3.5 w-3.5" />
-                        ) : (
-                          <Moon className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    ) : null}
-
-                    {mobile.showShareButton ? (
-                      <span
-                        style={pillSurfaceStyle}
-                        className={cn(
-                          "inline-flex h-9 w-9 items-center justify-center rounded-full border",
-                          previewDark ? "border-white/15" : "border-black/10",
-                          (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                        )}
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                      </span>
-                    ) : null}
-
-                    {mobile.showMenuButton ? (
-                      <span
-                        style={pillSurfaceStyle}
-                        className={cn(
-                          "inline-flex h-9 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold leading-none",
-                          previewDark ? "border-white/15" : "border-black/10",
-                          (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                        )}
-                      >
-                        <IconLibraryGlyph name={menuIcon} className="h-3.5 w-3.5 shrink-0" />
-                        <span className="whitespace-nowrap">{menuLabel}</span>
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-
-                {/* Sub-row Location pill */}
-                {!previewProductMode && mobile.showLocation ? (
-                  <div className="flex items-center">
-                    <span
-                      style={pillSurfaceStyle}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none",
-                        previewDark ? "border-white/15" : "border-black/10",
-                        (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                      )}
-                    >
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      Your City
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                      <Store className="h-4 w-4" />
                     </span>
-                  </div>
+                  )
                 ) : null}
-              </div>
-            ) : (
-              <div className="flex items-center justify-between gap-3">
-                {previewProductMode ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                    <ArrowLeft className="h-4 w-4" />
-                    Back
-                  </span>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    {mobile.showLogo ? <Store className="h-5 w-5 text-primary" /> : null}
-                    {mobile.showBrandName ? (
-                      <span className="text-sm font-bold">{storeName}</span>
+
+                {previewScreen !== "home" && mobile.showBreadcrumbInHeader ? (
+                  <>
+                    {mobile.showLogo ? (
+                      <span
+                        className={cn(
+                          "h-4 w-px shrink-0",
+                          previewDark ? "bg-white/25" : "bg-black/20",
+                        )}
+                      />
                     ) : null}
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
-                  {mobile.showThemeToggle ? (
-                    previewDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />
-                  ) : null}
-                  {mobile.showShareButton ? <Share2 className="h-4 w-4" /> : null}
-                  {mobile.showCartButton ? <ShoppingBag className="h-4 w-4" /> : null}
-                  {mobile.showMenuButton ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium">
-                      <IconLibraryGlyph name={menuIcon} className="h-4 w-4" />
-                      {menuLabel}
+                    <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[11px]">
+                      <ArrowLeft className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                      <span className="opacity-65">Home</span>
+                      <ChevronRight className="h-3 w-3 shrink-0 opacity-45" />
+                      <span className="truncate font-semibold">
+                        {previewScreen === "product"
+                          ? "Apple iPhone 16 Pro Max"
+                          : "Become a Vendor"}
+                      </span>
                     </span>
-                  ) : null}
-                </div>
+                  </>
+                ) : (
+                  <>
+                    {mobile.showBrandName ? (
+                      <span
+                        className={cn(
+                          "truncate text-sm font-extrabold tracking-tight",
+                          mobile.animateBrandName && "storify-brand-gradient-text",
+                        )}
+                      >
+                        {storeName}
+                      </span>
+                    ) : null}
+                    {mobile.showSearch ? (
+                      <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[11px] opacity-65">
+                        <Search className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{placeholders[0]}</span>
+                      </span>
+                    ) : null}
+                  </>
+                )}
               </div>
-            )}
+
+              {/* Right: Product page -> Theme + Share; Home/Other -> Configured Icons */}
+              <div className="flex shrink-0 items-center gap-1">
+                {previewScreen === "product" ? (
+                  <>
+                    {mobile.showThemeToggle ? (
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full">
+                        {previewDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                      </span>
+                    ) : null}
+                    {mobile.showShareButton ? (
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full">
+                        <Share2 className="h-4 w-4" />
+                      </span>
+                    ) : null}
+                  </>
+                ) : (
+                  enabledActions.map((act) => (
+                    <span
+                      key={act.id}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full"
+                    >
+                      {act.type === "theme" ? (
+                        previewDark ? (
+                          <Sun className="h-4 w-4" />
+                        ) : (
+                          <Moon className="h-4 w-4" />
+                        )
+                      ) : (
+                        <IconLibraryGlyph name={act.icon} className="h-4 w-4" />
+                      )}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {previewScreen !== "product" && mobile.showLocation ? (
+              <div className="mt-1.5 flex items-center">
+                <span
+                  style={capsuleStyle}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium",
+                    previewDark ? "border-white/15" : "border-black/10",
+                  )}
+                >
+                  <MapPin className="h-3 w-3" />
+                  Your City
+                </span>
+              </div>
+            ) : null}
           </div>
         </CardContent>
       </Card>
 
-      {/* Mobile Header Settings */}
+      {/* Size, Transparency & Look (Matches Bottom Bar Controls) */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Mobile Header Settings</CardTitle>
+          <CardTitle className="text-base">Size, Glass &amp; Behavior</CardTitle>
           <CardDescription>
-            Control visibility, glass transparency, scroll behavior, and auto-typing search texts.
+            Same clean controls as your Bottom Bar — changes apply live across mobile pages.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          {/* Style selector */}
+          {/* Header Size */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Header Style</Label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => onChange({ style: "glass-pill" })}
-                className={cn(
-                  "rounded-xl border p-3 text-left transition-colors",
-                  mobile.style === "glass-pill"
-                    ? "border-primary bg-primary/5 ring-1 ring-primary"
-                    : "border-border hover:bg-muted/50",
-                )}
-              >
-                <div className="text-sm font-semibold">Glass Pill (Default)</div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Rounded Logo | Search pill, Theme &amp; Share buttons, and Location sub-row.
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => onChange({ style: "classic" })}
-                className={cn(
-                  "rounded-xl border p-3 text-left transition-colors",
-                  mobile.style === "classic"
-                    ? "border-primary bg-primary/5 ring-1 ring-primary"
-                    : "border-border hover:bg-muted/50",
-                )}
-              >
-                <div className="text-sm font-semibold">Classic Compact</div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Traditional compact header with search and location bars below.
-                </p>
-              </button>
+            <Label className="text-xs font-medium">Header Size</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {(["compact", "normal", "large"] as const).map((sz) => (
+                <Button
+                  key={sz}
+                  type="button"
+                  size="sm"
+                  variant={size === sz ? "default" : "outline"}
+                  onClick={() => onChange({ size: sz })}
+                >
+                  {SIZE_LABELS[sz]}
+                </Button>
+              ))}
             </div>
           </div>
 
-          {/* Transparency Ratio Slider */}
+          {/* Background Opacity / Transparency Slider */}
           <div className="space-y-2 rounded-xl border p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="text-sm font-medium">Background Opacity (Transparency)</div>
                 <p className="text-xs text-muted-foreground">
-                  Lower percentage = more transparent glass; 100% = solid background.
+                  Default 82% matches your Bottom Bar. Lower = more transparent glass.
                 </p>
               </div>
               <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
@@ -393,143 +372,193 @@ export function MobileHeaderEditor({
             />
           </div>
 
-          {/* Independent Visibility & Behavior Toggles */}
+          {/* Feature Toggles */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ToggleRow
               label="Frosted Glass Blur"
-              hint="Soft frosted glass blur behind header pills"
+              hint="Soft see-through blur matching the Bottom Bar"
               checked={mobile.glassy}
               onCheckedChange={(glassy) => onChange({ glassy })}
             />
             <ToggleRow
               label="Hide on Scroll Down"
-              hint="Smoothly hides with the bottom bar on scroll down and glides back on scroll up"
+              hint="Glides out with the Bottom Bar on scroll down & returns on scroll up"
               checked={mobile.hideOnScroll}
               onCheckedChange={(hideOnScroll) => onChange({ hideOnScroll })}
             />
             <ToggleRow
-              label="Show Store Logo"
-              hint="Display your uploaded logo or store icon"
+              label="Show Website Logo"
+              hint="Pinned real logo on the left of the floating bar"
               checked={mobile.showLogo}
               onCheckedChange={(showLogo) => onChange({ showLogo })}
             />
             <ToggleRow
-              label="Show Brand Name"
-              hint="Display store name text when no logo image is set"
+              label="Show Store Name (Home)"
+              hint="Show your website name next to the logo on Home"
               checked={mobile.showBrandName}
               onCheckedChange={(showBrandName) => onChange({ showBrandName })}
             />
             <ToggleRow
-              label="Show Search Bar"
-              hint="Auto-typing search bar inside the top row"
-              checked={mobile.showSearch}
-              onCheckedChange={(showSearch) => onChange({ showSearch })}
+              label="Animated Brand Gradient"
+              hint="Smooth shimmering website color gradient on the store name"
+              checked={mobile.animateBrandName}
+              onCheckedChange={(animateBrandName) => onChange({ animateBrandName })}
             />
             <ToggleRow
-              label="Show Location Pill"
-              hint="Display city/delivery selector below the top bar"
-              checked={mobile.showLocation}
-              onCheckedChange={(showLocation) => onChange({ showLocation })}
+              label="Page Breadcrumb in Header"
+              hint="Show Logo | Home > Page with auto-scroll on sub-pages (no duplicate bar)"
+              checked={mobile.showBreadcrumbInHeader}
+              onCheckedChange={(showBreadcrumbInHeader) =>
+                onChange({ showBreadcrumbInHeader })
+              }
             />
             <ToggleRow
-              label="Show Dark / Light Toggle"
-              hint="Theme switcher button on the top right"
-              checked={mobile.showThemeToggle}
-              onCheckedChange={(showThemeToggle) => onChange({ showThemeToggle })}
-            />
-            <ToggleRow
-              label="Show Share Button"
-              hint="Share current page (native share or copy link)"
+              label="Share Button on Product Pages"
+              hint="Shows Share next to Theme toggle on product pages only (never on Home)"
               checked={mobile.showShareButton}
               onCheckedChange={(showShareButton) => onChange({ showShareButton })}
             />
             <ToggleRow
-              label="Show Menu Button"
-              hint="Optional menu button on the top right"
-              checked={mobile.showMenuButton}
-              onCheckedChange={(showMenuButton) => onChange({ showMenuButton })}
-            />
-            <ToggleRow
-              label="Show Cart Icon"
-              hint="Optional cart shortcut in the mobile top bar"
-              checked={mobile.showCartButton}
-              onCheckedChange={(showCartButton) => onChange({ showCartButton })}
+              label="Show Location Pill Below"
+              hint="Optional city/delivery pill under the floating header"
+              checked={mobile.showLocation}
+              onCheckedChange={(showLocation) => onChange({ showLocation })}
             />
           </div>
+        </CardContent>
+      </Card>
 
-          {/* Auto-typing search placeholder phrases */}
-          {mobile.showSearch ? (
-            <div className="space-y-3 rounded-xl border bg-muted/20 p-3.5">
+      {/* Customizable Header Action Icons */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base">Header Icons &amp; Buttons</CardTitle>
+              <CardDescription>
+                Add, remove, reorder, or pick any icon from the Icon Library for the right side of the header.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={actions.length >= 6}
+              onClick={addAction}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              Add Icon
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2.5">
+          {actions.map((act, idx) => (
+            <div
+              key={act.id}
+              className="space-y-2.5 rounded-xl border bg-muted/20 p-3"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-sm font-medium">Auto-Typing Search Texts</div>
-                  <p className="text-xs text-muted-foreground">
-                    Phrases that type automatically inside the mobile search bar.
-                  </p>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={act.enabled}
+                    onCheckedChange={(enabled) => updateAction(idx, { enabled })}
+                  />
+                  <span className="text-xs font-semibold">
+                    #{idx + 1} · {act.label}
+                  </span>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={placeholders.length >= 8}
-                  onClick={addPlaceholder}
-                >
-                  <Plus className="mr-1 h-3.5 w-3.5" />
-                  Add text
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7"
+                    disabled={idx === 0}
+                    onClick={() => moveAction(idx, -1)}
+                    aria-label="Move up"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7"
+                    disabled={idx === actions.length - 1}
+                    onClick={() => moveAction(idx, 1)}
+                    aria-label="Move down"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                    disabled={actions.length <= 1}
+                    onClick={() => removeAction(idx)}
+                    aria-label="Remove icon"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
-              <div className="space-y-2">
-                {placeholders.map((phrase, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Action</Label>
+                  <select
+                    value={act.type}
+                    onChange={(e) => {
+                      const nextType = e.target.value as MobileAction["type"];
+                      const preset = ACTION_TYPES.find((a) => a.value === nextType);
+                      updateAction(idx, {
+                        type: nextType,
+                        icon: preset?.defaultIcon ?? act.icon,
+                        label: preset?.label.split(" ")[0] ?? act.label,
+                      });
+                    }}
+                    className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs"
+                  >
+                    {ACTION_TYPES.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Icon</Label>
+                  <IconLibraryPicker
+                    value={(act.icon || "sparkles") as IconLibraryKey}
+                    onChange={(icon) => updateAction(idx, { icon })}
+                    className="h-9 w-full"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px]">
+                    {act.type === "custom" ? "Link URL" : "Label"}
+                  </Label>
+                  {act.type === "custom" ? (
                     <Input
-                      value={phrase}
-                      maxLength={60}
-                      placeholder="Search products..."
-                      onChange={(e) => updatePlaceholder(idx, e.target.value)}
+                      value={act.href ?? ""}
+                      placeholder="/products"
+                      onChange={(e) => updateAction(idx, { href: e.target.value })}
                       className="h-9 text-xs"
                     />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      disabled={placeholders.length <= 1}
-                      onClick={() => removePlaceholder(idx)}
-                      aria-label="Remove search text"
-                      className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
+                  ) : (
+                    <Input
+                      value={act.label}
+                      maxLength={24}
+                      onChange={(e) => updateAction(idx, { label: e.target.value })}
+                      className="h-9 text-xs"
+                    />
+                  )}
+                </div>
               </div>
             </div>
-          ) : null}
-
-          {/* Menu button text + Icon Library picker */}
-          {mobile.showMenuButton ? (
-            <div className="grid grid-cols-1 gap-4 rounded-xl border bg-muted/20 p-3.5 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="mobile-menu-btn-label" className="text-xs font-medium">
-                  Menu Button Text
-                </Label>
-                <Input
-                  id="mobile-menu-btn-label"
-                  value={mobile.menuButtonLabel}
-                  maxLength={16}
-                  placeholder="Menu"
-                  onChange={(e) => onChange({ menuButtonLabel: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium">Menu Button Icon</Label>
-                <IconLibraryPicker
-                  value={menuIcon}
-                  onChange={(icon) => onChange({ menuButtonIcon: icon })}
-                  className="w-full"
-                />
-              </div>
-            </div>
-          ) : null}
+          ))}
         </CardContent>
       </Card>
     </div>
