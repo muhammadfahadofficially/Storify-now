@@ -87,7 +87,7 @@ export interface ProductPageProduct {
     width?: number;
     height?: number;
   }[];
-  category?: { _id: string; name: string; slug: string };
+  category?: { _id: string; name: string; slug: string; image?: string; icon?: string };
   brand?: { _id: string; name: string; slug: string; logo?: string };
   tags: string[];
   attributes: { name: string; value: string }[];

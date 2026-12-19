@@ -118,26 +118,40 @@ export async function ProductsListing({
   const showFeatured = sidebar && listingShowsFeatured(layout.featuredProducts, design);
 
   // Cached getters, resolved together — one round trip, not a waterfall.
+  // Resilient parallel fetch: secondary filter/featured queries degrade gracefully
+  // instead of crashing the whole /products page with a 500 Server Error.
   const [
-    { categories, collections, priceRange },
-    brands,
-    featured,
+    filtersResult,
+    brandsResult,
+    featuredResult,
     { headerSettings },
-    outOfStockDisplay,
-    // Opened on one category, the listing is that category's page: its
-    // name for the title, its trail, its sub-departments in the row.
-    listingCategory,
-    // The shopper's saved view; the builder's frame is not their page.
-    initialView,
+    outOfStockResult,
+    listingCategoryResult,
+    initialViewResult,
   ] = await Promise.all([
-    getStorefrontProductFilters(),
-    getStorefrontProductBrands(),
-    showFeatured ? fetchListingFeaturedProducts() : Promise.resolve([]),
+    getStorefrontProductFilters().catch(() => ({
+      categories: [],
+      collections: [],
+      priceRange: null,
+      categoryIds: [],
+    })),
+    getStorefrontProductBrands().catch(() => []),
+    showFeatured
+      ? fetchListingFeaturedProducts().catch(() => [])
+      : Promise.resolve([]),
     getStorefrontSettings(),
-    getStorefrontOutOfStockDisplay(),
-    resolveListingCategory(resource.searchParams),
-    preview ? Promise.resolve(DEFAULT_LISTING_VIEW) : readListingView(),
+    getStorefrontOutOfStockDisplay().catch(() => "show" as const),
+    resolveListingCategory(resource.searchParams).catch(() => null),
+    preview
+      ? Promise.resolve(DEFAULT_LISTING_VIEW)
+      : readListingView().catch(() => DEFAULT_LISTING_VIEW),
   ]);
+  const { categories, collections, priceRange } = filtersResult;
+  const brands = brandsResult;
+  const featured = featuredResult;
+  const outOfStockDisplay = outOfStockResult;
+  const listingCategory = listingCategoryResult;
+  const initialView = initialViewResult;
 
   const { showStockFacet, stockParam, stockSet } = resolveStockFacet(
     search.stock,
@@ -154,7 +168,11 @@ export async function ProductsListing({
   const collection = typeof search.collection === "string" ? search.collection : "";
   const brand = typeof search.brand === "string" ? search.brand : "";
   const searchQuery =
-    typeof search.search === "string" ? search.search : undefined;
+    typeof search.search === "string"
+      ? search.search
+      : typeof search.q === "string"
+        ? search.q
+        : undefined;
   const minPrice =
     typeof search.minPrice === "string" ? search.minPrice : undefined;
   const maxPrice =

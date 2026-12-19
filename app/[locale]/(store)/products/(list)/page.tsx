@@ -69,9 +69,20 @@ export default async function ProductsPage({
   ]);
 
   const searchQuery =
-    typeof search.search === "string" ? search.search : undefined;
-  // The category the listing is opened on, if one: the trail comes from it.
-  const listingCategory = await resolveListingCategory(search);
+    typeof search.search === "string"
+      ? search.search
+      : typeof search.q === "string"
+        ? search.q
+        : undefined;
+  // Normalize legacy `?q=` links into `search` so every downstream query matches.
+  const normalizedSearch =
+    searchQuery && typeof search.search !== "string"
+      ? { ...search, search: searchQuery }
+      : search;
+  // Guard category lookup so a transient DB glitch never crashes the listing with 500.
+  const listingCategory = await resolveListingCategory(normalizedSearch).catch(
+    () => null,
+  );
   const trail = listingCategory
     ? listingCategoryTrail(listingCategory, { searchQuery })
     : [];
@@ -83,7 +94,7 @@ export default async function ProductsPage({
     themeId: storefront.theme.id,
     themeSettings: storefront.theme.settings,
     templateType: "products",
-    resource: { type: "products", searchParams: search, location },
+    resource: { type: "products", searchParams: normalizedSearch, location },
   };
 
   // A listing cover can carry the breadcrumb; then the cover draws it and

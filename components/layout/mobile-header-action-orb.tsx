@@ -28,6 +28,7 @@ interface MobileHeaderActionOrbProps {
   onToggleTheme: () => void;
   onOpenCart: () => void;
   onOpenMenu: () => void;
+  onOpenSearch: () => void;
   onShare: () => void;
   onNavigate: (href: string) => void;
   locale: string;
@@ -50,7 +51,7 @@ const ORB_ICON_CLASS: Record<"compact" | "normal" | "large", string> = {
  * - Clean circle with ZERO dots/hints inside.
  * - Cycles automatically every 10s (configurable in Admin).
  * - Swipe UP or DOWN with finger to immediately switch to the next/previous icon.
- * - Direct tap executes the currently shown action (no dropdown menu).
+ * - Tapping Search opens the centered search popup inside Box 2 instead of navigating to `/products`.
  */
 export function MobileHeaderActionOrb({
   actions,
@@ -66,6 +67,7 @@ export function MobileHeaderActionOrb({
   onToggleTheme,
   onOpenCart,
   onOpenMenu,
+  onOpenSearch,
   onShare,
   onNavigate,
   locale,
@@ -128,7 +130,6 @@ export function MobileHeaderActionOrb({
     const deltaY = e.clientY - pointerStartY.current;
     if (Math.abs(deltaY) >= 18) {
       didSwipe.current = true;
-      // Swipe UP (negative deltaY) -> next icon; Swipe DOWN (positive deltaY) -> previous icon
       stepIcon(deltaY < 0 ? 1 : -1);
     }
   };
@@ -154,20 +155,22 @@ export function MobileHeaderActionOrb({
       onOpenMenu();
       return;
     }
+    if (act.type === "search") {
+      onOpenSearch();
+      return;
+    }
     const dest =
       act.type === "notifications"
         ? `/${locale}/account/notifications`
-        : act.type === "search"
-          ? `/${locale}/products`
-          : act.type === "wishlist"
-            ? `/${locale}/account/wishlist`
-            : act.type === "account"
-              ? `/${locale}/account`
-              : act.href
-                ? /^https?:\/\//i.test(act.href)
-                  ? act.href
-                  : `/${locale}${act.href.startsWith("/") ? act.href : `/${act.href}`}`
-                : `/${locale}`;
+        : act.type === "wishlist"
+          ? `/${locale}/account/wishlist`
+          : act.type === "account"
+            ? `/${locale}/account`
+            : act.href
+              ? /^https?:\/\//i.test(act.href)
+                ? act.href
+                : `/${locale}${act.href.startsWith("/") ? act.href : `/${act.href}`}`
+              : `/${locale}`;
     onNavigate(dest);
   };
 

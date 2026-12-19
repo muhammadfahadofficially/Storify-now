@@ -1,111 +1,239 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "@/components/language/link";
-import type { HeaderBreadcrumbItem } from "@/components/store/header-breadcrumb-bridge";
+import { AppImage } from "@/components/ui/app-image";
+import type {
+  HeaderBreadcrumbItem,
+  HeaderProductContext,
+} from "@/components/store/header-breadcrumb-bridge";
 import { cn } from "@/lib/utils";
 
 interface MobileHeaderBreadcrumbProps {
   items: HeaderBreadcrumbItem[];
-  onBack: () => void;
+  isProductPage?: boolean;
+  productContext?: HeaderProductContext | null;
+  enableProductContext?: boolean;
+  cycleIntervalMs?: number;
   className?: string;
 }
 
+interface HeaderCenterSlide {
+  key: string;
+  label: string;
+  href?: string;
+  logoUrl?: string;
+  logoOnly?: boolean;
+}
+
+function isHomeCrumb(item: HeaderBreadcrumbItem): boolean {
+  const href = (item.href || "").replace(/\/+$/, "");
+  const label = item.label.trim().toLowerCase();
+  if (label === "home") return true;
+  if (href === "" || href === "/") return false;
+  return /^\/[a-z]{2}(?:-[a-z]{2})?$/i.test(href);
+}
+
 /**
- * Inline clickable Back + Breadcrumb trail for the mobile floating header.
- * Keeps the Website Logo fixed on the left while long page/product paths
- * glide smoothly horizontally instead of cutting off half-way.
+ * Box 2 center display for all non-Home pages (v3.2.6):
+ * - Zero Back Arrow icon, zero Home icon, zero "Home" word anywhere.
+ * - On Product Pages: NEVER shows the product title; smoothly cycles vertically
+ *   (like Box 3) between Category (with Admin Category logo + name) and Brand
+ *   (with Admin Brand logo, falling back to Brand name).
+ * - On Sub-pages: shows the exact centered page name; for nested page-into-page
+ *   routes (e.g. Account -> Orders), animates each level one by one vertically.
+ * - Supports finger swipe UP / DOWN to switch slides immediately.
  */
 export function MobileHeaderBreadcrumb({
   items,
-  onBack,
+  isProductPage = false,
+  productContext = null,
+  enableProductContext = true,
+  cycleIntervalMs = 4500,
   className,
 }: MobileHeaderBreadcrumbProps) {
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [overflowPx, setOverflowPx] = useState(0);
+  const reducedMotion = Boolean(useReducedMotion());
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const pointerStartY = useRef<number | null>(null);
+  const didSwipe = useRef(false);
 
-  const key = items.map((i) => `${i.label}:${i.href ?? ""}`).join("|");
+  const slides: HeaderCenterSlide[] = useMemo(() => {
+    // Product Page: Category first -> Brand (Admin logo) second, NEVER product title
+    if (isProductPage && enableProductContext && productContext) {
+      const list: HeaderCenterSlide[] = [];
+      if (productContext.categoryName) {
+        list.push({
+          key: `cat-${productContext.categorySlug || productContext.categoryName}`,
+          label: productContext.categoryName,
+          href: productContext.categorySlug
+            ? `/categories/${encodeURIComponent(productContext.categorySlug)}`
+            : undefined,
+          logoUrl: productContext.categoryLogo || undefined,
+          logoOnly: false,
+        });
+      }
+      if (productContext.brandName || productContext.brandLogo) {
+        list.push({
+          key: `brand-${productContext.brandSlug || productContext.brandName || "logo"}`,
+          label: productContext.brandName || "",
+          href: productContext.brandSlug
+            ? `/brands/${encodeURIComponent(productContext.brandSlug)}`
+            : undefined,
+          logoUrl: productContext.brandLogo || undefined,
+          // When Admin Panel uploaded a real brand logo (e.g. Apple), show the crisp logo!
+          logoOnly: Boolean(productContext.brandLogo),
+        });
+      }
+      if (list.length > 0) return list;
+    }
 
+    // All other pages: strip "Home" completely; if product page without brand/category, skip product title fallback gracefully
+    const filtered = items.filter((item) => !isHomeCrumb(item));
+    const finalItems =
+      isProductPage && filtered.length > 1
+        ? filtered.slice(0, -1)
+        : filtered;
+
+    return finalItems.map((item, idx) => ({
+      key: `crumb-${idx}-${item.label}`,
+      label: item.label,
+      href: item.href,
+      logoUrl: item.logoUrl,
+      logoOnly: false,
+    }));
+  }, [enableProductContext, isProductPage, items, productContext]);
+
+  const slidesSignature = slides.map((s) => s.key).join("|");
+
+  // Reset to first slide cleanly whenever the page or product changes
   useEffect(() => {
-    const viewport = viewportRef.current;
-    const track = trackRef.current;
-    if (!viewport || !track) return;
+    setActiveIndex(0);
+    setDirection(1);
+  }, [slidesSignature]);
 
-    const measure = () => {
-      const diff = Math.ceil(track.scrollWidth - viewport.clientWidth);
-      setOverflowPx(diff > 4 ? diff + 12 : 0);
-    };
+  // Smooth vertical one-by-one cycle when 2+ items exist (Category -> Brand or Page -> Subpage)
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const ms = Math.min(12000, Math.max(2600, Math.round(cycleIntervalMs || 4500)));
+    const id = window.setInterval(() => {
+      setDirection(1);
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [slides.length, cycleIntervalMs, slidesSignature]);
 
-    measure();
+  const stepSlide = (dir: 1 | -1) => {
+    if (slides.length <= 1) return;
+    setDirection(dir);
+    setActiveIndex((prev) => (prev + dir + slides.length) % slides.length);
+  };
 
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(viewport);
-    ro.observe(track);
-    return () => ro.disconnect();
-  }, [key]);
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (slides.length <= 1) return;
+    pointerStartY.current = e.clientY;
+    didSwipe.current = false;
+  };
 
-  const durationSec = Math.max(5.5, Math.min(18, 4 + overflowPx / 28));
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (pointerStartY.current === null || didSwipe.current) return;
+    const deltaY = e.clientY - pointerStartY.current;
+    if (Math.abs(deltaY) >= 16) {
+      didSwipe.current = true;
+      stepSlide(deltaY < 0 ? 1 : -1);
+    }
+  };
+
+  const handlePointerUp = () => {
+    pointerStartY.current = null;
+  };
+
+  const safeIndex =
+    slides.length > 0
+      ? ((activeIndex % slides.length) + slides.length) % slides.length
+      : 0;
+  const current = slides[safeIndex];
+
+  if (!current) return null;
+
+  const content = (
+    <span className="inline-flex max-w-full items-center justify-center gap-2 truncate">
+      {current.logoUrl ? (
+        current.logoOnly ? (
+          <AppImage
+            src={current.logoUrl}
+            alt={current.label || "Brand"}
+            width={92}
+            height={26}
+            className="h-6 w-auto max-w-[96px] object-contain dark:brightness-0 dark:invert"
+          />
+        ) : (
+          <span className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full bg-foreground/[0.06]">
+            <AppImage
+              src={current.logoUrl}
+              alt=""
+              width={20}
+              height={20}
+              className="h-5 w-5 object-cover"
+            />
+          </span>
+        )
+      ) : null}
+      {!current.logoOnly && current.label ? (
+        <span className="truncate text-[13.5px] font-bold tracking-tight text-foreground">
+          {current.label}
+        </span>
+      ) : null}
+    </span>
+  );
 
   return (
-    <div className={cn("flex min-w-0 flex-1 items-center gap-1.5", className)}>
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Go back"
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-foreground/10 active:scale-90"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
-
-      <div
-        ref={viewportRef}
-        className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,black_0%,black_90%,transparent_100%)]"
-      >
-        <div
-          ref={trackRef}
-          style={
-            overflowPx > 0
-              ? ({
-                  "--crumb-overflow": `${overflowPx}px`,
-                  "--crumb-duration": `${durationSec.toFixed(1)}s`,
-                } as CSSProperties)
-              : undefined
+    <div
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      className={cn(
+        "relative flex h-full min-w-0 flex-1 touch-pan-x select-none items-center justify-center overflow-hidden",
+        className,
+      )}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={current.key}
+          initial={
+            reducedMotion
+              ? false
+              : { opacity: 0, y: direction > 0 ? 14 : -14, scale: 0.94 }
           }
-          className={cn(
-            "inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-none",
-            overflowPx > 0 && "storify-crumb-marquee pr-3",
-          )}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={
+            reducedMotion
+              ? { opacity: 0 }
+              : { opacity: 0, y: direction > 0 ? -14 : 14, scale: 0.94 }
+          }
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+          className="flex max-w-full items-center justify-center"
         >
-          {items.map((item, idx) => {
-            const isLast = idx === items.length - 1;
-            return (
-              <Fragment key={`${item.label}-${idx}`}>
-                {idx > 0 ? (
-                  <ChevronRight
-                    className="h-3 w-3 shrink-0 text-foreground/40"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                {item.href && !isLast ? (
-                  <Link
-                    href={item.href}
-                    className="font-medium text-foreground/65 transition-colors hover:text-foreground"
-                  >
-                    {item.label}
-                  </Link>
-                ) : (
-                  <span className="font-semibold text-foreground">
-                    {item.label}
-                  </span>
-                )}
-              </Fragment>
-            );
-          })}
-        </div>
-      </div>
+          {current.href ? (
+            <Link
+              href={current.href}
+              onClick={(e) => {
+                if (didSwipe.current) {
+                  e.preventDefault();
+                  didSwipe.current = false;
+                }
+              }}
+              className="inline-flex max-w-full items-center justify-center transition-opacity hover:opacity-80"
+            >
+              {content}
+            </Link>
+          ) : (
+            content
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

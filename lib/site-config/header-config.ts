@@ -261,8 +261,12 @@ export interface HeaderSettings {
     showBrandName: boolean;
     /** Animate the store brand name with a smooth theme-color gradient sweep. */
     animateBrandName: boolean;
-    /** Show clickable Back + auto-scrolling breadcrumb (`Logo | Home > Page`) on sub-pages. */
+    /** Show page title / Category-Brand cycling in Box 2 on sub-pages & products. */
     showBreadcrumbInHeader: boolean;
+    /** Soft 4-sided animated ambient glow in the upper header (Theme color on Home, Product image color on Product pages). */
+    ambientGlow: boolean;
+    /** Cycle Main + Store logo in Box 1 and Category + Brand logo in Box 2 on Product pages. */
+    productContextHeader: boolean;
     /** Optional Location pill in a compact sub-row. */
     showLocation: boolean;
     /** Show the Dark / Light mode toggle button. */
@@ -520,6 +524,8 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
     showBrandName: true,
     animateBrandName: true,
     showBreadcrumbInHeader: true,
+    ambientGlow: true,
+    productContextHeader: true,
     showLocation: false,
     showThemeToggle: true,
     showShareButton: true,
@@ -936,6 +942,14 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
       showBreadcrumbInHeader: normalizeBoolean(
         mobile.showBreadcrumbInHeader,
         defaults.mobile.showBreadcrumbInHeader,
+      ),
+      ambientGlow: normalizeBoolean(
+        mobile.ambientGlow,
+        defaults.mobile.ambientGlow,
+      ),
+      productContextHeader: normalizeBoolean(
+        mobile.productContextHeader,
+        defaults.mobile.productContextHeader,
       ),
       showLocation: normalizeBoolean(
         mobile.showLocation,

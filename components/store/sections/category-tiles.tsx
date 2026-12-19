@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Package } from "lucide-react";
 import { AppImage } from "@/components/ui/app-image";
 import { useRailEdges } from "@/components/store/scroll-rail";
+import { useAutoScrollRail } from "@/hooks/use-auto-scroll-rail";
 import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
 import { type Locale } from "@/config/i18n.config";
 import {
@@ -91,6 +92,10 @@ export function CategoryTiles({
 
   const scrolls = categoryRowScrolls(style, categories.length);
   const phoneScrolls = style.mobileLayout === "scroll";
+  useAutoScrollRail(trackRef, {
+    enabled: scrolls || phoneScrolls,
+    intervalMs: 3200,
+  });
   const showArrows = scrolls && style.arrows !== "hidden";
   // A scroll row leaves a peek of the next tile only where nothing else
   // says the row continues; a wrapped row fits its columns exactly.

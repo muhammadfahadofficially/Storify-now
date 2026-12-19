@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { type Locale } from "@/config/i18n.config";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAutoScrollRail } from "@/hooks/use-auto-scroll-rail";
 import { ModernProductCard, type ModernProduct } from "@/components/products/modern-product-card";
 import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
 import { useTranslations } from "next-intl";
@@ -43,6 +44,7 @@ export function HomeNewArrivalsCarousel({
   const t = useTranslations("home");
   const tCommon = useTranslations("common");
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  useAutoScrollRail(scrollerRef, { enabled: products.length > 1, intervalMs: 3600 });
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const normalizedDesktopColumns = Number.isFinite(desktopColumns)

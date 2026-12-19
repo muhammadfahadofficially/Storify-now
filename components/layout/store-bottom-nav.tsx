@@ -23,6 +23,7 @@ import { useHydrated } from "@/hooks/use-client-value";
 import { type Locale } from "@/config/i18n.config";
 import { TabBar, type TabItem } from "@/components/tab-bar";
 import { isProductDetailPath, useScrollReveal } from "@/hooks/use-scroll-reveal";
+import { setHeaderOverlayTitle } from "@/components/store/header-breadcrumb-bridge";
 import {
   getDefaultBottomBarSettings,
   normalizeBottomBarSettings,
@@ -276,6 +277,15 @@ export function StoreBottomNav({
     dashboardHref,
     locale,
   ]);
+
+  // Sync Account drawer popup title into header Box 2 while open
+  useEffect(() => {
+    if (isAccountOpen) {
+      setHeaderOverlayTitle(t.has("common.account") ? t("common.account") : "Account");
+      return () => setHeaderOverlayTitle(null);
+    }
+    return undefined;
+  }, [isAccountOpen, t]);
 
   // Reset optimistic highlight once the new route commits
   useEffect(() => {

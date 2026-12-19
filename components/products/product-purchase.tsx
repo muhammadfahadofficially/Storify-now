@@ -19,6 +19,7 @@ import { useCollectionOffer } from "@/hooks/use-collection-offer";
 import { useCart } from "@/hooks/use-cart";
 import { toast } from "@/components/ui/toast-notification";
 import { ProductMobileBottomBar } from "@/components/products/product-mobile-bottom-bar";
+import { ProductAmbientBackdrop } from "@/components/products/product-ambient-backdrop";
 import { type Locale } from "@/config/i18n.config";
 import type { ProductFulfillmentNotes } from "@/lib/products/fulfillment-notes";
 import { formatCurrency } from "@/lib/intl/money";
@@ -862,10 +863,16 @@ export function ProductPurchaseProvider({
   ...props
 }: ProductPurchaseProviderProps) {
   const purchase = useProductPurchaseState(props);
-  const { product, selectedVariant, quantity } = purchase;
+  const { product, selectedVariant, quantity, selectedImage } = purchase;
+  const activeMediaItem = product.media[selectedImage];
+  const activeAmbientImageUrl =
+    activeMediaItem?.type === "image"
+      ? activeMediaItem.url
+      : activeMediaItem?.thumbnailUrl || product.previewImage;
 
   return (
     <ProductPurchaseContext.Provider value={purchase}>
+      <ProductAmbientBackdrop imageUrl={activeAmbientImageUrl} />
       {children}
 
       <ProductMobileBottomBar />

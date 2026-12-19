@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { useRouter } from "@/hooks/use-locale-navigation";
 import { cn } from "@/lib/utils";
 
 interface MobileHeaderSearchPillProps {
-  locale: string;
   placeholders: string[];
+  onOpenSearch: () => void;
   className?: string;
 }
 
@@ -18,18 +17,15 @@ const DEFAULT_PLACEHOLDERS = [
 ];
 
 /**
- * Compact inline search bar with smooth auto-typing placeholder text.
- * Lives inside the mobile header's left rounded glass pill beside the logo.
+ * Compact search trigger with smooth auto-typing placeholder text.
+ * Tapping opens the centered inline search popup in Box 2 of the header
+ * instead of navigating away to `/products`.
  */
 export function MobileHeaderSearchPill({
-  locale,
   placeholders,
+  onOpenSearch,
   className,
 }: MobileHeaderSearchPillProps) {
-  const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [focused, setFocused] = useState(false);
-
   const items =
     placeholders.length > 0 ? placeholders : DEFAULT_PLACEHOLDERS;
 
@@ -40,8 +36,7 @@ export function MobileHeaderSearchPill({
   const activePhrase = items[phraseIdx % items.length] ?? DEFAULT_PLACEHOLDERS[0];
 
   useEffect(() => {
-    // Pause typing loop while the shopper is typing or focused
-    if (focused || query.length > 0 || items.length === 0) return;
+    if (items.length === 0) return;
 
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -76,43 +71,24 @@ export function MobileHeaderSearchPill({
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [activePhrase, charIdx, deleting, focused, items.length, query.length]);
+  }, [activePhrase, charIdx, deleting, items.length]);
 
-  const animatedPlaceholder =
-    focused || query.length > 0
-      ? items[0] ?? "Search..."
-      : activePhrase.slice(0, charIdx) || "\u00A0";
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = query.trim();
-    if (!trimmed) {
-      router.push(`/${locale}/products`);
-      return;
-    }
-    router.push(`/${locale}/products?q=${encodeURIComponent(trimmed)}`);
-  };
+  const animatedPlaceholder = activePhrase.slice(0, charIdx) || "\u00A0";
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      role="search"
-      className={cn("flex min-w-0 flex-1 items-center gap-1.5", className)}
+    <button
+      type="button"
+      onClick={onOpenSearch}
+      aria-label="Open search"
+      className={cn(
+        "flex min-w-0 flex-1 items-center gap-1.5 text-left text-foreground/60 transition-colors hover:text-foreground",
+        className,
+      )}
     >
-      <Search
-        className="h-3.5 w-3.5 shrink-0 text-foreground/60"
-        aria-hidden="true"
-      />
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder={animatedPlaceholder}
-        aria-label="Search store"
-        className="w-full min-w-0 bg-transparent text-[11px] font-medium leading-none text-foreground placeholder:text-foreground/55 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-      />
-    </form>
+      <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate text-[11px] font-medium leading-none">
+        {animatedPlaceholder}
+      </span>
+    </button>
   );
 }

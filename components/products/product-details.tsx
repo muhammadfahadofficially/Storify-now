@@ -413,9 +413,23 @@ export async function ProductDetails({
             : []),
           { label: product.name },
         ];
+        const productHeaderContext = {
+          categoryName: product.category?.name,
+          categorySlug: product.category?.slug,
+          categoryLogo: product.category?.image || undefined,
+          brandName: product.brand?.name,
+          brandSlug: product.brand?.slug,
+          brandLogo: product.brand?.logo || undefined,
+          vendorName: soldByVendor?.storeName,
+          vendorSlug: soldByVendor?.slug,
+          vendorLogo: soldByVendor?.logo || undefined,
+        };
         return (
           <>
-            <HeaderBreadcrumbSync trail={headerTrail} />
+            <HeaderBreadcrumbSync
+              trail={headerTrail}
+              productContext={productHeaderContext}
+            />
             <nav
               aria-label={tf("common.breadcrumb", "Breadcrumb")}
               className="hidden lg:flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"

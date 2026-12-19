@@ -2230,3 +2230,92 @@ body[data-store-theme]
     animation: none;
   }
 }
+
+/* === Storify v3.2.6: Global Skeleton Shimmer & Adaptive 4-Sided Header Ambient Glow === */
+@keyframes storify-skeleton-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.storify-skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  animation: storify-skeleton-sweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .storify-skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes storify-ambient-glow-pulse {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.018);
+  }
+}
+
+/* Home & site-wide upper header 4-sided soft ambient glow (adopts Admin Theme Color) */
+.storify-header-glow-home::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--primary) 26%, transparent) 0%,
+    color-mix(in srgb, var(--store-link, var(--primary)) 22%, transparent) 50%,
+    color-mix(in srgb, var(--primary) 26%, transparent) 100%
+  );
+  filter: blur(12px);
+  pointer-events: none;
+  animation: storify-ambient-glow-pulse 6s ease-in-out infinite;
+}
+
+/* Product Page ONLY header 4-sided soft ambient glow (adopts selected product image colors) */
+.storify-header-glow-product::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: linear-gradient(
+    120deg,
+    rgb(var(--product-ambient-primary, 99 102 241) / 0.3) 0%,
+    rgb(var(--product-ambient-secondary, 56 189 248) / 0.26) 50%,
+    rgb(var(--product-ambient-accent, 168 85 247) / 0.28) 100%
+  );
+  filter: blur(13px);
+  pointer-events: none;
+  transition: background 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: storify-ambient-glow-pulse 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storify-skeleton-shimmer::after,
+  .storify-header-glow-home::before,
+  .storify-header-glow-product::before {
+    animation: none;
+  }
+}

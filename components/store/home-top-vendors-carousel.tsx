@@ -17,6 +17,7 @@ import {
   Store,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAutoScrollRail } from "@/hooks/use-auto-scroll-rail";
 import { Button } from "@/components/ui/button";
 import { AppImage } from "@/components/ui/app-image";
 import { type Locale } from "@/config/i18n.config";
@@ -90,6 +91,7 @@ export function HomeTopVendorsCarousel({
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const isCarousel = display.layout === "carousel";
+  useAutoScrollRail(scrollerRef, { enabled: isCarousel && vendors.length > 1, intervalMs: 4100 });
 
   const updateScrollState = useCallback(() => {
     const el = scrollerRef.current;

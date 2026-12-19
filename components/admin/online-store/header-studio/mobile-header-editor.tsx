@@ -3,9 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
-  ChevronRight,
   MapPin,
   Moon,
   Plus,
@@ -44,7 +42,7 @@ const ACTION_TYPES: Array<{
   defaultIcon: IconLibraryKey;
 }> = [
   { value: "cart", label: "Cart Drawer (with live count)", defaultIcon: "cart" },
-  { value: "search", label: "Search Page", defaultIcon: "search" },
+  { value: "search", label: "Search Popup (in Header)", defaultIcon: "search" },
   { value: "theme", label: "Dark / Light Mode", defaultIcon: "sun" },
   { value: "menu", label: "Menu Drawer", defaultIcon: "menu" },
   { value: "notifications", label: "Notifications (Bell)", defaultIcon: "bell" },
@@ -260,15 +258,10 @@ export function MobileHeaderEditor({
                 )}
               >
                 {previewScreen !== "home" && mobile.showBreadcrumbInHeader ? (
-                  <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[11px]">
-                    <ArrowLeft className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                    <span className="opacity-65">Home</span>
-                    <ChevronRight className="h-3 w-3 shrink-0 opacity-45" />
-                    <span className="truncate font-semibold">
-                      {previewScreen === "product"
-                        ? "Electronics > Apple iPhone 16 Pro"
-                        : "Become a Vendor"}
-                    </span>
+                  <span className="inline-flex min-w-0 flex-1 items-center justify-center truncate text-[13px] font-bold tracking-tight">
+                    {previewScreen === "product"
+                      ? "Electronics  ↕  Apple"
+                      : "Accessibility"}
                   </span>
                 ) : (
                   <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
@@ -465,11 +458,25 @@ export function MobileHeaderEditor({
               onCheckedChange={(animateBrandName) => onChange({ animateBrandName })}
             />
             <ToggleRow
-              label="Page Breadcrumb in Box 2"
-              hint="Show Back + auto-scrolling Home > Page on sub-pages & products"
+              label="Smart Page Title in Box 2"
+              hint="Shows clean page name on sub-pages and cycles Category & Brand logo on products (no arrow or Home word)"
               checked={mobile.showBreadcrumbInHeader}
               onCheckedChange={(showBreadcrumbInHeader) =>
                 onChange({ showBreadcrumbInHeader })
+              }
+            />
+            <ToggleRow
+              label="Header Ambient Glow"
+              hint="Soft 4-sided glow using site theme color on Home & live product image color on Product pages"
+              checked={mobile.ambientGlow ?? true}
+              onCheckedChange={(ambientGlow) => onChange({ ambientGlow })}
+            />
+            <ToggleRow
+              label="Product Page Logo Cycling"
+              hint="Cycles Main + Store logo in Box 1 and Category + Brand logo in Box 2 on product pages"
+              checked={mobile.productContextHeader ?? true}
+              onCheckedChange={(productContextHeader) =>
+                onChange({ productContextHeader })
               }
             />
             <ToggleRow

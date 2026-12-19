@@ -4,10 +4,12 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="skeleton"
-      // The skeleton colour: a neutral grey unless Branding sets one — never
-      // the accent, which on a blue theme made every loading screen pulse
-      // blue and read as content rather than as absence.
-      className={cn("animate-pulse rounded-md bg-skeleton", className)}
+      // Smooth shimmer sweep over the neutral skeleton token (respects Branding
+      // skeleton color and reduced motion automatically across the entire site).
+      className={cn(
+        "storify-skeleton-shimmer relative overflow-hidden rounded-md bg-skeleton",
+        className,
+      )}
       {...props}
     />
   )

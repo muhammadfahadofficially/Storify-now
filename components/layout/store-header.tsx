@@ -121,6 +121,11 @@ import { IconLibraryGlyph } from "@/lib/site-config/icon-library";
 import { toast } from "@/components/ui/toast-notification";
 import { MobileHeaderSearchPill } from "@/components/layout/mobile-header-search-pill";
 import {
+  MobileHeaderSearchInput,
+  MobileHeaderSearchPopup,
+} from "@/components/layout/mobile-header-search-popup";
+import { MobileHeaderLogoOrb } from "@/components/layout/mobile-header-logo-orb";
+import {
   isHomePath,
   isProductDetailPath,
   useScrollReveal,
@@ -129,8 +134,12 @@ import { MobileHeaderBreadcrumb } from "@/components/layout/mobile-header-breadc
 import { MobileHeaderActionOrb } from "@/components/layout/mobile-header-action-orb";
 import {
   deriveFallbackBreadcrumbs,
+  useHeaderAmbientColor,
   useHeaderBreadcrumb,
+  useHeaderOverlayTitle,
+  useHeaderProductContext,
 } from "@/components/store/header-breadcrumb-bridge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   alignItemsValue,
   columnStyle,
@@ -544,6 +553,14 @@ function StoreHeaderBar({
     headerSettings?.mobile.animateBrandName ?? true;
   const mobileShowBreadcrumbInHeader =
     headerSettings?.mobile.showBreadcrumbInHeader ?? true;
+  const mobileAmbientGlow = headerSettings?.mobile.ambientGlow ?? true;
+  const mobileProductContextHeader =
+    headerSettings?.mobile.productContextHeader ?? true;
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchQuery, setMobileSearchQuery] = useState("");
+  useEffect(() => {
+    setMobileSearchOpen(false);
+  }, [pathname]);
   const mobileShowLocation = headerSettings?.mobile.showLocation ?? false;
   const mobileShowThemeToggle = headerSettings?.mobile.showThemeToggle ?? true;
   const mobileShowShareButton = headerSettings?.mobile.showShareButton ?? true;
@@ -580,29 +597,59 @@ function StoreHeaderBar({
   const isHome = isHomePath(pathname, locale);
   const isProductPage = isProductDetailPath(pathname);
   const bridgedBreadcrumbs = useHeaderBreadcrumb();
+  const productHeaderContext = useHeaderProductContext();
+  const productAmbientColor = useHeaderAmbientColor();
+  const overlayTitle = useHeaderOverlayTitle();
+  const activePopupTitle = isCartOpen
+    ? t.has("common.cart")
+      ? t("common.cart")
+      : "Cart"
+    : isOpen
+      ? mobileMenuButtonLabel || "Menu"
+      : overlayTitle;
+
   const resolvedBreadcrumbs = useMemo(() => {
     if (isHome) return [];
     if (bridgedBreadcrumbs && bridgedBreadcrumbs.length > 0) {
       return bridgedBreadcrumbs;
     }
-    return deriveFallbackBreadcrumbs(
-      pathname,
-      locale,
-      t.has("common.home") ? t("common.home") : "Home",
-    );
-  }, [bridgedBreadcrumbs, isHome, locale, pathname, t]);
+    return deriveFallbackBreadcrumbs(pathname, locale);
+  }, [bridgedBreadcrumbs, isHome, locale, pathname]);
 
   const mobileReducedMotion = Boolean(useReducedMotion());
   const { visible: mobileHeaderVisible } = useScrollReveal({
-    enabled: mobileHideOnScroll && !isOpen && !isCartOpen,
+    enabled: mobileHideOnScroll && !isOpen && !isCartOpen && !mobileSearchOpen,
   });
 
-  // Exact same shared RGB glass surface formula & pixel height as Bottom Bar TabBar
+  // Adaptive Header Glow (v3.2.6):
+  // - Product Page ONLY: adopts the selected product image's extracted colors
+  // - Home & other pages: adopts the site's Admin Theme Color combination
+  const useProductAmbientGlow =
+    isProductPage && mobileAmbientGlow && Boolean(productAmbientColor);
+  const useHomeAmbientGlow = !isProductPage && mobileAmbientGlow;
+  const mobileHeaderGlowClass = useProductAmbientGlow
+    ? "storify-header-glow-product"
+    : useHomeAmbientGlow
+      ? "storify-header-glow-home"
+      : "";
+
   const mobileCapsuleBgStyle: CSSProperties = {
-    backgroundColor: `rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%)`,
+    backgroundColor: useProductAmbientGlow && productAmbientColor
+      ? `color-mix(in srgb, rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%) 80%, rgb(${productAmbientColor.primaryRgb} / 0.22))`
+      : useHomeAmbientGlow
+        ? `color-mix(in srgb, rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%) 84%, color-mix(in srgb, var(--primary) 18%, transparent))`
+        : `rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%)`,
+    ...(useProductAmbientGlow && productAmbientColor
+      ? ({
+          "--product-ambient-primary": productAmbientColor.primaryRgb,
+          "--product-ambient-secondary": productAmbientColor.secondaryRgb,
+          "--product-ambient-accent": productAmbientColor.accentRgb,
+          borderColor: `rgb(${productAmbientColor.primaryRgb} / 0.26)`,
+        } as CSSProperties)
+      : {}),
   };
   const mobileGlassSurfaceClass =
-    "border border-border/60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]";
+    "border border-border/60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)] transition-[background-color,border-color] duration-700";
   const mobileBoxCircleSize =
     mobileSize === "compact"
       ? "h-[52px] w-[52px]"
@@ -643,13 +690,6 @@ function StoreHeaderBar({
     toast.info("Share this page: " + url);
   };
 
-  const handleMobileBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-      return;
-    }
-    router.push(`/${locale}/products`);
-  };
   const rawCategoryPromoHref =
     headerSettings?.categoryMenu.promoHref?.trim() || "";
   const categoryPromoHref =
@@ -2874,25 +2914,19 @@ function StoreHeaderBar({
               - Sub-pages: Pinned Real Logo | Clickable Back + Auto-Scrolling Breadcrumb
               - Product pages: Share button appears ONLY on product pages alongside Theme toggle */}
           <motion.div
-            initial={
-              mobileReducedMotion
-                ? false
-                : { opacity: 0, y: -22, filter: "blur(6px)" }
-            }
+            initial={false}
             animate={
               mobileHeaderVisible
                 ? {
                     opacity: 1,
                     y: 0,
-                    filter: "blur(0px)",
-                    transitionEnd: { filter: "none" },
                   }
                 : mobileReducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, y: -32, filter: "blur(6px)" }
+                  : { opacity: 0, y: -32 }
             }
             transition={{
-              duration: mobileHeaderVisible ? 0.48 : 0.34,
+              duration: mobileHeaderVisible ? 0.42 : 0.3,
               ease: [0.22, 1, 0.36, 1],
             }}
             className={cn(
@@ -2904,51 +2938,78 @@ function StoreHeaderBar({
           >
             {mobileStyle === "glass-pill" ? (
               <div className="space-y-1.5 pb-1.5 pt-2.5">
-                {/* 3-Box Floating Glass Mobile Header (exact same height & glass surface as Bottom Bar) */}
+                {/* 3-Box Floating Glass Mobile Header (v3.2.6 — Zero legacy flash, adaptive ambient glow, product logo cycling) */}
                 <div className="mx-auto flex w-full items-center gap-2">
-                  {/* BOX 1 (Left Circle — exact same size as Box 3): Website Logo / Home Button (no slash) */}
+                  {/* BOX 1 (Left Circle): Website Logo on Home/Subpages | Main + Store Logo cycling on Product Pages */}
                   {mobileShowLogo ? (
-                    <Link
-                      href={`/${locale}`}
-                      aria-label={brandName}
-                      style={mobileCapsuleBgStyle}
-                      className={cn(
-                        "relative isolate inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-foreground active:scale-95 transition-transform",
-                        mobileBoxCircleSize,
-                        mobileGlassSurfaceClass,
-                        (mobileGlassy || mobileBgOpacity < 100) && "backdrop-blur-xl",
-                      )}
-                    >
-                      {currentLogoUrl ? (
-                        <AppImage
-                          src={currentLogoUrl}
-                          alt={headerLogoAlt || storeName || "Logo"}
-                          className="h-7 w-7 object-contain"
-                          width={32}
-                          height={32}
-                          priority
-                        />
-                      ) : (
-                        <Store className="h-5 w-5 text-primary" aria-hidden="true" />
-                      )}
-                    </Link>
+                    <MobileHeaderLogoOrb
+                      locale={locale}
+                      brandName={brandName}
+                      mainLogoUrl={currentLogoUrl}
+                      mainLogoAlt={headerLogoAlt || storeName || "Logo"}
+                      vendorName={productHeaderContext?.vendorName}
+                      vendorSlug={productHeaderContext?.vendorSlug}
+                      vendorLogoUrl={productHeaderContext?.vendorLogo}
+                      enableVendorCycle={isProductPage && mobileProductContextHeader}
+                      cycleIntervalMs={Math.min(mobileCycleIntervalMs, 5500)}
+                      sizeClass={mobileBoxCircleSize}
+                      surfaceStyle={mobileCapsuleBgStyle}
+                      surfaceClassName={cn(mobileGlassSurfaceClass, mobileHeaderGlowClass)}
+                      glassy={mobileGlassy}
+                      bgOpacity={mobileBgOpacity}
+                    />
                   ) : null}
 
-                  {/* BOX 2 (Middle Wide Rounded Pill — exact same height as Box 1 & Bottom Bar):
-                      Home: Animated Gradient Website Name | Sub-pages & Products: Back + Auto-Scrolling Breadcrumb */}
+                  {/* BOX 2 (Middle Wide Rounded Pill):
+                      Search Popup Input | Open Sheet Title | Product Category+Brand Logo Cycle | Clean Page Name | Home Store Name */}
                   <div
                     style={mobileCapsuleBgStyle}
                     className={cn(
-                      "relative isolate flex min-w-0 flex-1 items-center overflow-hidden rounded-full text-foreground",
+                      "relative isolate flex min-w-0 flex-1 items-center rounded-full text-foreground",
                       mobileBoxMiddleHeight,
                       mobileGlassSurfaceClass,
+                      mobileHeaderGlowClass,
                       (mobileGlassy || mobileBgOpacity < 100) && "backdrop-blur-xl",
                     )}
                   >
-                    {!isHome && mobileShowBreadcrumbInHeader && resolvedBreadcrumbs.length > 0 ? (
+                    {!mounted && !brandName ? (
+                      <div className="flex w-full items-center justify-center">
+                        <Skeleton className="h-4 w-28 rounded-full" />
+                      </div>
+                    ) : mobileSearchOpen ? (
+                      <MobileHeaderSearchInput
+                        locale={locale}
+                        placeholders={mobileSearchPlaceholders}
+                        query={mobileSearchQuery}
+                        onQueryChange={setMobileSearchQuery}
+                        onClose={() => setMobileSearchOpen(false)}
+                        onSubmitQuery={(trimmed) => {
+                          setMobileSearchOpen(false);
+                          router.push(
+                            `/${locale}/products?search=${encodeURIComponent(trimmed)}`,
+                          );
+                        }}
+                      />
+                    ) : activePopupTitle ? (
+                      <div className="flex min-w-0 flex-1 items-center justify-center">
+                        <span
+                          className={cn(
+                            "truncate text-[15px] font-extrabold tracking-tight leading-none",
+                            mobileAnimateBrandName
+                              ? "storify-brand-gradient-text"
+                              : "text-foreground",
+                          )}
+                        >
+                          {activePopupTitle}
+                        </span>
+                      </div>
+                    ) : !isHome && mobileShowBreadcrumbInHeader ? (
                       <MobileHeaderBreadcrumb
                         items={resolvedBreadcrumbs}
-                        onBack={handleMobileBack}
+                        isProductPage={isProductPage}
+                        productContext={productHeaderContext}
+                        enableProductContext={mobileProductContextHeader}
+                        cycleIntervalMs={Math.min(mobileCycleIntervalMs, 4800)}
                       />
                     ) : (
                       <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
@@ -2972,16 +3033,15 @@ function StoreHeaderBar({
 
                         {showSearch && showMobileSearch ? (
                           <MobileHeaderSearchPill
-                            locale={locale}
                             placeholders={mobileSearchPlaceholders}
+                            onOpenSearch={() => setMobileSearchOpen(true)}
                           />
                         ) : null}
                       </div>
                     )}
                   </div>
 
-                  {/* BOX 3 (Right Circle — exact same size as Box 1):
-                      Animated one-by-one cycling action button (Cart + live count, Search, Theme, Menu, Share on products) */}
+                  {/* BOX 3 (Right Circle): Animated one-by-one cycling action button */}
                   <MobileHeaderActionOrb
                     actions={mobileActions}
                     isDark={isDark}
@@ -2992,10 +3052,11 @@ function StoreHeaderBar({
                     bgOpacity={mobileBgOpacity}
                     cycleIntervalMs={mobileCycleIntervalMs}
                     surfaceStyle={mobileCapsuleBgStyle}
-                    surfaceClassName={mobileGlassSurfaceClass}
+                    surfaceClassName={cn(mobileGlassSurfaceClass, mobileHeaderGlowClass)}
                     onToggleTheme={handleThemeToggle}
                     onOpenCart={() => setIsCartOpen(true)}
                     onOpenMenu={() => setIsOpen(true)}
+                    onOpenSearch={() => setMobileSearchOpen((prev) => !prev)}
                     onShare={handleMobileShare}
                     onNavigate={(dest) => {
                       if (/^https?:\/\//i.test(dest)) {
@@ -3007,6 +3068,19 @@ function StoreHeaderBar({
                     locale={locale}
                   />
                 </div>
+
+                {/* Centered Header Search Popup (opens directly under Box 2 instead of navigating to /products) */}
+                <MobileHeaderSearchPopup
+                  open={mobileSearchOpen}
+                  locale={locale}
+                  query={mobileSearchQuery}
+                  surfaceStyle={mobileCapsuleBgStyle}
+                  surfaceClassName={mobileGlassSurfaceClass}
+                  glassy={mobileGlassy}
+                  bgOpacity={mobileBgOpacity}
+                  onClose={() => setMobileSearchOpen(false)}
+                  onSelectQuery={() => setMobileSearchOpen(false)}
+                />
 
                 {/* Optional Compact Location Sub-Row (only if enabled in Admin) */}
                 {!isProductPage && mobileShowLocation ? (
