@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 
 export const CART_FLY_EVENT = "storify:cart-fly";
 
@@ -108,7 +108,7 @@ export function CartFlyAnimator() {
                 duration: 0.68,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="fixed left-0 top-0 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-primary text-primary-foreground shadow-[0_6px_22px_rgba(0,0,0,0.28)]"
+              className="fixed left-0 top-0 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/60 bg-background/90 text-foreground shadow-[0_6px_22px_rgba(0,0,0,0.22)] backdrop-blur-xl"
             >
               {p.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -118,7 +118,7 @@ export function CartFlyAnimator() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <ShoppingBag className="h-4 w-4" />
+                <ShoppingCart className="h-4 w-4" />
               )}
             </motion.div>
           );

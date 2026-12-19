@@ -480,7 +480,7 @@ export async function ProductDetails({
         return product.brand.logo ? (
           <Link
             href={`/brands/${encodeURIComponent(product.brand.slug)}`}
-            className="flex w-fit items-center hover:opacity-80"
+            className="hidden lg:flex w-fit items-center hover:opacity-80"
             style={{ height: sty.brandLogoHeight }}
             aria-label={product.brand.name}
           >
@@ -501,7 +501,7 @@ export async function ProductDetails({
             </span>
           </Link>
         ) : (
-          <div style={{ height: sty.brandLogoHeight }} aria-hidden />
+          <div className="hidden lg:block" style={{ height: sty.brandLogoHeight }} aria-hidden />
         );
       case "title":
         return (
@@ -532,12 +532,12 @@ export async function ProductDetails({
               soldBy ? "justify-between" : "justify-end",
             )}
           >
-            {soldBy}
+            <div className="hidden lg:block">{soldBy}</div>
             {chat}
           </div>
-        ) : (
-          soldBy
-        );
+        ) : soldBy ? (
+          <div className="hidden lg:block">{soldBy}</div>
+        ) : null;
       }
       case "rating": {
         const starStyle = sty.ratingColor

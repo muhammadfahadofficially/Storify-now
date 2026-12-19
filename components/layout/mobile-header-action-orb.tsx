@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Moon, Share2, ShoppingBag, Sun } from "lucide-react";
+import { Moon, Share2, ShoppingCart, Sun } from "lucide-react";
 import { CART_FLY_EVENT } from "@/components/layout/cart-fly-animator";
 import { useCart } from "@/hooks/use-cart";
 import { IconLibraryGlyph } from "@/lib/site-config/icon-library";
@@ -220,7 +220,7 @@ export function MobileHeaderActionOrb({
 
   const renderGlyph = (act: EffectiveAction, iconClass: string) => {
     if (act.id === "__cart_fly__") {
-      return <ShoppingBag className={iconClass} aria-hidden="true" />;
+      return <ShoppingCart className={iconClass} aria-hidden="true" />;
     }
     if (act.type === "share") {
       return <Share2 className={iconClass} aria-hidden="true" />;

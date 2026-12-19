@@ -2288,7 +2288,7 @@ body[data-store-theme]
   background: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in srgb, var(--primary) 22%, white) 50%,
+    rgba(255, 255, 255, 0.34) 50%,
     transparent 100%
   );
   animation: storify-slide-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;

@@ -27,6 +27,7 @@ import {
   thumbnailTileMaxWidthClass,
 } from "@/components/products/gallery-layout";
 import { Badge } from "@/components/ui/badge";
+import { ProductFanCarousel } from "@/components/products/product-fan-carousel";
 import { useFallbackTranslator } from "@/hooks/use-fallback-translator";
 import { useIdlePreload } from "@/hooks/use-idle-preload";
 import {
@@ -306,6 +307,38 @@ export function ProductImageGallery({
       <div className="flex min-h-[300px] items-center justify-center rounded-lg border border-border/50 bg-muted/30 text-sm text-muted-foreground">
         {tf("product.gallery.noImage", "No image")}
       </div>
+    );
+  }
+
+  // Default / carousel / bottom / left product gallery uses the 3D Fanned Card Carousel (Storify v3.2.8)
+  if (layout !== "grid" && layout !== "vertical") {
+    return (
+      <>
+        <ProductFanCarousel
+          media={media}
+          productName={productName}
+          selectedIndex={selectedIndex}
+          onSelect={(idx) => {
+            setTransformOrigin("50% 50%");
+            setIsZoomEnabled(false);
+            onSelect(idx);
+          }}
+          discountPercentage={discountPercentage}
+          fitFor={fitFor}
+          imagePadding={imagePadding}
+          onOpenFullscreen={openViewer}
+        />
+        {viewerUsed ? (
+          <ProductGalleryViewer
+            open={isFullscreenOpen}
+            onOpenChange={setIsFullscreenOpen}
+            media={media}
+            productName={productName}
+            selectedIndex={selectedIndex}
+            onSelect={onSelect}
+          />
+        ) : null}
+      </>
     );
   }
 

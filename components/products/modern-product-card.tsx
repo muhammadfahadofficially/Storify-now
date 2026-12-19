@@ -8,7 +8,7 @@ import {
   Heart,
   Scale,
   Star,
-  ShoppingBag,
+  ShoppingCart,
   Loader2,
   Check,
   ChevronRight,
@@ -549,10 +549,6 @@ export const ModernProductCard = memo(function ModernProductCard({
   // shopper to the request form, and a hover-only cue leaves a phone with no
   // visible route to it.
   const persistentCart = cartOn && (vis.cartButtonAlways || quoteOnly);
-  const overlayCart =
-    cartOn &&
-    !quoteOnly &&
-    !(persistentCart && cardAction.cart === "add-to-cart");
   // The hover bar exists only where a pointer can hover. A phone never shows
   // it — the corner button stands in — yet rendering it there put fourteen
   // invisible elements per card into the HTML and into hydration: a fifth of
@@ -974,7 +970,7 @@ export const ModernProductCard = memo(function ModernProductCard({
             {/* Dedicated Animated Bottom-Right Add-to-Cart Icon (Storify v3.2.7):
                 Replaces Quick View & '+' clutter with one sleek animated bag button
                 (spinner -> green checkmark -> flies item up into Header Box 3). */}
-            {overlayCart && !isUnavailable && (
+            {cartOn && !quoteOnly && !isUnavailable && (
               <button
                 type="button"
                 onClick={handleAddToCart}
@@ -991,7 +987,7 @@ export const ModernProductCard = memo(function ModernProductCard({
                   "absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.22)] transition-all duration-300 before:absolute before:-inset-1.5 before:content-[''] hover:scale-105 active:scale-90",
                   justAddedToCart
                     ? "bg-emerald-500 text-white scale-105 shadow-[0_6px_18px_rgba(16,185,129,0.45)]"
-                    : "bg-primary text-primary-foreground hover:bg-primary/90",
+                    : "border border-white/45 bg-background/85 text-foreground backdrop-blur-xl hover:bg-background dark:border-white/15",
                 )}
               >
                 {isAddingToCart ? (
@@ -1001,7 +997,7 @@ export const ModernProductCard = memo(function ModernProductCard({
                 ) : needsVariantSelection ? (
                   <ChevronRight className="h-4 w-4" />
                 ) : (
-                  <ShoppingBag className="h-4 w-4" />
+                  <ShoppingCart className="h-4 w-4" />
                 )}
               </button>
             )}

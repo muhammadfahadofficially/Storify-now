@@ -9,18 +9,31 @@ import {
   Loader2,
   Minus,
   Plus,
-  ShoppingBag,
+  ShoppingCart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSwatchColor, isColorOptionName } from "@/lib/products/color-swatch";
 import { dispatchCartFlyEvent } from "@/components/layout/cart-fly-animator";
+import { useScrollReveal } from "@/hooks/use-scroll-reveal";
 import { useProductPurchase } from "./product-purchase";
 import { QuoteButton } from "./product-purchase-rows";
 
 /**
- * Interactive "Slide to Buy Now" control with live animated shimmer + pulsing chevrons.
+ * Pure frosted-glass capsule surface matching the 3-box floating mobile header.
+ * Zero website primary color plastering — crisp, modern, translucent glass.
  */
-function SlideToBuyControl({
+const HEADER_MATCH_GLASS_CLASS =
+  "border border-white/40 shadow-[0_8px_28px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-white/14 dark:shadow-[0_10px_30px_rgba(0,0,0,0.42)]";
+
+const HEADER_MATCH_GLASS_STYLE = {
+  backgroundColor: "rgb(var(--glass-surface-rgb) / 86%)",
+};
+
+/**
+ * Glassy "Swipe to Buy" control matching the Header's frosted glass aesthetic.
+ * Zero primary-color fill; sleek live glass shimmer + pulsing chevrons + smooth drag thumb.
+ */
+function SwipeToBuyControl({
   label,
   disabled,
   loading,
@@ -29,27 +42,15 @@ function SlideToBuyControl({
   label: string;
   disabled: boolean;
   loading: boolean;
-  onConfirm: () => boolean | Promise<boolean>;
+  onConfirm: () => void | Promise<void>;
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [progress, setProgress] = useState(0); // 0..1
+  const [progress, setProgress] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [completed, setCompleted] = useState(false);
   const startXRef = useRef(0);
-  const startProgressRef = useRef(0);
   const maxTravelRef = useRef(1);
   const pointerIdRef = useRef<number | null>(null);
-
-  const confirm = async () => {
-    const confirmed = await onConfirm();
-    if (confirmed) {
-      setProgress(1);
-      setCompleted(true);
-    } else {
-      setProgress(0);
-      setCompleted(false);
-    }
-  };
 
   useEffect(() => {
     if (!loading && completed) {
@@ -63,33 +64,21 @@ function SlideToBuyControl({
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || loading || completed) return;
-    if (
-      !(e.target instanceof Element) ||
-      !e.target.closest("[data-slide-thumb]")
-    ) {
-      return;
-    }
     const track = trackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
-    const thumbSize = 38;
-    maxTravelRef.current = Math.max(1, rect.width - thumbSize - 6);
+    const thumbSize = 42;
+    maxTravelRef.current = Math.max(1, rect.width - thumbSize - 10);
     startXRef.current = e.clientX;
-    startProgressRef.current = progress;
     pointerIdRef.current = e.pointerId;
     track.setPointerCapture(e.pointerId);
     setDragging(true);
-    setProgress(startProgressRef.current);
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (!dragging || pointerIdRef.current !== e.pointerId) return;
     const dx = Math.max(0, e.clientX - startXRef.current);
-    const next = Math.min(
-      1,
-      startProgressRef.current + dx / maxTravelRef.current,
-    );
-    setProgress(next);
+    setProgress(Math.min(1, dx / maxTravelRef.current));
   };
 
   const finishDrag = (e: PointerEvent<HTMLDivElement>) => {
@@ -101,31 +90,16 @@ function SlideToBuyControl({
     pointerIdRef.current = null;
     setDragging(false);
 
-    const finalProgress = Math.min(
-      1,
-      startProgressRef.current +
-        Math.max(0, e.clientX - startXRef.current) / maxTravelRef.current,
-    );
-    if (finalProgress >= 0.7) {
-      setProgress(finalProgress);
-      void confirm();
+    if (progress >= 0.68) {
+      setProgress(1);
+      setCompleted(true);
+      void onConfirm();
     } else {
       setProgress(0);
     }
   };
 
-  const cancelDrag = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragging || pointerIdRef.current !== e.pointerId) return;
-    const track = trackRef.current;
-    if (track?.hasPointerCapture(e.pointerId)) {
-      track.releasePointerCapture(e.pointerId);
-    }
-    pointerIdRef.current = null;
-    setDragging(false);
-    setProgress(0);
-  };
-
-  const travelPx = `${progress * maxTravelRef.current}px`;
+  const travelPx = `calc(${progress} * (100% - 52px))`;
 
   return (
     <div
@@ -139,20 +113,23 @@ function SlideToBuyControl({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrag}
-      onPointerCancel={cancelDrag}
+      onPointerCancel={finishDrag}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && !disabled && !loading) {
           e.preventDefault();
-          setProgress(0);
-          void confirm();
+          setProgress(1);
+          setCompleted(true);
+          void onConfirm();
         }
       }}
+      style={HEADER_MATCH_GLASS_STYLE}
       className={cn(
-        "relative flex h-11 flex-1 select-none items-center overflow-hidden rounded-full border border-primary/30 bg-primary/15 px-1 touch-none",
-        disabled && "opacity-50",
+        "relative flex h-[52px] flex-1 select-none items-center overflow-hidden rounded-full px-1.5 touch-none",
+        HEADER_MATCH_GLASS_CLASS,
+        disabled ? "opacity-50" : "cursor-grab active:cursor-grabbing",
       )}
     >
-      {/* Live animated shimmer sweep across track */}
+      {/* Subtle live glass light-sheen sweep */}
       {!disabled && !loading && (
         <span
           aria-hidden="true"
@@ -160,13 +137,13 @@ function SlideToBuyControl({
         />
       )}
 
-      {/* Dynamic progress fill behind thumb */}
+      {/* Soft translucent fill trail behind dragged thumb */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-primary/85 transition-[width] duration-150"
+        className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-foreground/[0.12] dark:bg-white/15"
         style={{
           width: dragging
-            ? `${42 + progress * maxTravelRef.current}px`
+            ? `calc(46px + ${progress} * (100% - 46px))`
             : completed
               ? "100%"
               : "0%",
@@ -174,16 +151,16 @@ function SlideToBuyControl({
         }}
       />
 
-      {/* Centered live label + animated chevrons */}
+      {/* Centered text + live pulsing chevrons */}
       <div
-        className="pointer-events-none relative z-10 flex w-full items-center justify-center gap-1.5 pl-10 pr-3 transition-opacity duration-200"
-        style={{ opacity: Math.max(0.15, 1 - progress * 1.15) }}
+        className="pointer-events-none relative z-10 flex w-full items-center justify-center gap-1.5 pl-11 pr-3 transition-opacity duration-200"
+        style={{ opacity: Math.max(0.18, 1 - progress * 1.15) }}
       >
-        <span className="truncate text-[13px] font-extrabold tracking-tight text-foreground">
+        <span className="truncate text-[13.5px] font-bold tracking-tight text-foreground">
           {loading ? "Processing..." : label}
         </span>
         {!loading && (
-          <span className="inline-flex items-center -space-x-1.5 text-primary">
+          <span className="inline-flex items-center -space-x-1.5 text-foreground/75">
             <ChevronRight className="storify-chevron-pulse-1 h-3.5 w-3.5" />
             <ChevronRight className="storify-chevron-pulse-2 h-3.5 w-3.5" />
             <ChevronRight className="storify-chevron-pulse-3 h-3.5 w-3.5" />
@@ -191,13 +168,12 @@ function SlideToBuyControl({
         )}
       </div>
 
-      {/* Draggable Glowing Thumb */}
+      {/* Frosted Glass Draggable Thumb */}
       <div
-        data-slide-thumb=""
-        className="relative z-20 flex h-[38px] w-[38px] shrink-0 cursor-grab items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_4px_14px_rgba(0,0,0,0.22)] active:cursor-grabbing"
+        className="relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-white/50 bg-foreground text-background shadow-[0_4px_14px_rgba(0,0,0,0.2)] dark:border-white/20"
         style={{
           position: "absolute",
-          left: 3,
+          left: 5,
           transform: `translateX(${travelPx})`,
           transition: dragging
             ? "none"
@@ -209,7 +185,7 @@ function SlideToBuyControl({
         ) : completed ? (
           <Check className="h-4 w-4" strokeWidth={2.75} />
         ) : (
-          <ChevronRight className="h-4 w-4" strokeWidth={2.75} />
+          <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
         )}
       </div>
     </div>
@@ -221,15 +197,14 @@ type SpecStep =
   | { kind: "quantity"; name: string };
 
 /**
- * Floating 2-Tier Mobile Product Purchase Dock (Storify v3.2.7).
+ * Clean, Lightweight, Header-Matching Mobile Product Dock (Storify v3.2.8).
  *
- * - Replaces the bottom navigation bar on mobile Product Pages.
- * - Tier 1 (Top Single-Line Glass Pill): Pre-selected Specifications & Quantity
- *   stepping cleanly one-by-one (Color -> Size/Storage -> Quantity).
- * - Tier 2 (Bottom Single-Line Glass Pill):
- *   - Left: Circular Add-to-Cart Icon button (spinner -> emerald-green checkmark
- *     circle + live fly-to-header animation to Header Box 3).
- *   - Right: Live-animated interactive "Slide to Buy Now" control.
+ * - Pure frosted glass matching the 3-box floating mobile header (zero loud primary color fills).
+ * - Slim, feather-light Spec + Quantity strip hides cleanly on scroll-down and reveals on scroll-up.
+ * - Main bottom row:
+ *   - Left: Circular glassy normal `ShoppingCart` icon button (bounce + spinner -> emerald green
+ *     checkmark circle + fly-to-header animation).
+ *   - Right: Glassy live-animated "Swipe to Buy" capsule.
  */
 export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
@@ -246,14 +221,21 @@ export function ProductMobileBottomBar() {
     quantityMax,
     displayedPrice,
     formatDisplayPrice,
-    buyButtonText,
     purchaseShut,
     isAddingToCart,
     isBuyingNow,
     handleAddToCart,
     handleBuyNow,
-    selectedImage,
+    galleryMedia,
+    activeImageIndex,
   } = useProductPurchase();
+
+  // Slim spec pill hides automatically on scroll-down so the screen stays clean & airy
+  const { visible: specsVisible } = useScrollReveal({
+    enabled: true,
+    showDelayMs: 0,
+    hideDelayMs: 80,
+  });
 
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDir, setStepDir] = useState<1 | -1>(1);
@@ -282,7 +264,7 @@ export function ProductMobileBottomBar() {
     return list;
   }, [product.options, quoteOnly, detail.visibility.quantity]);
 
-  // Ensure every product option has its default first value pre-selected automatically
+  // Pre-select default first option values automatically so shoppers never hit a blocker
   useEffect(() => {
     const options = product.options || [];
     options.forEach((opt, idx) => {
@@ -305,15 +287,14 @@ export function ProductMobileBottomBar() {
   const onCircleAddToCart = async () => {
     if (purchaseShut || isAddingToCart) return;
     const rect = cartBtnRef.current?.getBoundingClientRect();
-    const added = await handleAddToCart();
-    if (!added) return;
+    await handleAddToCart();
     setJustAdded(true);
     if (rect) {
-      const activeMedia = product.media[selectedImage];
+      const activeMedia = galleryMedia[activeImageIndex];
       const imgUrl =
         activeMedia?.type === "image"
           ? activeMedia.url
-          : activeMedia?.thumbnailUrl || product.previewImage;
+          : activeMedia?.thumbnailUrl || product.images?.[0];
       dispatchCartFlyEvent({
         startX: rect.left + rect.width / 2,
         startY: rect.top + rect.height / 2,
@@ -323,28 +304,34 @@ export function ProductMobileBottomBar() {
     window.setTimeout(() => setJustAdded(false), 1600);
   };
 
-  const glassPillClass =
-    "border border-border/55 bg-background/82 shadow-[0_8px_28px_rgba(15,23,42,0.14)] backdrop-blur-xl dark:border-white/12 dark:bg-background/78 dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)]";
-
   return (
-    <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-1 xl:hidden"
-    >
-      <div className="pointer-events-auto mx-auto flex max-w-md flex-col gap-2">
-        {/* TIER 1: Single-line Step-by-Step Pre-Selected Specifications + Quantity Pill */}
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-1 xl:hidden">
+      <div className="mx-auto flex max-w-md flex-col gap-1.5">
+        {/* Ultra-slim floating Glass Spec + Qty strip (auto-hides cleanly on scroll down) */}
         {activeStep ? (
-          <div
+          <motion.div
+            initial={false}
+            animate={
+              specsVisible
+                ? { opacity: 1, y: 0, scale: 1 }
+                : reducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 18, scale: 0.96 }
+            }
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            style={HEADER_MATCH_GLASS_STYLE}
             className={cn(
-              "flex h-11 items-center gap-1.5 rounded-full px-2",
-              glassPillClass,
+              "mx-auto flex h-9 w-full items-center gap-1 rounded-full px-1.5",
+              HEADER_MATCH_GLASS_CLASS,
+              specsVisible ? "pointer-events-auto" : "pointer-events-none",
             )}
           >
             {steps.length > 1 ? (
               <button
                 type="button"
                 onClick={() => goStep(-1)}
-                aria-label="Previous specification"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground active:scale-90"
+                aria-label="Previous option"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/65 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -357,23 +344,23 @@ export function ProductMobileBottomBar() {
                   initial={
                     reducedMotion
                       ? { opacity: 0 }
-                      : { opacity: 0, y: stepDir > 0 ? 12 : -12 }
+                      : { opacity: 0, y: stepDir > 0 ? 10 : -10 }
                   }
                   animate={{ opacity: 1, y: 0 }}
                   exit={
                     reducedMotion
                       ? { opacity: 0 }
-                      : { opacity: 0, y: stepDir > 0 ? -12 : 12 }
+                      : { opacity: 0, y: stepDir > 0 ? -10 : 10 }
                   }
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex w-full min-w-0 items-center gap-2"
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex w-full min-w-0 items-center gap-1.5"
                 >
-                  <span className="shrink-0 rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-bold text-primary">
+                  <span className="shrink-0 pl-1 text-[11px] font-semibold text-muted-foreground">
                     {activeStep.name}
                   </span>
 
                   {activeStep.kind === "option" ? (
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {activeStep.values.map((val) => {
                         const selected =
                           selectedOptions[activeStep.index] === val.value;
@@ -393,19 +380,19 @@ export function ProductMobileBottomBar() {
                               }
                             }}
                             className={cn(
-                              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-all active:scale-95",
+                              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-all active:scale-95",
                               selected
-                                ? "bg-primary text-primary-foreground shadow-sm"
-                                : "bg-foreground/[0.06] text-foreground hover:bg-foreground/12",
+                                ? "bg-foreground text-background shadow-xs"
+                                : "bg-foreground/[0.06] text-foreground/85 hover:bg-foreground/12",
                             )}
                           >
                             {swatch ? (
                               <span
-                                className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                                className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
                                 style={{ backgroundColor: swatch }}
                               />
                             ) : null}
-                            <span className="max-w-[84px] truncate">
+                            <span className="max-w-[78px] truncate">
                               {val.value}
                             </span>
                           </button>
@@ -413,7 +400,7 @@ export function ProductMobileBottomBar() {
                       })}
                     </div>
                   ) : (
-                    <div className="flex flex-1 items-center justify-between gap-2">
+                    <div className="flex flex-1 items-center justify-between gap-2 pr-1">
                       <div className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] p-0.5">
                         <button
                           type="button"
@@ -422,11 +409,11 @@ export function ProductMobileBottomBar() {
                           }
                           disabled={quantity <= quantityMin}
                           aria-label="Decrease quantity"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-background text-foreground shadow-xs transition active:scale-90 disabled:opacity-35"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-foreground transition active:scale-90 disabled:opacity-35"
                         >
-                          <Minus className="h-3.5 w-3.5" />
+                          <Minus className="h-3 w-3" />
                         </button>
-                        <span className="min-w-6 text-center text-xs font-extrabold tabular-nums text-foreground">
+                        <span className="min-w-5 text-center text-[11px] font-bold tabular-nums text-foreground">
                           {quantity}
                         </span>
                         <button
@@ -436,12 +423,12 @@ export function ProductMobileBottomBar() {
                           }
                           disabled={quantity + quantityStep > quantityMax}
                           aria-label="Increase quantity"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-background text-foreground shadow-xs transition active:scale-90 disabled:opacity-35"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-foreground transition active:scale-90 disabled:opacity-35"
                         >
-                          <Plus className="h-3.5 w-3.5" />
+                          <Plus className="h-3 w-3" />
                         </button>
                       </div>
-                      <span className="truncate text-xs font-bold tabular-nums text-foreground">
+                      <span className="truncate text-[11px] font-bold tabular-nums text-foreground">
                         {formatDisplayPrice(displayedPrice * quantity)}
                       </span>
                     </div>
@@ -454,27 +441,22 @@ export function ProductMobileBottomBar() {
               <button
                 type="button"
                 onClick={() => goStep(1)}
-                aria-label="Next specification"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground active:scale-90"
+                aria-label="Next option"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/65 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             ) : null}
-          </div>
+          </motion.div>
         ) : null}
 
-        {/* TIER 2: Single-line Circular Add-to-Cart Icon + Slide-to-Buy-Now Pill */}
-        <div
-          className={cn(
-            "flex items-center gap-2 rounded-full p-1.5",
-            glassPillClass,
-          )}
-        >
+        {/* Main Single-Line Floating Glass Row: Circular Cart Icon + Glassy "Swipe to Buy" */}
+        <div className="pointer-events-auto flex w-full items-center gap-2">
           {quoteOnly ? (
-            <QuoteButton className="h-11 w-full rounded-full text-sm font-bold" />
+            <QuoteButton className="h-[52px] w-full rounded-full text-sm font-bold" />
           ) : (
             <>
-              {/* Circular Add-to-Cart Icon Button (Spinner -> Emerald Green Checkmark Circle) */}
+              {/* Circular Glassy Normal ShoppingCart Icon (matching Header Box 1 & 3) */}
               {detail.style.actions !== "buy" ? (
                 <motion.button
                   ref={cartBtnRef}
@@ -483,11 +465,12 @@ export function ProductMobileBottomBar() {
                   onClick={() => void onCircleAddToCart()}
                   disabled={purchaseShut || isAddingToCart}
                   aria-label="Add to cart"
+                  style={justAdded ? undefined : HEADER_MATCH_GLASS_STYLE}
                   className={cn(
-                    "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-md transition-colors duration-300 disabled:opacity-45",
+                    "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-colors duration-300 disabled:opacity-45",
                     justAdded
-                      ? "bg-emerald-500 text-white shadow-[0_4px_16px_rgba(16,185,129,0.45)]"
-                      : "bg-foreground text-background hover:bg-foreground/90",
+                      ? "bg-emerald-500 text-white shadow-[0_6px_22px_rgba(16,185,129,0.45)]"
+                      : cn(HEADER_MATCH_GLASS_CLASS, "text-foreground"),
                   )}
                 >
                   <AnimatePresence mode="wait" initial={false}>
@@ -505,7 +488,7 @@ export function ProductMobileBottomBar() {
                       <motion.span
                         key="check"
                         initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
-                        animate={{ scale: 1.05, rotate: 0, opacity: 1 }}
+                        animate={{ scale: 1.08, rotate: 0, opacity: 1 }}
                         exit={{ scale: 0.6, opacity: 0 }}
                         transition={{ type: "spring", stiffness: 520, damping: 24 }}
                       >
@@ -513,23 +496,23 @@ export function ProductMobileBottomBar() {
                       </motion.span>
                     ) : (
                       <motion.span
-                        key="bag"
-                        initial={{ scale: 0.7, opacity: 0 }}
+                        key="cart"
+                        initial={{ scale: 0.75, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.7, opacity: 0 }}
+                        exit={{ scale: 0.75, opacity: 0 }}
                         transition={{ duration: 0.16 }}
                       >
-                        <ShoppingBag className="h-5 w-5" />
+                        <ShoppingCart className="h-5 w-5" />
                       </motion.span>
                     )}
                   </AnimatePresence>
                 </motion.button>
               ) : null}
 
-              {/* Live Animated Slide-to-Buy-Now Track */}
+              {/* Glassy Live-Animated "Swipe to Buy" Capsule */}
               {detail.style.actions !== "cart" ? (
-                <SlideToBuyControl
-                  label={`Slide to ${buyButtonText || "Buy Now"}`}
+                <SwipeToBuyControl
+                  label="Swipe to Buy"
                   disabled={purchaseShut}
                   loading={isBuyingNow}
                   onConfirm={handleBuyNow}

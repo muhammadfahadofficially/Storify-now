@@ -363,7 +363,7 @@ export function PurchaseVariantsRow() {
     .sort((a, b) => a.rank - b.rank || a.idx - b.idx);
 
   return (
-    <div className="divide-y divide-border">
+    <div className="hidden xl:block divide-y divide-border">
       {optionEntries.map(({ opt, idx }) => (
         <div
           key={opt.name}

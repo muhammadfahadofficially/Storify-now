@@ -601,7 +601,7 @@ function useProductPurchaseState({
     // A quote-only product is buyable only at the lot this shopper was quoted;
     // the server re-reads the offer and prices the line from it either way, so
     // the price passed here is for the optimistic render alone.
-    if (quoteOnly && !quotedNow) return false;
+    if (quoteOnly && !quotedNow) return;
     // Every purchase control is disabled while this holds, but the guard is
     // here rather than only in the markup: the buy box and the pinned bar
     // both call this, and one of them will be redesigned without the
@@ -610,7 +610,7 @@ function useProductPurchaseState({
       toast.error(
         variantChoicePrompt || tf("product.chooseOptions", "Choose options"),
       );
-      return false;
+      return;
     }
     setIsAddingToCart(true);
     try {
@@ -632,22 +632,20 @@ function useProductPurchaseState({
         items: [{ ...analyticsItem, quantity }],
       });
       toast.success(t("cart.itemAdded"));
-      return true;
     } catch (error) {
       toast.error(cartChangeErrorText(t, error, t("common.error")));
-      return false;
     } finally {
       setIsAddingToCart(false);
     }
   };
 
   const handleBuyNow = async () => {
-    if (quoteOnly && !quotedNow) return false;
+    if (quoteOnly && !quotedNow) return;
     if (awaitingVariantChoice) {
       toast.error(
         variantChoicePrompt || tf("product.chooseOptions", "Choose options"),
       );
-      return false;
+      return;
     }
     setIsBuyingNow(true);
     try {
@@ -669,14 +667,12 @@ function useProductPurchaseState({
         items: [{ ...analyticsItem, quantity }],
       });
       router.push("/checkout");
-      return true;
     } catch (error) {
       const message =
         error instanceof Error && error.message
           ? error.message
           : t("common.error");
       toast.error(cartChangeErrorText(t, error, message));
-      return false;
     } finally {
       setIsBuyingNow(false);
     }
@@ -809,7 +805,6 @@ function useProductPurchaseState({
     buyButtonText,
     purchaseShut,
     isAddingToCart,
-    isBuyingNow,
     handleAddToCart,
     handleBuyNow,
 

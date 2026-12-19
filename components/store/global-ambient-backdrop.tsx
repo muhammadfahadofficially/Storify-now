@@ -5,31 +5,28 @@ import { usePathname } from "next/navigation";
 import { useHeaderAmbientColor } from "@/components/store/header-breadcrumb-bridge";
 import {
   extractImageAmbientPalette,
-  type ImageAmbientPalette,
+  type AmbientColorPalette,
 } from "@/lib/theme/image-ambient-color";
 
 /**
- * Full-Screen Live Adaptive Glassy Page Background (Storify v3.2.7).
+ * Full-Screen Live Adaptive Glassy Page Background (Storify v3.2.8).
  *
- * - On Product Pages: adopts the currently selected product image's extracted colors
- *   (published live by `ProductAmbientBackdrop` as the shopper swipes photos or picks variants).
- * - On Home & Listing Pages with visible images: scans the most prominent image currently
- *   in the viewport and smoothly morphs the full-screen glassy ambient wash to match it.
+ * - On Product Pages: adopts the currently active front card image's extracted colors
+ *   (published live by `ProductAmbientBackdrop` as you fan/swipe cards or change variants).
+ * - On Home & Listing Pages with visible images: scans the most prominent visible image
+ *   in the viewport and smoothly morphs the glowing glassy full-screen backdrop to match it.
  * - On Text / Utility Pages without colorful images (Accessibility, Cart, FAQ, Login, etc.):
- *   automatically adopts the store's Admin Panel Branding Primary Color (`var(--primary)`)
- *   so every page has an eye-catching, cohesive full-screen glassy backdrop.
+ *   automatically adopts the store's Admin Panel Branding Primary Color (`var(--primary)`).
  */
 export function GlobalAmbientBackdrop() {
   const pathname = usePathname();
   const productPalette = useHeaderAmbientColor();
   const [viewportPalette, setViewportPalette] =
-    useState<ImageAmbientPalette | null>(null);
+    useState<AmbientColorPalette | null>(null);
   const lastScannedSrcRef = useRef<string | null>(null);
 
-  // Scan the most prominent visible image in `<main>` on non-product pages
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Product pages publish their own exact active-image palette via bridge
     if (productPalette) return;
 
     let cancelled = false;
@@ -43,19 +40,18 @@ export function GlobalAmbientBackdrop() {
 
       const vh = window.innerHeight || 800;
       const vw = window.innerWidth || 400;
-      const targetY = vh * 0.38;
+      const targetY = vh * 0.36;
 
       let bestSrc: string | null = null;
       let bestScore = 0;
 
       for (const img of imgs) {
-        if (!img.complete || img.naturalWidth < 60 || img.naturalHeight < 60) {
+        if (!img.complete || img.naturalWidth < 50 || img.naturalHeight < 50) {
           continue;
         }
         const rect = img.getBoundingClientRect();
-        if (rect.width < 96 || rect.height < 96) continue;
-        // Must overlap the visible viewport
-        if (rect.bottom < 40 || rect.top > vh - 40) continue;
+        if (rect.width < 80 || rect.height < 80) continue;
+        if (rect.bottom < 30 || rect.top > vh - 30) continue;
         if (rect.right < 0 || rect.left > vw) continue;
 
         const visibleHeight =
@@ -63,7 +59,7 @@ export function GlobalAmbientBackdrop() {
         const visibleWidth =
           Math.min(rect.right, vw) - Math.max(rect.left, 0);
         const visibleArea = Math.max(0, visibleHeight) * Math.max(0, visibleWidth);
-        if (visibleArea < 8000) continue;
+        if (visibleArea < 6400) continue;
 
         const centerY = rect.top + rect.height / 2;
         const distPenalty = 1 + Math.abs(centerY - targetY) / vh;
@@ -102,19 +98,18 @@ export function GlobalAmbientBackdrop() {
       });
     };
 
-    const scheduleScan = (delay = 360) => {
+    const scheduleScan = (delay = 260) => {
       if (timerId !== null) window.clearTimeout(timerId);
       timerId = window.setTimeout(runScan, delay);
     };
 
-    // Reset scanned cache on route navigation so new pages pick up immediately
     lastScannedSrcRef.current = null;
     setViewportPalette(null);
-    scheduleScan(260);
-    // Second pass after lazy images decode
-    const secondPassId = window.setTimeout(runScan, 1100);
+    scheduleScan(220);
+    const secondPassId = window.setTimeout(runScan, 950);
+    const thirdPassId = window.setTimeout(runScan, 2000);
 
-    const onScroll = () => scheduleScan(280);
+    const onScroll = () => scheduleScan(220);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
@@ -122,6 +117,7 @@ export function GlobalAmbientBackdrop() {
       cancelled = true;
       if (timerId !== null) window.clearTimeout(timerId);
       window.clearTimeout(secondPassId);
+      window.clearTimeout(thirdPassId);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
@@ -136,56 +132,54 @@ export function GlobalAmbientBackdrop() {
     >
       {activePalette ? (
         <>
-          {/* Top-left dominant color orb from active screen image */}
+          {/* Rich glowing top-left orb matching active screen/product image */}
           <div
-            className="absolute -left-[18%] -top-[14%] h-[58vh] w-[82vw] rounded-full blur-[84px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -left-[22%] -top-[14%] h-[62vh] w-[92vw] rounded-full blur-[78px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
-              background: `radial-gradient(circle, rgb(${activePalette.primaryRgb} / 0.28) 0%, rgb(${activePalette.primaryRgb} / 0.10) 50%, transparent 78%)`,
+              background: `radial-gradient(circle, rgb(${activePalette.primaryRgb} / 0.42) 0%, rgb(${activePalette.primaryRgb} / 0.18) 48%, transparent 76%)`,
             }}
           />
-          {/* Right-middle secondary color orb */}
+          {/* Right-middle secondary glowing orb */}
           <div
-            className="absolute -right-[16%] top-[22%] h-[54vh] w-[76vw] rounded-full blur-[90px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -right-[18%] top-[20%] h-[58vh] w-[86vw] rounded-full blur-[84px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
-              background: `radial-gradient(circle, rgb(${activePalette.secondaryRgb} / 0.24) 0%, rgb(${activePalette.accentRgb} / 0.09) 54%, transparent 80%)`,
+              background: `radial-gradient(circle, rgb(${activePalette.secondaryRgb} / 0.36) 0%, rgb(${activePalette.accentRgb} / 0.16) 52%, transparent 78%)`,
             }}
           />
-          {/* Bottom-left soft accent wash so full screen feels glassy */}
+          {/* Bottom glowing accent wash for full-screen glassy atmosphere */}
           <div
-            className="absolute -bottom-[14%] left-[8%] h-[46vh] w-[78vw] rounded-full blur-[92px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -bottom-[14%] left-[4%] h-[50vh] w-[90vw] rounded-full blur-[86px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
-              background: `radial-gradient(circle, rgb(${activePalette.accentRgb} / 0.20) 0%, rgb(${activePalette.primaryRgb} / 0.07) 52%, transparent 78%)`,
+              background: `radial-gradient(circle, rgb(${activePalette.accentRgb} / 0.30) 0%, rgb(${activePalette.primaryRgb} / 0.12) 52%, transparent 78%)`,
             }}
           />
         </>
       ) : (
         <>
-          {/* Fallback for pages without colorful images: Admin Panel Branding Primary Color */}
+          {/* Pages without colorful images: eye-catching Admin Branding Primary Color glow */}
           <div
-            className="absolute -left-[16%] -top-[12%] h-[56vh] w-[84vw] rounded-full blur-[86px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -left-[20%] -top-[12%] h-[60vh] w-[92vw] rounded-full blur-[80px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background:
-                "radial-gradient(circle, color-mix(in srgb, var(--primary) 26%, transparent) 0%, color-mix(in srgb, var(--primary) 10%, transparent) 50%, transparent 78%)",
+                "radial-gradient(circle, color-mix(in srgb, var(--primary) 38%, transparent) 0%, color-mix(in srgb, var(--primary) 16%, transparent) 50%, transparent 76%)",
             }}
           />
           <div
-            className="absolute -right-[14%] top-[28%] h-[52vh] w-[74vw] rounded-full blur-[92px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -right-[16%] top-[26%] h-[54vh] w-[82vw] rounded-full blur-[86px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background:
-                "radial-gradient(circle, color-mix(in srgb, var(--primary) 20%, transparent) 0%, color-mix(in srgb, var(--primary) 7%, transparent) 54%, transparent 80%)",
+                "radial-gradient(circle, color-mix(in srgb, var(--primary) 30%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 54%, transparent 78%)",
             }}
           />
           <div
-            className="absolute -bottom-[14%] left-[12%] h-[44vh] w-[74vw] rounded-full blur-[94px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -bottom-[14%] left-[8%] h-[46vh] w-[84vw] rounded-full blur-[88px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background:
-                "radial-gradient(circle, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 74%)",
+                "radial-gradient(circle, color-mix(in srgb, var(--primary) 26%, transparent) 0%, transparent 74%)",
             }}
           />
         </>
       )}
-      {/* Subtle glassy sheen veil that keeps text crisp & readable in light & dark mode */}
-      <div className="absolute inset-0 bg-background/45 backdrop-blur-[2px] dark:bg-background/55" />
     </div>
   );
 }
