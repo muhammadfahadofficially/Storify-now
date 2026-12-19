@@ -32,24 +32,22 @@ function paletteKey(p: AmbientColorPalette | null): string {
 }
 
 /**
- * Ultra-Smooth 60fps Dual-Layer Crossfading Ambient Backdrop (Storify v3.3.0).
+ * Ultra-Smooth 60fps Dual-Layer Crossfading Ambient Backdrop (Storify v3.3.2).
  *
- * - Zero scroll lag: eliminates expensive CSS `filter: blur(86px)` full-screen
- *   software repaints by using soft multi-stop GPU-composited radial gradients
- *   with `contain: strict` and `translate3d(0,0,0)`.
- * - Zero sudden color snaps: crossfades between previous and next palettes via
- *   pure GPU `opacity` over 1.3s so background colors NEVER jump abruptly.
- * - Debounced idle scanning (380ms after scroll stops) so scrolling up/down
- *   across Home, Product, and Accessibility pages stays silky smooth.
+ * - Keeps the smooth 1.6s GPU dual-layer crossfade without blur lag or sudden color snaps.
+ * - Keeps `productPalette` in a ref so automatic carousel image changes on Product Pages
+ *   IMMEDIATELY crossfade the entire background WITHOUT waiting for user scroll!
  */
 export function GlobalAmbientBackdrop() {
   const pathname = usePathname();
   const productPalette = useHeaderAmbientColor();
+  const productPaletteRef = useRef<AmbientColorPalette | null>(productPalette);
+  productPaletteRef.current = productPalette;
+
   const [viewportPalette, setViewportPalette] =
     useState<AmbientColorPalette | null>(null);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
 
-  // Dual-layer crossfade state so radial-gradient changes NEVER snap
   const [layers, setLayers] = useState<{
     a: AmbientColorPalette | null;
     b: AmbientColorPalette | null;
@@ -117,7 +115,7 @@ export function GlobalAmbientBackdrop() {
       const pastHero = y > 440;
       setScrolledPastHero(pastHero);
 
-      if (productPalette && !pastHero) return;
+      if (productPaletteRef.current && !pastHero) return;
 
       const img = pickVisibleImage();
       if (!img) {
@@ -144,25 +142,25 @@ export function GlobalAmbientBackdrop() {
       });
     };
 
-    const scheduleScan = (delay = 380) => {
+    const scheduleScan = (delay = 360) => {
       if (timerId !== null) window.clearTimeout(timerId);
       timerId = window.setTimeout(runScan, delay);
     };
 
     lastScannedSrcRef.current = null;
     lastScrollYRef.current = window.scrollY || 0;
-    scheduleScan(260);
+    setScrolledPastHero((window.scrollY || 0) > 440);
+    scheduleScan(240);
     const secondPassId = window.setTimeout(runScan, 1100);
 
     const onScroll = () => {
       const currentY = window.scrollY || 0;
-      // Ignore tiny micro-scroll jitter so scrolling stays 100% 60fps
       if (Math.abs(currentY - lastScrollYRef.current) < 48) return;
       lastScrollYRef.current = currentY;
-      scheduleScan(380);
+      scheduleScan(360);
     };
-
     const onResize = () => scheduleScan(400);
+
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
 
@@ -173,7 +171,7 @@ export function GlobalAmbientBackdrop() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
-  }, [pathname, productPalette]);
+  }, [pathname]);
 
   const targetPalette =
     productPalette && !scrolledPastHero

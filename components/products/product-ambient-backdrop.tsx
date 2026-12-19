@@ -2,19 +2,22 @@
 
 import { useEffect } from "react";
 import { setHeaderAmbientColor } from "@/components/store/header-breadcrumb-bridge";
-import { extractImageAmbientPalette } from "@/lib/theme/image-ambient-color";
+import {
+  extractImageAmbientPalette,
+  extractPaletteFromImageElement,
+} from "@/lib/theme/image-ambient-color";
 
 interface ProductAmbientBackdropProps {
-  /** Currently active/selected product image URL (updates live on swipe, thumb click, or variant change). */
+  /** Currently active/selected product image URL (updates live on auto-play, swipe, thumb click, or variant change). */
   imageUrl?: string | null;
 }
 
 /**
- * Headless Product Page ambient color publisher (Storify v3.2.7).
+ * Headless Product Page ambient color publisher (Storify v3.3.2).
  *
- * Extracts dominant/secondary/accent colors from the currently active product image
- * and publishes them to `GlobalAmbientBackdrop` so the entire page background smoothly
- * adopts the product photo's palette while keeping the header itself clean neutral glass.
+ * Immediately extracts dominant/secondary/accent colors from the active product photo
+ * (via instant DOM fast-path first, then proxy fallback) so even automatic carousel
+ * transitions smoothly crossfade the entire page background without requiring any scroll.
  */
 export function ProductAmbientBackdrop({ imageUrl }: ProductAmbientBackdropProps) {
   useEffect(() => {
@@ -23,6 +26,26 @@ export function ProductAmbientBackdrop({ imageUrl }: ProductAmbientBackdropProps
     if (!url) {
       setHeaderAmbientColor(null);
       return;
+    }
+
+    // Fast-path: check if the active product image is already loaded in the DOM
+    if (typeof document !== "undefined") {
+      const imgs = document.querySelectorAll<HTMLImageElement>("main img");
+      for (let i = 0; i < imgs.length; i++) {
+        const img = imgs[i];
+        const src = img.currentSrc || img.src || "";
+        if (
+          img.complete &&
+          img.naturalWidth >= 40 &&
+          (src === url || src.includes(encodeURIComponent(url)) || src.endsWith(url))
+        ) {
+          const direct = extractPaletteFromImageElement(img);
+          if (direct) {
+            setHeaderAmbientColor(direct);
+            return;
+          }
+        }
+      }
     }
 
     void extractImageAmbientPalette(url).then((next) => {

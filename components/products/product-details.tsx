@@ -796,7 +796,7 @@ export async function ProductDetails({
                     (accordionsOnly ||
                       keys[0] === "variants" ||
                       keys[0] === "quantity-cart") &&
-                      "border-border not-first:border-t",
+                      "border-border lg:not-first:border-t",
                   );
                   const groupStyle = { rowGap: accordionsOnly ? 0 : sty.itemGap };
                   if (
@@ -820,7 +820,7 @@ export async function ProductDetails({
                     >
                       {accordionsOnly ? (
                         <div
-                          className="divide-y divide-border"
+                          className="divide-y divide-border/50 lg:divide-border"
                           // The hairline colour, scoped to this list.
                           style={
                             sty.accordionDivider

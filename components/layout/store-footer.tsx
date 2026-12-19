@@ -10,6 +10,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  ChevronDown,
   Store,
   Twitter,
   Youtube,
@@ -445,6 +446,69 @@ export function StoreFooter({
         // item carries both and reads whichever it was given.
         const links = shownLinks(item.links);
         if (links.length === 0) return null;
+        const linkList = (
+          <ul
+            className={
+              item.direction === "row"
+                ? "flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:justify-start md:gap-x-10"
+                : "space-y-2.5"
+            }
+          >
+            {links.map((link, linkIdx) => (
+              <li key={`${link.id}-${linkIdx}`}>
+                <Link
+                  href={resolveHref(link.url)}
+                  prefetch={false}
+                  className="text-sm text-muted-foreground transition-colors hover:text-store-link"
+                  style={mutedStyle}
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+            {item.id === cookieHostId ? (
+              <li>
+                <button
+                  type="button"
+                  onClick={openCookieSettings}
+                  className="text-sm text-muted-foreground transition-colors hover:text-store-link"
+                  style={mutedStyle}
+                >
+                  {t("consent.footerLink")}
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        );
+
+        // Hostinger-style collapsible glass dropdown on mobile; expanded column on desktop
+        if (item.direction !== "row" && item.title) {
+          return (
+            <div key={item.id} style={inset} className="w-full">
+              <details className="group/footer w-full rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3 backdrop-blur-md transition-colors open:bg-foreground/[0.05] md:hidden">
+                <summary
+                  className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden"
+                  style={headingStyle}
+                >
+                  <span>{item.title}</span>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 opacity-65 transition-transform duration-300 group-open/footer:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="pt-3">{linkList}</div>
+              </details>
+
+              <div className="hidden md:block">
+                <h4 className="mb-4 font-semibold" style={headingStyle}>
+                  {item.title}
+                </h4>
+                {linkList}
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div key={item.id} style={inset}>
             {item.title ? (
@@ -452,42 +516,7 @@ export function StoreFooter({
                 {item.title}
               </h4>
             ) : null}
-            <ul
-              className={
-                item.direction === "row"
-                  ? "flex flex-wrap items-center gap-x-10 gap-y-2"
-                  : "space-y-2"
-              }
-            >
-              {links.map((link, linkIdx) => (
-                <li key={`${link.id}-${linkIdx}`}>
-                  <Link
-                    href={resolveHref(link.url)}
-                    // Footer columns are ~25 links: with viewport prefetch
-                    // every short page (cart, about, account) fired a server
-                    // render per link before the shopper touched one. These
-                    // are secondary pages; a click pays one round trip.
-                    prefetch={false}
-                    className="text-sm text-muted-foreground transition-colors hover:text-store-link"
-                    style={mutedStyle}
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-              {item.id === cookieHostId ? (
-                <li>
-                  <button
-                    type="button"
-                    onClick={openCookieSettings}
-                    className="text-sm text-muted-foreground transition-colors hover:text-store-link"
-                    style={mutedStyle}
-                  >
-                    {t("consent.footerLink")}
-                  </button>
-                </li>
-              ) : null}
-            </ul>
+            {linkList}
           </div>
         );
       }
@@ -776,7 +805,7 @@ export function StoreFooter({
                 // the two- and four-track grids, the brand spanning two.
                 strip
                   ? "footer-row--strip grid-cols-1 justify-items-center md:justify-items-stretch"
-                  : "grid-cols-2 md:grid-cols-4",
+                  : "grid-cols-1 md:grid-cols-4",
               )}
               style={
                 {
@@ -789,7 +818,7 @@ export function StoreFooter({
                       (device === "tablet" && strip) ||
                       drawnColumns.some((column) => column.responsive?.[device]?.width !== undefined)
                         ? drawnColumns.map((column) => `minmax(0, ${resolveDimensions(column, device).width}fr)`).join(" ")
-                        : `repeat(${strip ? 1 : device === "mobile" ? 2 : 4}, minmax(0, 1fr))`,
+                        : `repeat(${strip || device === "mobile" ? 1 : 4}, minmax(0, 1fr))`,
                   ])),
                 } as CSSProperties
               }
@@ -804,10 +833,10 @@ export function StoreFooter({
 
   return (
     <footer
-      className="border-t bg-muted/30 text-foreground"
+      className="border-t border-foreground/10 bg-transparent text-foreground backdrop-blur-[2px]"
       style={{
         ...footerStyle,
-        backgroundColor: activeColors ? "var(--footer-bg)" : undefined,
+        backgroundColor: "transparent",
         color: activeColors ? "var(--footer-text)" : undefined,
         borderColor: activeColors ? "var(--footer-border)" : undefined,
       }}

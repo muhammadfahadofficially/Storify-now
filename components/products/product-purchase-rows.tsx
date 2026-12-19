@@ -39,6 +39,7 @@ import type {
   PurchaseVariant,
 } from "@/lib/products/purchase-product";
 import { ProductImageGallery } from "./product-image-gallery";
+import { ProductMobileBottomBar } from "./product-mobile-bottom-bar";
 import { OptionValueSelector } from "./option-value-selector";
 import {
   isSizeOptionName,
@@ -461,6 +462,7 @@ export function PurchaseCartRow() {
   }
   return (
     <div className="space-y-3">
+      <ProductMobileBottomBar />
       <div
         className={cn(
           "hidden xl:flex gap-2.5",
@@ -951,7 +953,7 @@ export function PurchaseInfoCard({
   const delivery = fulfillment?.deliveryDays ?? null;
   const returns = fulfillment?.returns ?? null;
   const protectionShown = Boolean(protection?.places.product);
-  if (!delivery && !returns && !preorderPurchase && !protectionShown) return null;
+  if (!delivery && !preorderPurchase && !protectionShown) return null;
 
   /**
    * "within 4–7 days"; a window with one edge ("within 5 days") when
@@ -1098,9 +1100,8 @@ export function PurchaseInfoCard({
               );
   }
 
-  // One policy line, never two: the pre-order rule while it is a
-  // pre-order, the return terms once it is ordinary stock.
-  const policyText = preorderPolicyText ?? returnsText;
+  // Only show pre-order cancellation rule here; standard 30-day return line removed per v3.3.2.
+  const policyText = preorderPolicyText;
 
   const lineClassName = "flex items-center gap-3 py-3 text-sm text-foreground";
   const lineStyle = {
@@ -1144,6 +1145,7 @@ export function PurchaseInfoCard({
         </div>
       ) : null}
       {protectionShown && protection ? (
+        <div className="hidden xl:block">
         <ProtectionDetails
           facts={protection}
           scope={{
@@ -1169,6 +1171,7 @@ export function PurchaseInfoCard({
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           </button>
         </ProtectionDetails>
+        </div>
       ) : null}
     </div>
   );

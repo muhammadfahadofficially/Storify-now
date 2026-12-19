@@ -18,7 +18,6 @@ import { useQuoteOffers } from "@/hooks/use-quote-offers";
 import { useCollectionOffer } from "@/hooks/use-collection-offer";
 import { useCart } from "@/hooks/use-cart";
 import { toast } from "@/components/ui/toast-notification";
-import { ProductMobileBottomBar } from "@/components/products/product-mobile-bottom-bar";
 import { ProductAmbientBackdrop } from "@/components/products/product-ambient-backdrop";
 import { type Locale } from "@/config/i18n.config";
 import type { ProductFulfillmentNotes } from "@/lib/products/fulfillment-notes";
@@ -874,8 +873,6 @@ export function ProductPurchaseProvider({
     <ProductPurchaseContext.Provider value={purchase}>
       <ProductAmbientBackdrop imageUrl={activeAmbientImageUrl} />
       {children}
-
-      <ProductMobileBottomBar />
 
       {purchase.isSizeGuideOpen && (
         <ProductSizeGuide

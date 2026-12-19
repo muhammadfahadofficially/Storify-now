@@ -88,7 +88,12 @@ export function ProductSectionTabs({
       const header = document.querySelector<HTMLElement>(
         "[data-sticky-header]",
       );
-      const offset = header?.offsetHeight ?? 64;
+      const headerRect = header?.getBoundingClientRect();
+      // Follow the header's REAL visible bottom edge: below header when visible, top-2 when header hides!
+      const offset =
+        headerRect && headerRect.bottom > 4
+          ? Math.round(headerRect.bottom) + 6
+          : 8;
       const homeRect = home.getBoundingClientRect();
       const barHeight = bar.offsetHeight;
       const isStuck = homeRect.top <= offset;
@@ -208,7 +213,7 @@ export function ProductSectionTabs({
       <div
         ref={barRef}
         className={cn(
-          "z-30 -mx-4 border-none bg-transparent px-3 shadow-none transition-[transform,opacity] duration-300",
+          "z-30 -mx-4 border-none bg-transparent px-3 shadow-none transition-[top,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           released && "pointer-events-none -translate-y-full opacity-0",
         )}
       >
@@ -221,7 +226,7 @@ export function ProductSectionTabs({
           <div
             inert={!stuck}
             className={cn(
-              "flex min-w-0 flex-1 items-center gap-3 transition-all duration-300",
+              "hidden min-w-0 flex-1 items-center gap-3 transition-all duration-300 sm:flex",
               stuck
                 ? "translate-x-0 opacity-100"
                 : "pointer-events-none -translate-x-3 opacity-0",
@@ -270,7 +275,7 @@ export function ProductSectionTabs({
           <div
             inert={!stuck}
             className={cn(
-              "flex min-w-0 flex-1 items-center justify-end gap-2.5 transition-all duration-300",
+              "hidden min-w-0 flex-1 items-center justify-end gap-2.5 transition-all duration-300 sm:flex",
               stuck
                 ? "translate-x-0 opacity-100"
                 : "pointer-events-none translate-x-3 opacity-0",
