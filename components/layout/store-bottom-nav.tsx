@@ -76,6 +76,7 @@ export function StoreBottomNav({
   const isMenuOpen = useMobileMenu((state) => state.isOpen);
   const setMenuOpen = useMobileMenu((state) => state.setOpen);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [optimisticTabId, setOptimisticTabId] = useState<string | null>(null);
 
   const { totalItems: cartCount } = useCart();
   const { items: wishlistItems, fetchWishlist, isSynced } = useWishlist();
@@ -276,6 +277,29 @@ export function StoreBottomNav({
     locale,
   ]);
 
+  // Reset optimistic highlight once the new route commits
+  useEffect(() => {
+    setOptimisticTabId(null);
+  }, [pathname]);
+
+  // Prefetch all enabled internal tab routes so tapping opens pages dramatically faster
+  useEffect(() => {
+    if (!mounted || isProductPage || !config.enabled) return;
+    for (const tab of enabledTabs) {
+      if (tab.action === "menu") continue;
+      if (tab.action === "account" && !isAuthenticated && !dashboardHref) continue;
+      const dest = resolveDestination(tab);
+      if (dest && !/^https?:\/\//i.test(dest) && dest !== pathname) {
+        try {
+          router.prefetch(dest);
+        } catch {
+          // Ignore prefetch errors
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, isProductPage, config.enabled, enabledTabs, isAuthenticated, dashboardHref, locale]);
+
   // Disabled on product detail pages — ProductMobileBottomBar takes over with Add to Cart & Buy Now.
   if (!config.enabled || tabItems.length === 0 || isProductPage) {
     return null;
@@ -300,6 +324,8 @@ export function StoreBottomNav({
       return;
     }
     if (destination !== pathname) {
+      // Animate active tab pill & icon immediately at 0ms while Next.js navigates
+      setOptimisticTabId(id);
       router.push(destination);
     }
   };
@@ -333,7 +359,7 @@ export function StoreBottomNav({
           glassy={config.glassy}
           bgOpacity={config.bgOpacity}
           hidden={!scrollVisible}
-          value={activeTabId}
+          value={optimisticTabId ?? activeTabId}
           onChange={handleSelect}
           actionLabel={config.actionLabel}
           actionIcon={config.actionIcon}

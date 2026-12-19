@@ -554,11 +554,9 @@ function StoreHeaderBar({
     headerSettings?.mobile.menuButtonIcon?.trim() || "menu";
   const mobileShowCartButton = headerSettings?.mobile.showCartButton ?? false;
   const mobileCycleIntervalMs = Math.min(
-    8000,
-    Math.max(1200, Math.round(headerSettings?.mobile.cycleIntervalMs ?? 2400)),
+    30000,
+    Math.max(2000, Math.round(headerSettings?.mobile.cycleIntervalMs ?? 10000)),
   );
-  const mobileActionTapMode: "dock" | "direct" =
-    headerSettings?.mobile.actionTapMode === "direct" ? "direct" : "dock";
   const mobileSearchPlaceholders =
     headerSettings?.mobile.searchPlaceholders &&
     headerSettings.mobile.searchPlaceholders.length > 0
@@ -607,13 +605,13 @@ function StoreHeaderBar({
     "border border-border/60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]";
   const mobileBoxCircleSize =
     mobileSize === "compact"
-      ? "h-12 w-12"
+      ? "h-[52px] w-[52px]"
       : mobileSize === "large"
         ? "h-16 w-16"
         : "h-14 w-14";
   const mobileBoxMiddleHeight =
     mobileSize === "compact"
-      ? "h-12 px-3.5"
+      ? "h-[52px] px-3.5"
       : mobileSize === "large"
         ? "h-16 px-5"
         : "h-14 px-4";
@@ -2876,16 +2874,25 @@ function StoreHeaderBar({
               - Sub-pages: Pinned Real Logo | Clickable Back + Auto-Scrolling Breadcrumb
               - Product pages: Share button appears ONLY on product pages alongside Theme toggle */}
           <motion.div
-            initial={mobileReducedMotion ? false : { opacity: 0, y: -22 }}
+            initial={
+              mobileReducedMotion
+                ? false
+                : { opacity: 0, y: -22, filter: "blur(6px)" }
+            }
             animate={
               mobileHeaderVisible
-                ? { opacity: 1, y: 0 }
+                ? {
+                    opacity: 1,
+                    y: 0,
+                    filter: "blur(0px)",
+                    transitionEnd: { filter: "none" },
+                  }
                 : mobileReducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, y: -32 }
+                  : { opacity: 0, y: -32, filter: "blur(6px)" }
             }
             transition={{
-              duration: mobileHeaderVisible ? 0.44 : 0.3,
+              duration: mobileHeaderVisible ? 0.48 : 0.34,
               ease: [0.22, 1, 0.36, 1],
             }}
             className={cn(
@@ -2984,7 +2991,6 @@ function StoreHeaderBar({
                     glassy={mobileGlassy}
                     bgOpacity={mobileBgOpacity}
                     cycleIntervalMs={mobileCycleIntervalMs}
-                    tapMode={mobileActionTapMode}
                     surfaceStyle={mobileCapsuleBgStyle}
                     surfaceClassName={mobileGlassSurfaceClass}
                     onToggleTheme={handleThemeToggle}

@@ -54,7 +54,7 @@ const ACTION_TYPES: Array<{
 ];
 
 const SIZE_LABELS: Record<HeaderSettings["mobile"]["size"], string> = {
-  compact: "Compact (48px)",
+  compact: "Compact (52px)",
   normal: "Normal (56px)",
   large: "Large (64px)",
 };
@@ -81,11 +81,9 @@ export function MobileHeaderEditor({
   const alpha = opacity / 100;
   const size = mobile.size ?? "normal";
   const cycleIntervalMs = Math.min(
-    8000,
-    Math.max(1200, Math.round(mobile.cycleIntervalMs ?? 2400)),
+    30000,
+    Math.max(2000, Math.round(mobile.cycleIntervalMs ?? 10000)),
   );
-  const tapMode: "dock" | "direct" =
-    mobile.actionTapMode === "direct" ? "direct" : "dock";
 
   const actions: MobileAction[] =
     mobile.actions && mobile.actions.length > 0
@@ -129,10 +127,10 @@ export function MobileHeaderEditor({
       : `rgba(255, 255, 255, ${alpha})`,
   };
   const boxCircleSize =
-    size === "compact" ? "h-12 w-12" : size === "large" ? "h-16 w-16" : "h-14 w-14";
+    size === "compact" ? "h-[52px] w-[52px]" : size === "large" ? "h-16 w-16" : "h-14 w-14";
   const boxMiddleH =
     size === "compact"
-      ? "h-12 px-3.5"
+      ? "h-[52px] px-3.5"
       : size === "large"
         ? "h-16 px-5"
         : "h-14 px-4";
@@ -324,21 +322,7 @@ export function MobileHeaderEditor({
                   </span>
                 ) : null}
 
-                {previewOrbList.length > 1 ? (
-                  <span className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-[3px]">
-                    {previewOrbList.slice(0, 5).map((item, idx) => (
-                      <span
-                        key={item.id}
-                        className={cn(
-                          "h-[3px] rounded-full transition-all duration-300",
-                          idx === previewOrbIndex % previewOrbList.length
-                            ? "w-2 bg-current opacity-85"
-                            : "w-[3px] bg-current opacity-25",
-                        )}
-                      />
-                    ))}
-                  </span>
-                ) : null}
+
               </div>
             </div>
 
@@ -416,55 +400,36 @@ export function MobileHeaderEditor({
             />
           </div>
 
-          {/* Box 3 Animation Speed & Tap Behavior */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-2 rounded-xl border p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">Box 3 Icon Cycle Speed</span>
-                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
-                  {(cycleIntervalMs / 1000).toFixed(1)}s
-                </span>
+          {/* Box 3 Icon Cycle Speed (default 10s; swipe up/down switches anytime, tap runs directly) */}
+          <div className="space-y-2 rounded-xl border p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-sm font-medium">Box 3 Icon Auto-Switch Time</div>
+                <p className="text-xs text-muted-foreground">
+                  Default 10s per icon. Users can swipe up/down with their finger anytime, and tap presses the shown button directly.
+                </p>
               </div>
-              <input
-                type="range"
-                min={1200}
-                max={6000}
-                step={200}
-                value={cycleIntervalMs}
-                aria-label="Box 3 icon cycle interval"
-                onChange={(e) =>
-                  onChange({
-                    cycleIntervalMs: Math.min(
-                      8000,
-                      Math.max(1200, Number(e.target.value) || 2400),
-                    ),
-                  })
-                }
-                className="h-2 w-full cursor-pointer accent-primary"
-              />
+              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
+                {Math.round(cycleIntervalMs / 1000)}s
+              </span>
             </div>
-
-            <div className="space-y-2 rounded-xl border p-3.5">
-              <div className="text-sm font-medium">Box 3 Tap Action</div>
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={tapMode === "dock" ? "default" : "outline"}
-                  onClick={() => onChange({ actionTapMode: "dock" })}
-                >
-                  Open Quick Dock
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={tapMode === "direct" ? "default" : "outline"}
-                  onClick={() => onChange({ actionTapMode: "direct" })}
-                >
-                  Run Active Icon
-                </Button>
-              </div>
-            </div>
+            <input
+              type="range"
+              min={2000}
+              max={30000}
+              step={1000}
+              value={cycleIntervalMs}
+              aria-label="Box 3 icon cycle interval"
+              onChange={(e) =>
+                onChange({
+                  cycleIntervalMs: Math.min(
+                    30000,
+                    Math.max(2000, Number(e.target.value) || 10000),
+                  ),
+                })
+              }
+              className="h-2 w-full cursor-pointer accent-primary"
+            />
           </div>
 
           {/* Feature Toggles */}

@@ -609,11 +609,11 @@ const SIZE_CLASSES: Record<
   }
 > = {
   compact: {
-    bar: "p-1",
+    bar: "p-1.5",
     pillH: "h-10",
     pillW: "w-10",
     pillPad: "gap-1.5 pl-3 pr-3.5",
-    labelsH: "h-10",
+    labelsH: "h-12",
     iconOnlyH: "h-10",
     iconSize: "size-[19px]",
     pillText: "text-[12px]",
@@ -622,30 +622,30 @@ const SIZE_CLASSES: Record<
     actionBtn: "size-12 -mt-8",
   },
   normal: {
-    bar: "p-1.5",
-    pillH: "h-11",
-    pillW: "w-11",
-    pillPad: "gap-2 pl-3.5 pr-4",
-    labelsH: "h-11",
-    iconOnlyH: "h-11",
-    iconSize: "size-[21px]",
-    pillText: "text-[13.5px]",
-    labelText: "text-[11px] leading-3.5",
-    discSize: "size-9",
-    actionBtn: "size-14 -mt-9",
-  },
-  large: {
     bar: "p-2",
     pillH: "h-12",
     pillW: "w-12",
-    pillPad: "gap-2.5 pl-4 pr-5",
-    labelsH: "h-12",
+    pillPad: "gap-2 pl-4 pr-5",
+    labelsH: "h-14",
     iconOnlyH: "h-12",
-    iconSize: "size-[23px]",
-    pillText: "text-[14.5px]",
+    iconSize: "size-[22px]",
+    pillText: "text-[14px]",
     labelText: "text-[12px] leading-4",
     discSize: "size-10",
-    actionBtn: "size-15 -mt-10",
+    actionBtn: "size-14 -mt-10",
+  },
+  large: {
+    bar: "p-2.5",
+    pillH: "h-13",
+    pillW: "w-13",
+    pillPad: "gap-2.5 pl-4 pr-5",
+    labelsH: "h-15",
+    iconOnlyH: "h-13",
+    iconSize: "size-[24px]",
+    pillText: "text-[15px]",
+    labelText: "text-[12px] leading-4",
+    discSize: "size-11",
+    actionBtn: "size-15 -mt-11",
   },
 };
 
@@ -983,17 +983,22 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
       ref={root}
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      initial={still ? false : { opacity: 0, y: 24 }}
+      initial={still ? false : { opacity: 0, y: 24, filter: "blur(6px)" }}
       animate={
         hidden
           ? still
             ? { opacity: 0 }
-            : { opacity: 0, y: 36 }
+            : { opacity: 0, y: 36, filter: "blur(6px)" }
           : shown
-            ? { opacity: 1, y: 0 }
+            ? {
+                opacity: 1,
+                y: 0,
+                filter: "blur(0px)",
+                transitionEnd: { filter: "none" },
+              }
             : undefined
       }
-      transition={{ duration: hidden ? 0.32 : 0.44, ease: GLIDE }}
+      transition={{ duration: hidden ? 0.34 : 0.5, ease: GLIDE }}
       style={surfaceBgStyle}
       aria-hidden={hidden || undefined}
       className={cn(

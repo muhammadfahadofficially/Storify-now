@@ -2148,7 +2148,20 @@ body[data-store-theme]
 @media (min-width: 1280px) { :root { --theme-container-width: 1280px; } }
 @media (min-width: 1360px) { :root { --theme-container-width: 1360px; } }
 
-/* === Storify v3.2.4: Zero-Lag GPU Theme Wave, Brand Gradient & Header Marquee === */
+/* === Storify v3.2.5: Smooth Circular Expanding Theme Reveal (Zero Global Transition Lag) === */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
 @keyframes storify-theme-ripple {
   0% {
     transform: translate(-50%, -50%) scale(0.01);

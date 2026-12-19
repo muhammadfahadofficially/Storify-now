@@ -533,8 +533,8 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
       "Search trending deals...",
       "Search brands & categories...",
     ],
-    cycleIntervalMs: 2400,
-    actionTapMode: "dock",
+    cycleIntervalMs: 10000,
+    actionTapMode: "direct",
     actions: [
       { id: "cart", type: "cart", icon: "cart", label: "Cart", enabled: true },
       { id: "search", type: "search", icon: "search", label: "Search", enabled: true },
@@ -980,8 +980,8 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
       cycleIntervalMs: normalizeLimit(
         mobile.cycleIntervalMs,
         defaults.mobile.cycleIntervalMs,
-        1200,
-        8000,
+        2000,
+        30000,
       ),
       actionTapMode:
         mobile.actionTapMode === "direct" || mobile.actionTapMode === "dock"
