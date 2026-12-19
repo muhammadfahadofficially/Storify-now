@@ -21,7 +21,6 @@ import {
   Sun,
   Moon,
   Sparkles,
-  ArrowLeft,
   ArrowRight,
   ArrowLeftRight,
   Menu,

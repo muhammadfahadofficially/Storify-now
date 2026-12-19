@@ -35,6 +35,12 @@ export interface ProductDetailVisibility {
    * page scrolls.
    */
   sectionTabs: boolean;
+  /** Auto-play the Fan Card Carousel when idle (5-10s). */
+  carouselAutoPlay: boolean;
+  /** Auto-start cinematic Zoom-In / Zoom-Out after 10s idle in the fullscreen blur viewer. */
+  viewerAutoZoom: boolean;
+  /** Header-style 3-part Product Name + Reviews + Chat capsule directly below the gallery on mobile. */
+  mobileInfoBar: boolean;
 }
 
 export interface ProductDetailTypography {
@@ -157,6 +163,8 @@ export interface ProductDetailStyle {
   thumbBackground: string;
   /** "contain" shows the whole shot inside the tile; "cover" fills it. */
   thumbFit: ProductDetailImageFit;
+  /** Fan Card Carousel auto-play interval in seconds (5–10s). */
+  carouselAutoPlaySeconds: number;
 
   /* ---- Buttons ---- */
   actions: ProductDetailActions;
@@ -229,6 +237,9 @@ const DEFAULT_PRODUCT_DETAIL_VISIBILITY: ProductDetailVisibility = {
   thumbnails: true,
   accordionOpenFirst: false,
   sectionTabs: true,
+  carouselAutoPlay: true,
+  viewerAutoZoom: true,
+  mobileInfoBar: true,
 };
 
 export const EMPTY_TYPOGRAPHY: ProductDetailTypography = {
@@ -271,6 +282,7 @@ const DEFAULT_PRODUCT_DETAIL_STYLE: ProductDetailStyle = {
   thumbActiveBorder: "",
   thumbBackground: "",
   thumbFit: "contain",
+  carouselAutoPlaySeconds: 6,
 
   actions: "both",
   buttonHeight: 44,
@@ -432,6 +444,9 @@ export function parseProductDetailConfig(raw: unknown): ProductDetailConfig {
       thumbnails: bool(vs.thumbnails, dv.thumbnails),
       accordionOpenFirst: bool(vs.accordionOpenFirst, dv.accordionOpenFirst),
       sectionTabs: bool(vs.sectionTabs, dv.sectionTabs),
+      carouselAutoPlay: bool(vs.carouselAutoPlay, dv.carouselAutoPlay),
+      viewerAutoZoom: bool(vs.viewerAutoZoom, dv.viewerAutoZoom),
+      mobileInfoBar: bool(vs.mobileInfoBar, dv.mobileInfoBar),
     },
     style: {
       cardRadius: clamp(ss.cardRadius, ds.cardRadius, 0, 48),
@@ -453,6 +468,12 @@ export function parseProductDetailConfig(raw: unknown): ProductDetailConfig {
       contentMaxWidth: clamp(ss.contentMaxWidth, ds.contentMaxWidth, 0, 2400),
       galleryBleedLeft: bool(ss.galleryBleedLeft, ds.galleryBleedLeft),
       galleryBleedTop: bool(ss.galleryBleedTop, ds.galleryBleedTop),
+      carouselAutoPlaySeconds: clamp(
+        ss.carouselAutoPlaySeconds,
+        ds.carouselAutoPlaySeconds,
+        5,
+        10,
+      ),
 
       imageRadius: clamp(ss.imageRadius, ds.imageRadius, 0, 48),
       imageGap: clamp(ss.imageGap, ds.imageGap, 0, 64),

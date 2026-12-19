@@ -8,8 +8,10 @@ import {
   ChevronRight,
   Loader2,
   Minus,
+  Package,
   Plus,
   ShoppingCart,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSwatchColor, isColorOptionName } from "@/lib/products/color-swatch";
@@ -19,19 +21,20 @@ import { useProductPurchase } from "./product-purchase";
 import { QuoteButton } from "./product-purchase-rows";
 
 /**
- * Pure frosted-glass capsule surface matching the 3-box floating mobile header.
- * Zero website primary color plastering — crisp, modern, translucent glass.
+ * Full-width Header-matching Glass Surface (Storify v3.2.9):
+ * - White version (light mode): soft black outer glow
+ * - Black version (dark mode): soft white outer glow
+ * - Bottom-border transparency: fades cleanly at the bottom edge (`border-b-transparent`)
  */
-const HEADER_MATCH_GLASS_CLASS =
-  "border border-white/40 shadow-[0_8px_28px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-white/14 dark:shadow-[0_10px_30px_rgba(0,0,0,0.42)]";
+const DOCK_GLASS_CLASS =
+  "border border-t-white/45 border-x-white/30 border-b-transparent shadow-[0_6px_26px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-t-white/20 dark:border-x-white/12 dark:border-b-transparent dark:shadow-[0_0_24px_rgba(255,255,255,0.15)]";
 
-const HEADER_MATCH_GLASS_STYLE = {
+const DOCK_GLASS_STYLE = {
   backgroundColor: "rgb(var(--glass-surface-rgb) / 86%)",
 };
 
 /**
- * Glassy "Swipe to Buy" control matching the Header's frosted glass aesthetic.
- * Zero primary-color fill; sleek live glass shimmer + pulsing chevrons + smooth drag thumb.
+ * Glassy "Swipe to Buy" control matching the Header's frosted glass look & full width.
  */
 function SwipeToBuyControl({
   label,
@@ -47,23 +50,12 @@ function SwipeToBuyControl({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [progress, setProgress] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [completed, setCompleted] = useState(false);
   const startXRef = useRef(0);
   const maxTravelRef = useRef(1);
   const pointerIdRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (!loading && completed) {
-      const id = window.setTimeout(() => {
-        setCompleted(false);
-        setProgress(0);
-      }, 900);
-      return () => window.clearTimeout(id);
-    }
-  }, [loading, completed]);
-
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (disabled || loading || completed) return;
+    if (disabled || loading) return;
     const track = trackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
@@ -90,9 +82,8 @@ function SwipeToBuyControl({
     pointerIdRef.current = null;
     setDragging(false);
 
-    if (progress >= 0.68) {
-      setProgress(1);
-      setCompleted(true);
+    if (progress >= 0.65) {
+      setProgress(0);
       void onConfirm();
     } else {
       setProgress(0);
@@ -117,60 +108,48 @@ function SwipeToBuyControl({
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && !disabled && !loading) {
           e.preventDefault();
-          setProgress(1);
-          setCompleted(true);
           void onConfirm();
         }
       }}
-      style={HEADER_MATCH_GLASS_STYLE}
+      style={DOCK_GLASS_STYLE}
       className={cn(
         "relative flex h-[52px] flex-1 select-none items-center overflow-hidden rounded-full px-1.5 touch-none",
-        HEADER_MATCH_GLASS_CLASS,
+        DOCK_GLASS_CLASS,
         disabled ? "opacity-50" : "cursor-grab active:cursor-grabbing",
       )}
     >
-      {/* Subtle live glass light-sheen sweep */}
-      {!disabled && !loading && (
+      {!disabled && !loading ? (
         <span
           aria-hidden="true"
           className="storify-slide-shimmer pointer-events-none absolute inset-0"
         />
-      )}
+      ) : null}
 
-      {/* Soft translucent fill trail behind dragged thumb */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-foreground/[0.12] dark:bg-white/15"
         style={{
-          width: dragging
-            ? `calc(46px + ${progress} * (100% - 46px))`
-            : completed
-              ? "100%"
-              : "0%",
+          width: dragging ? `calc(46px + ${progress} * (100% - 46px))` : "0%",
           transition: dragging ? "none" : "width 240ms cubic-bezier(0.22,1,0.36,1)",
         }}
       />
 
-      {/* Centered text + live pulsing chevrons */}
       <div
         className="pointer-events-none relative z-10 flex w-full items-center justify-center gap-1.5 pl-11 pr-3 transition-opacity duration-200"
         style={{ opacity: Math.max(0.18, 1 - progress * 1.15) }}
       >
         <span className="truncate text-[13.5px] font-bold tracking-tight text-foreground">
-          {loading ? "Processing..." : label}
+          {label}
         </span>
-        {!loading && (
-          <span className="inline-flex items-center -space-x-1.5 text-foreground/75">
-            <ChevronRight className="storify-chevron-pulse-1 h-3.5 w-3.5" />
-            <ChevronRight className="storify-chevron-pulse-2 h-3.5 w-3.5" />
-            <ChevronRight className="storify-chevron-pulse-3 h-3.5 w-3.5" />
-          </span>
-        )}
+        <span className="inline-flex items-center -space-x-1.5 text-foreground/75">
+          <ChevronRight className="storify-chevron-pulse-1 h-3.5 w-3.5" />
+          <ChevronRight className="storify-chevron-pulse-2 h-3.5 w-3.5" />
+          <ChevronRight className="storify-chevron-pulse-3 h-3.5 w-3.5" />
+        </span>
       </div>
 
-      {/* Frosted Glass Draggable Thumb */}
       <div
-        className="relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-white/50 bg-foreground text-background shadow-[0_4px_14px_rgba(0,0,0,0.2)] dark:border-white/20"
+        className="relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-white/50 bg-foreground text-background shadow-[0_4px_14px_rgba(0,0,0,0.22)] dark:border-white/20"
         style={{
           position: "absolute",
           left: 5,
@@ -182,8 +161,6 @@ function SwipeToBuyControl({
       >
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin" />
-        ) : completed ? (
-          <Check className="h-4 w-4" strokeWidth={2.75} />
         ) : (
           <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
         )}
@@ -196,15 +173,21 @@ type SpecStep =
   | { kind: "option"; index: number; name: string; values: { value: string; colorCode?: string }[] }
   | { kind: "quantity"; name: string };
 
+type MergeStatus =
+  | { phase: "idle" }
+  | { phase: "loading"; mode: "cart" | "buy" }
+  | { phase: "done"; mode: "cart" | "buy" };
+
 /**
- * Clean, Lightweight, Header-Matching Mobile Product Dock (Storify v3.2.8).
+ * Full-Width Edge-to-Edge Glassy Mobile Product Dock (Storify v3.2.9).
  *
- * - Pure frosted glass matching the 3-box floating mobile header (zero loud primary color fills).
- * - Slim, feather-light Spec + Quantity strip hides cleanly on scroll-down and reveals on scroll-up.
- * - Main bottom row:
- *   - Left: Circular glassy normal `ShoppingCart` icon button (bounce + spinner -> emerald green
- *     checkmark circle + fly-to-header animation).
- *   - Right: Glassy live-animated "Swipe to Buy" capsule.
+ * - Exact same horizontal width as the 3-box floating mobile header (`px-3 w-full`).
+ * - White glow in dark mode, black glow in light mode, transparent bottom border.
+ * - Top slim full-width Spec Bar (hides on scroll-down): live Price + Discount +
+ *   pre-selected Specifications + Quantity in one clean line.
+ * - Bottom row: Circular Cart Icon + Glassy "Swipe to Buy" — on tap/swipe, both
+ *   boxes smoothly MERGE into ONE unified bar with a 3-icon loading wave, then
+ *   confirm with a green tick and `"Added to Cart!"` / `"Checkout Ready!"`.
  */
 export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
@@ -220,17 +203,15 @@ export function ProductMobileBottomBar() {
     quantityStep,
     quantityMax,
     displayedPrice,
+    discountPercentage,
     formatDisplayPrice,
     purchaseShut,
     isAddingToCart,
-    isBuyingNow,
     handleAddToCart,
     handleBuyNow,
-    galleryMedia,
-    activeImageIndex,
+    selectedImage,
   } = useProductPurchase();
 
-  // Slim spec pill hides automatically on scroll-down so the screen stays clean & airy
   const { visible: specsVisible } = useScrollReveal({
     enabled: true,
     showDelayMs: 0,
@@ -239,7 +220,7 @@ export function ProductMobileBottomBar() {
 
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDir, setStepDir] = useState<1 | -1>(1);
-  const [justAdded, setJustAdded] = useState(false);
+  const [mergeStatus, setMergeStatus] = useState<MergeStatus>({ phase: "idle" });
   const cartBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const steps: SpecStep[] = useMemo(() => {
@@ -264,7 +245,6 @@ export function ProductMobileBottomBar() {
     return list;
   }, [product.options, quoteOnly, detail.visibility.quantity]);
 
-  // Pre-select default first option values automatically so shoppers never hit a blocker
   useEffect(() => {
     const options = product.options || [];
     options.forEach((opt, idx) => {
@@ -284,31 +264,47 @@ export function ProductMobileBottomBar() {
     setStepIndex((prev) => (prev + dir + steps.length) % steps.length);
   };
 
-  const onCircleAddToCart = async () => {
-    if (purchaseShut || isAddingToCart) return;
+  const triggerMergedAction = async (mode: "cart" | "buy") => {
+    if (purchaseShut || mergeStatus.phase !== "idle") return;
     const rect = cartBtnRef.current?.getBoundingClientRect();
-    await handleAddToCart();
-    setJustAdded(true);
-    if (rect) {
-      const activeMedia = galleryMedia[activeImageIndex];
-      const imgUrl =
-        activeMedia?.type === "image"
-          ? activeMedia.url
-          : activeMedia?.thumbnailUrl || product.images?.[0];
-      dispatchCartFlyEvent({
-        startX: rect.left + rect.width / 2,
-        startY: rect.top + rect.height / 2,
-        imageUrl: imgUrl,
-      });
+    setMergeStatus({ phase: "loading", mode });
+
+    try {
+      if (mode === "cart") {
+        await handleAddToCart();
+      } else {
+        await handleBuyNow();
+      }
+      setMergeStatus({ phase: "done", mode });
+
+      if (mode === "cart" && rect) {
+        const activeMedia = product.media[selectedImage];
+        const imgUrl =
+          activeMedia?.type === "image"
+            ? activeMedia.url
+            : activeMedia?.thumbnailUrl || product.media[0]?.url;
+        dispatchCartFlyEvent({
+          startX: rect.left + rect.width / 2,
+          startY: rect.top + rect.height / 2,
+          imageUrl: imgUrl,
+        });
+      }
+
+      window.setTimeout(() => {
+        setMergeStatus({ phase: "idle" });
+      }, 1750);
+    } catch {
+      setMergeStatus({ phase: "idle" });
     }
-    window.setTimeout(() => setJustAdded(false), 1600);
   };
 
+  const isMerged = mergeStatus.phase !== "idle";
+
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pt-1 xl:hidden">
-      <div className="mx-auto flex max-w-md flex-col gap-1.5">
-        {/* Ultra-slim floating Glass Spec + Qty strip (auto-hides cleanly on scroll down) */}
-        {activeStep ? (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 xl:hidden">
+      <div className="flex w-full flex-col gap-1.5">
+        {/* Full-Width Glass Spec + Live Price Bar (matches exact checkout width, hides on scroll-down) */}
+        {activeStep && !isMerged ? (
           <motion.div
             initial={false}
             animate={
@@ -316,21 +312,35 @@ export function ProductMobileBottomBar() {
                 ? { opacity: 1, y: 0, scale: 1 }
                 : reducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, y: 18, scale: 0.96 }
+                  : { opacity: 0, y: 18, scale: 0.97 }
             }
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            style={HEADER_MATCH_GLASS_STYLE}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            style={DOCK_GLASS_STYLE}
             className={cn(
-              "mx-auto flex h-9 w-full items-center gap-1 rounded-full px-1.5",
-              HEADER_MATCH_GLASS_CLASS,
+              "flex h-10 w-full items-center gap-1.5 rounded-full px-2",
+              DOCK_GLASS_CLASS,
               specsVisible ? "pointer-events-auto" : "pointer-events-none",
             )}
           >
+            {/* Live Price + Discount Pill */}
+            {!quoteOnly ? (
+              <div className="flex shrink-0 items-center gap-1 border-r border-border/50 pr-2">
+                <span className="text-xs font-extrabold tabular-nums text-foreground">
+                  {formatDisplayPrice(displayedPrice * quantity)}
+                </span>
+                {discountPercentage > 0 && detail.visibility.discountChip ? (
+                  <span className="rounded-full bg-store-sale/15 px-1.5 py-0.5 text-[10px] font-bold text-store-sale">
+                    -{discountPercentage}%
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
             {steps.length > 1 ? (
               <button
                 type="button"
                 onClick={() => goStep(-1)}
-                aria-label="Previous option"
+                aria-label="Previous specification"
                 className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/65 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -355,7 +365,7 @@ export function ProductMobileBottomBar() {
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   className="flex w-full min-w-0 items-center gap-1.5"
                 >
-                  <span className="shrink-0 pl-1 text-[11px] font-semibold text-muted-foreground">
+                  <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
                     {activeStep.name}
                   </span>
 
@@ -400,7 +410,7 @@ export function ProductMobileBottomBar() {
                       })}
                     </div>
                   ) : (
-                    <div className="flex flex-1 items-center justify-between gap-2 pr-1">
+                    <div className="flex flex-1 items-center justify-end gap-1">
                       <div className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] p-0.5">
                         <button
                           type="button"
@@ -428,9 +438,6 @@ export function ProductMobileBottomBar() {
                           <Plus className="h-3 w-3" />
                         </button>
                       </div>
-                      <span className="truncate text-[11px] font-bold tabular-nums text-foreground">
-                        {formatDisplayPrice(displayedPrice * quantity)}
-                      </span>
                     </div>
                   )}
                 </motion.div>
@@ -441,7 +448,7 @@ export function ProductMobileBottomBar() {
               <button
                 type="button"
                 onClick={() => goStep(1)}
-                aria-label="Next option"
+                aria-label="Next specification"
                 className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/65 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -450,75 +457,99 @@ export function ProductMobileBottomBar() {
           </motion.div>
         ) : null}
 
-        {/* Main Single-Line Floating Glass Row: Circular Cart Icon + Glassy "Swipe to Buy" */}
-        <div className="pointer-events-auto flex w-full items-center gap-2">
+        {/* Bottom Full-Width Row: Cart Circle + Swipe to Buy OR Unified Merged Confirmation Pill */}
+        <div className="pointer-events-auto w-full">
           {quoteOnly ? (
             <QuoteButton className="h-[52px] w-full rounded-full text-sm font-bold" />
           ) : (
-            <>
-              {/* Circular Glassy Normal ShoppingCart Icon (matching Header Box 1 & 3) */}
-              {detail.style.actions !== "buy" ? (
-                <motion.button
-                  ref={cartBtnRef}
-                  type="button"
-                  whileTap={reducedMotion ? undefined : { scale: 0.88 }}
-                  onClick={() => void onCircleAddToCart()}
-                  disabled={purchaseShut || isAddingToCart}
-                  aria-label="Add to cart"
-                  style={justAdded ? undefined : HEADER_MATCH_GLASS_STYLE}
+            <AnimatePresence mode="wait" initial={false}>
+              {isMerged ? (
+                <motion.div
+                  key="merged-pill"
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                  style={
+                    mergeStatus.phase === "done" ? undefined : DOCK_GLASS_STYLE
+                  }
                   className={cn(
-                    "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-colors duration-300 disabled:opacity-45",
-                    justAdded
-                      ? "bg-emerald-500 text-white shadow-[0_6px_22px_rgba(16,185,129,0.45)]"
-                      : cn(HEADER_MATCH_GLASS_CLASS, "text-foreground"),
+                    "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full px-4 font-bold",
+                    mergeStatus.phase === "done"
+                      ? "border border-emerald-400/50 bg-emerald-500 text-white shadow-[0_8px_28px_rgba(16,185,129,0.45)]"
+                      : cn(DOCK_GLASS_CLASS, "text-foreground"),
                   )}
                 >
-                  <AnimatePresence mode="wait" initial={false}>
-                    {isAddingToCart ? (
+                  {mergeStatus.phase === "loading" ? (
+                    <>
+                      {/* 3-Icon Animated Loading Sequence */}
+                      <span className="inline-flex items-center gap-1.5">
+                        <ShoppingCart className="storify-chevron-pulse-1 h-4 w-4" />
+                        <Package className="storify-chevron-pulse-2 h-4 w-4" />
+                        <Sparkles className="storify-chevron-pulse-3 h-4 w-4" />
+                      </span>
+                      <span className="text-[13.5px] font-bold tracking-tight">
+                        {mergeStatus.mode === "buy"
+                          ? "Checkout Processing..."
+                          : "Processing..."}
+                      </span>
+                    </>
+                  ) : (
+                    <>
                       <motion.span
-                        key="loading"
-                        initial={{ scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.6, opacity: 0 }}
-                        transition={{ duration: 0.16 }}
+                        initial={{ scale: 0.3, rotate: -25 }}
+                        animate={{ scale: 1.05, rotate: 0 }}
+                        transition={{ type: "spring", stiffness: 520, damping: 22 }}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/25"
                       >
-                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <Check className="h-4 w-4 text-white" strokeWidth={3} />
                       </motion.span>
-                    ) : justAdded ? (
-                      <motion.span
-                        key="check"
-                        initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
-                        animate={{ scale: 1.08, rotate: 0, opacity: 1 }}
-                        exit={{ scale: 0.6, opacity: 0 }}
-                        transition={{ type: "spring", stiffness: 520, damping: 24 }}
-                      >
-                        <Check className="h-5 w-5" strokeWidth={3} />
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key="cart"
-                        initial={{ scale: 0.75, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.75, opacity: 0 }}
-                        transition={{ duration: 0.16 }}
-                      >
-                        <ShoppingCart className="h-5 w-5" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </motion.button>
-              ) : null}
+                      <span className="text-[14px] font-extrabold tracking-tight">
+                        {mergeStatus.mode === "buy"
+                          ? "Checkout Ready!"
+                          : "Added to Cart!"}
+                      </span>
+                    </>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="split-controls"
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.22 }}
+                  className="flex w-full items-center gap-2"
+                >
+                  {detail.style.actions !== "buy" ? (
+                    <motion.button
+                      ref={cartBtnRef}
+                      type="button"
+                      whileTap={reducedMotion ? undefined : { scale: 0.88 }}
+                      onClick={() => void triggerMergedAction("cart")}
+                      disabled={purchaseShut || isAddingToCart}
+                      aria-label="Add to cart"
+                      style={DOCK_GLASS_STYLE}
+                      className={cn(
+                        "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-foreground transition-transform disabled:opacity-45",
+                        DOCK_GLASS_CLASS,
+                      )}
+                    >
+                      <ShoppingCart className="h-5 w-5" />
+                    </motion.button>
+                  ) : null}
 
-              {/* Glassy Live-Animated "Swipe to Buy" Capsule */}
-              {detail.style.actions !== "cart" ? (
-                <SwipeToBuyControl
-                  label="Swipe to Buy"
-                  disabled={purchaseShut}
-                  loading={isBuyingNow}
-                  onConfirm={handleBuyNow}
-                />
-              ) : null}
-            </>
+                  {detail.style.actions !== "cart" ? (
+                    <SwipeToBuyControl
+                      label="Swipe to Buy"
+                      disabled={purchaseShut}
+                      loading={mergeStatus.phase === "loading" && mergeStatus.mode === "buy"}
+                      onConfirm={() => triggerMergedAction("buy")}
+                    />
+                  ) : null}
+                </motion.div>
+              )}
+            </AnimatePresence>
           )}
         </div>
       </div>

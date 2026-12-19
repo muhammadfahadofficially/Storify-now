@@ -758,6 +758,69 @@ export async function ProductDetails({
               )}
             >
               <ProductIsland island="gallery" layout={galleryInternalLayout} />
+              {/* Mobile Header-Style 3-Part Glassy Info Bar (Reviews + Product Name + Chat with Seller) — Storify v3.2.9 */}
+              {vis.mobileInfoBar ? (
+                <div className="mt-3 flex w-full items-center gap-2 lg:hidden">
+                  {/* Box 1: Reviews */}
+                  {sectionTargets.reviews ? (
+                    <Link
+                      href="#reviews"
+                      className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-black/10 border-b-transparent bg-white/75 px-3 text-xs font-semibold text-foreground shadow-[0_6px_22px_rgba(0,0,0,0.14)] backdrop-blur-xl backdrop-saturate-150 transition-transform active:scale-95 dark:border-white/15 dark:border-b-transparent dark:bg-black/65 dark:shadow-[0_6px_22px_rgba(255,255,255,0.12)]"
+                    >
+                      <Star
+                        className="h-3.5 w-3.5 shrink-0 fill-current text-(--store-rating,#a86500)"
+                        style={
+                          sty.ratingColor
+                            ? { color: sty.ratingColor, fill: sty.ratingColor }
+                            : undefined
+                        }
+                      />
+                      <span className="tabular-nums">
+                        {product.rating.toFixed(1)}
+                      </span>
+                      <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                        ({product.reviewCount})
+                      </span>
+                    </Link>
+                  ) : (
+                    <span className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-black/10 border-b-transparent bg-white/75 px-3 text-xs font-semibold text-foreground shadow-[0_6px_22px_rgba(0,0,0,0.14)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/15 dark:border-b-transparent dark:bg-black/65 dark:shadow-[0_6px_22px_rgba(255,255,255,0.12)]">
+                      <Star
+                        className="h-3.5 w-3.5 shrink-0 fill-current text-(--store-rating,#a86500)"
+                        style={
+                          sty.ratingColor
+                            ? { color: sty.ratingColor, fill: sty.ratingColor }
+                            : undefined
+                        }
+                      />
+                      <span className="tabular-nums">
+                        {product.rating.toFixed(1)}
+                      </span>
+                    </span>
+                  )}
+
+                  {/* Box 2: Product Name (Center Capsule) */}
+                  <div className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-full border border-black/10 border-b-transparent bg-white/75 px-3.5 shadow-[0_6px_22px_rgba(0,0,0,0.14)] backdrop-blur-xl backdrop-saturate-150 dark:border-white/15 dark:border-b-transparent dark:bg-black/65 dark:shadow-[0_6px_22px_rgba(255,255,255,0.12)]">
+                    <span className="truncate text-center text-xs font-semibold text-foreground">
+                      {product.name}
+                    </span>
+                  </div>
+
+                  {/* Box 3: Chat with Seller */}
+                  {messaging?.liveChatEnabled !== false ? (
+                    <div className="shrink-0 [&_button]:h-10 [&_button]:rounded-full [&_button]:border [&_button]:border-black/10 [&_button]:border-b-transparent [&_button]:bg-white/75 [&_button]:px-3 [&_button]:text-xs [&_button]:font-semibold [&_button]:text-foreground [&_button]:shadow-[0_6px_22px_rgba(0,0,0,0.14)] [&_button]:backdrop-blur-xl [&_button]:backdrop-saturate-150 dark:[&_button]:border-white/15 dark:[&_button]:border-b-transparent dark:[&_button]:bg-black/65 dark:[&_button]:shadow-[0_6px_22px_rgba(255,255,255,0.12)]">
+                      <ProductIsland
+                        island="chat"
+                        vendorId={directVendor?._id}
+                        vendorName={
+                          directVendor?.storeName ||
+                          tf("chat.storeSupport", "Store support")
+                        }
+                        label={tf("chat.chatShort", "Chat")}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             <div

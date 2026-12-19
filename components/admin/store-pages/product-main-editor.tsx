@@ -98,6 +98,21 @@ const VISIBILITY_ROWS: {
       label: "Section tabs",
       hint: "The Description / Specifications / Reviews bar under the buy box. While the page scrolls it pins under the header with the price and the buy button.",
     },
+    {
+      key: "carouselAutoPlay",
+      label: "Carousel auto-play",
+      hint: "Automatically advance product gallery cards every 5–10 seconds, pausing when touched or zoomed.",
+    },
+    {
+      key: "viewerAutoZoom",
+      label: "Fullscreen viewer auto-zoom",
+      hint: "After 10 seconds idle in the fullscreen blur viewer, smoothly zoom and pan until touched.",
+    },
+    {
+      key: "mobileInfoBar",
+      label: "Mobile header-style info bar",
+      hint: "Shows the 3-part glassy bar (Reviews, Product Name, Chat with Seller) directly below the mobile product gallery.",
+    },
   ];
 
 // The brand row draws the logo only (its name is in the breadcrumb, which
@@ -555,6 +570,19 @@ export function ProductMainEditor({
             max={70}
             unit="%"
             onChange={(galleryWidth) => patchStyle({ galleryWidth })}
+          />
+          <SliderRow
+            label={tSafe(
+              "admin.storeBuilder.detailStyle.carouselAutoPlaySeconds",
+              "Carousel auto-play speed",
+            )}
+            value={config.style.carouselAutoPlaySeconds}
+            min={5}
+            max={10}
+            unit="s"
+            onChange={(carouselAutoPlaySeconds) =>
+              patchStyle({ carouselAutoPlaySeconds })
+            }
           />
           <SliderRow
             label={tSafe("admin.storeBuilder.detailStyle.contentMaxWidth", "Max content width")}

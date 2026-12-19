@@ -5,34 +5,36 @@ import { usePathname } from "next/navigation";
 import { useHeaderAmbientColor } from "@/components/store/header-breadcrumb-bridge";
 import {
   extractImageAmbientPalette,
+  extractPaletteFromImageElement,
   type AmbientColorPalette,
 } from "@/lib/theme/image-ambient-color";
 
 /**
- * Full-Screen Live Adaptive Glassy Page Background (Storify v3.2.8).
+ * Full-Screen Live Adaptive Glassy Page Background (Storify v3.2.9).
  *
- * - On Product Pages: adopts the currently active front card image's extracted colors
- *   (published live by `ProductAmbientBackdrop` as you fan/swipe cards or change variants).
- * - On Home & Listing Pages with visible images: scans the most prominent visible image
- *   in the viewport and smoothly morphs the glowing glassy full-screen backdrop to match it.
- * - On Text / Utility Pages without colorful images (Accessibility, Cart, FAQ, Login, etc.):
- *   automatically adopts the store's Admin Panel Branding Primary Color (`var(--primary)`).
+ * - Keeps the smooth glowing glassy blur orbs behind the entire storefront.
+ * - On Product Pages: adopts the active front card image's exact colors (and
+ *   smoothly adopts lower section images as you scroll down into related products!).
+ * - On Home & all other pages: continuously samples the prominent visible image
+ *   in the viewport center on scroll so the screen immediately shifts to match
+ *   whatever product/banner is currently on screen.
+ * - On pages with no colorful images: smoothly falls back to Admin Panel Primary Color.
  */
 export function GlobalAmbientBackdrop() {
   const pathname = usePathname();
   const productPalette = useHeaderAmbientColor();
   const [viewportPalette, setViewportPalette] =
     useState<AmbientColorPalette | null>(null);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const lastScannedSrcRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (productPalette) return;
 
     let cancelled = false;
     let timerId: number | null = null;
 
-    const pickVisibleImageUrl = (): string | null => {
+    const pickVisibleImage = (): HTMLImageElement | null => {
       const main = document.querySelector("main") ?? document.body;
       if (!main) return null;
       const imgs = Array.from(main.querySelectorAll<HTMLImageElement>("img"));
@@ -40,17 +42,17 @@ export function GlobalAmbientBackdrop() {
 
       const vh = window.innerHeight || 800;
       const vw = window.innerWidth || 400;
-      const targetY = vh * 0.36;
+      const targetY = vh * 0.42;
 
-      let bestSrc: string | null = null;
+      let bestImg: HTMLImageElement | null = null;
       let bestScore = 0;
 
       for (const img of imgs) {
-        if (!img.complete || img.naturalWidth < 50 || img.naturalHeight < 50) {
+        if (!img.complete || img.naturalWidth < 40 || img.naturalHeight < 40) {
           continue;
         }
         const rect = img.getBoundingClientRect();
-        if (rect.width < 80 || rect.height < 80) continue;
+        if (rect.width < 72 || rect.height < 72) continue;
         if (rect.bottom < 30 || rect.top > vh - 30) continue;
         if (rect.right < 0 || rect.left > vw) continue;
 
@@ -59,36 +61,51 @@ export function GlobalAmbientBackdrop() {
         const visibleWidth =
           Math.min(rect.right, vw) - Math.max(rect.left, 0);
         const visibleArea = Math.max(0, visibleHeight) * Math.max(0, visibleWidth);
-        if (visibleArea < 6400) continue;
+        if (visibleArea < 5200) continue;
 
         const centerY = rect.top + rect.height / 2;
-        const distPenalty = 1 + Math.abs(centerY - targetY) / vh;
-        const score = visibleArea / distPenalty;
+        const distRatio = Math.abs(centerY - targetY) / vh;
+        const score = visibleArea / (1 + distRatio * 2.4);
 
         const src = img.currentSrc || img.src;
         if (!src || src.startsWith("data:image/svg")) continue;
 
         if (score > bestScore) {
           bestScore = score;
-          bestSrc = src;
+          bestImg = img;
         }
       }
 
-      return bestSrc;
+      return bestImg;
     };
 
     const runScan = () => {
       if (cancelled) return;
-      const src = pickVisibleImageUrl();
-      if (!src) {
+      const pastHero = (window.scrollY || 0) > 420;
+      setScrolledPastHero(pastHero);
+
+      // On product page top view, let ProductAmbientBackdrop own the exact selected photo
+      if (productPalette && !pastHero) return;
+
+      const img = pickVisibleImage();
+      if (!img) {
         if (lastScannedSrcRef.current !== null) {
           lastScannedSrcRef.current = null;
           setViewportPalette(null);
         }
         return;
       }
-      if (src === lastScannedSrcRef.current) return;
+
+      const src = img.currentSrc || img.src;
+      if (!src || src === lastScannedSrcRef.current) return;
       lastScannedSrcRef.current = src;
+
+      // Instant fast-path directly from loaded DOM image
+      const direct = extractPaletteFromImageElement(img);
+      if (direct) {
+        setViewportPalette(direct);
+        return;
+      }
 
       void extractImageAmbientPalette(src).then((next) => {
         if (cancelled) return;
@@ -98,18 +115,18 @@ export function GlobalAmbientBackdrop() {
       });
     };
 
-    const scheduleScan = (delay = 260) => {
+    const scheduleScan = (delay = 140) => {
       if (timerId !== null) window.clearTimeout(timerId);
       timerId = window.setTimeout(runScan, delay);
     };
 
     lastScannedSrcRef.current = null;
     setViewportPalette(null);
-    scheduleScan(220);
-    const secondPassId = window.setTimeout(runScan, 950);
-    const thirdPassId = window.setTimeout(runScan, 2000);
+    scheduleScan(180);
+    const secondPassId = window.setTimeout(runScan, 850);
+    const thirdPassId = window.setTimeout(runScan, 1800);
 
-    const onScroll = () => scheduleScan(220);
+    const onScroll = () => scheduleScan(130);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
@@ -123,7 +140,10 @@ export function GlobalAmbientBackdrop() {
     };
   }, [pathname, productPalette]);
 
-  const activePalette = productPalette ?? viewportPalette;
+  const activePalette =
+    productPalette && !scrolledPastHero
+      ? productPalette
+      : viewportPalette ?? productPalette;
 
   return (
     <div
@@ -132,23 +152,20 @@ export function GlobalAmbientBackdrop() {
     >
       {activePalette ? (
         <>
-          {/* Rich glowing top-left orb matching active screen/product image */}
           <div
-            className="absolute -left-[22%] -top-[14%] h-[62vh] w-[92vw] rounded-full blur-[78px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -left-[22%] -top-[14%] h-[62vh] w-[92vw] rounded-full blur-[78px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background: `radial-gradient(circle, rgb(${activePalette.primaryRgb} / 0.42) 0%, rgb(${activePalette.primaryRgb} / 0.18) 48%, transparent 76%)`,
             }}
           />
-          {/* Right-middle secondary glowing orb */}
           <div
-            className="absolute -right-[18%] top-[20%] h-[58vh] w-[86vw] rounded-full blur-[84px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -right-[18%] top-[20%] h-[58vh] w-[86vw] rounded-full blur-[84px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background: `radial-gradient(circle, rgb(${activePalette.secondaryRgb} / 0.36) 0%, rgb(${activePalette.accentRgb} / 0.16) 52%, transparent 78%)`,
             }}
           />
-          {/* Bottom glowing accent wash for full-screen glassy atmosphere */}
           <div
-            className="absolute -bottom-[14%] left-[4%] h-[50vh] w-[90vw] rounded-full blur-[86px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -bottom-[14%] left-[4%] h-[50vh] w-[90vw] rounded-full blur-[86px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background: `radial-gradient(circle, rgb(${activePalette.accentRgb} / 0.30) 0%, rgb(${activePalette.primaryRgb} / 0.12) 52%, transparent 78%)`,
             }}
@@ -156,23 +173,22 @@ export function GlobalAmbientBackdrop() {
         </>
       ) : (
         <>
-          {/* Pages without colorful images: eye-catching Admin Branding Primary Color glow */}
           <div
-            className="absolute -left-[20%] -top-[12%] h-[60vh] w-[92vw] rounded-full blur-[80px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -left-[20%] -top-[12%] h-[60vh] w-[92vw] rounded-full blur-[80px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background:
                 "radial-gradient(circle, color-mix(in srgb, var(--primary) 38%, transparent) 0%, color-mix(in srgb, var(--primary) 16%, transparent) 50%, transparent 76%)",
             }}
           />
           <div
-            className="absolute -right-[16%] top-[26%] h-[54vh] w-[82vw] rounded-full blur-[86px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -right-[16%] top-[26%] h-[54vh] w-[82vw] rounded-full blur-[86px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background:
                 "radial-gradient(circle, color-mix(in srgb, var(--primary) 30%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 54%, transparent 78%)",
             }}
           />
           <div
-            className="absolute -bottom-[14%] left-[8%] h-[46vh] w-[84vw] rounded-full blur-[88px] transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="absolute -bottom-[14%] left-[8%] h-[46vh] w-[84vw] rounded-full blur-[88px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               background:
                 "radial-gradient(circle, color-mix(in srgb, var(--primary) 26%, transparent) 0%, transparent 74%)",

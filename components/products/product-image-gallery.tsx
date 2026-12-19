@@ -28,6 +28,7 @@ import {
 } from "@/components/products/gallery-layout";
 import { Badge } from "@/components/ui/badge";
 import { ProductFanCarousel } from "@/components/products/product-fan-carousel";
+import { ProductBlurZoomViewer } from "@/components/products/product-blur-zoom-viewer";
 import { useFallbackTranslator } from "@/hooks/use-fallback-translator";
 import { useIdlePreload } from "@/hooks/use-idle-preload";
 import {
@@ -105,6 +106,9 @@ interface ProductGalleryAppearance {
   thumbFit: "contain" | "cover";
   zoom: boolean;
   thumbnails: boolean;
+  carouselAutoPlay?: boolean;
+  carouselAutoPlaySeconds?: number;
+  viewerAutoZoom?: boolean;
 }
 
 interface ProductImageGalleryProps {
@@ -310,7 +314,7 @@ export function ProductImageGallery({
     );
   }
 
-  // Default / carousel / bottom / left product gallery uses the 3D Fanned Card Carousel (Storify v3.2.8)
+  // Default / carousel / bottom / left product gallery uses the 3D Fanned Card Carousel + Blur Zoom Viewer (Storify v3.2.9)
   if (layout !== "grid" && layout !== "vertical") {
     return (
       <>
@@ -327,17 +331,19 @@ export function ProductImageGallery({
           fitFor={fitFor}
           imagePadding={imagePadding}
           onOpenFullscreen={openViewer}
+          autoPlay={look?.carouselAutoPlay ?? true}
+          autoPlaySeconds={look?.carouselAutoPlaySeconds ?? 6}
+          paused={isFullscreenOpen}
         />
-        {viewerUsed ? (
-          <ProductGalleryViewer
-            open={isFullscreenOpen}
-            onOpenChange={setIsFullscreenOpen}
-            media={media}
-            productName={productName}
-            selectedIndex={selectedIndex}
-            onSelect={onSelect}
-          />
-        ) : null}
+        <ProductBlurZoomViewer
+          open={isFullscreenOpen}
+          onClose={() => setIsFullscreenOpen(false)}
+          media={media}
+          productName={productName}
+          selectedIndex={selectedIndex}
+          onSelect={onSelect}
+          autoZoomEnabled={look?.viewerAutoZoom ?? true}
+        />
       </>
     );
   }

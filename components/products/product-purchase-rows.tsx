@@ -1242,6 +1242,9 @@ export function PurchaseGallery({
         thumbFit: sty.thumbFit,
         zoom: vis.zoom,
         thumbnails: vis.thumbnails,
+        carouselAutoPlay: vis.carouselAutoPlay,
+        carouselAutoPlaySeconds: sty.carouselAutoPlaySeconds,
+        viewerAutoZoom: vis.viewerAutoZoom,
       }}
     />
   );
