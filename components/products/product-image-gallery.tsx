@@ -109,6 +109,9 @@ interface ProductGalleryAppearance {
   carouselAutoPlay?: boolean;
   carouselAutoPlaySeconds?: number;
   viewerAutoZoom?: boolean;
+  rating?: number;
+  reviewCount?: number;
+  ratingColor?: string;
 }
 
 interface ProductImageGalleryProps {
@@ -332,8 +335,11 @@ export function ProductImageGallery({
           imagePadding={imagePadding}
           onOpenFullscreen={openViewer}
           autoPlay={look?.carouselAutoPlay ?? true}
-          autoPlaySeconds={look?.carouselAutoPlaySeconds ?? 6}
+          autoPlaySeconds={look?.carouselAutoPlaySeconds ?? 10}
           paused={isFullscreenOpen}
+          rating={look?.rating}
+          reviewCount={look?.reviewCount}
+          ratingColor={look?.ratingColor}
         />
         <ProductBlurZoomViewer
           open={isFullscreenOpen}

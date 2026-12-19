@@ -9,16 +9,36 @@ import {
   type AmbientColorPalette,
 } from "@/lib/theme/image-ambient-color";
 
+function buildBackdropBackground(palette: AmbientColorPalette | null): string {
+  if (!palette) {
+    return [
+      "radial-gradient(65% 52% at 14% 12%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, color-mix(in srgb, var(--primary) 10%, transparent) 52%, transparent 78%)",
+      "radial-gradient(60% 48% at 88% 36%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 74%)",
+      "radial-gradient(68% 44% at 48% 92%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 74%)",
+    ].join(", ");
+  }
+
+  return [
+    `radial-gradient(66% 52% at 14% 12%, rgb(${palette.primaryRgb} / 0.34) 0%, rgb(${palette.primaryRgb} / 0.13) 50%, transparent 78%)`,
+    `radial-gradient(60% 48% at 88% 36%, rgb(${palette.secondaryRgb} / 0.28) 0%, rgb(${palette.accentRgb} / 0.10) 52%, transparent 78%)`,
+    `radial-gradient(68% 44% at 48% 92%, rgb(${palette.accentRgb} / 0.24) 0%, transparent 76%)`,
+  ].join(", ");
+}
+
+function paletteKey(p: AmbientColorPalette | null): string {
+  return p ? `${p.primaryRgb}|${p.secondaryRgb}|${p.accentRgb}` : "primary";
+}
+
 /**
- * Full-Screen Live Adaptive Glassy Page Background (Storify v3.2.9).
+ * Ultra-Smooth 60fps Dual-Layer Crossfading Ambient Backdrop (Storify v3.3.0).
  *
- * - Keeps the smooth glowing glassy blur orbs behind the entire storefront.
- * - On Product Pages: adopts the active front card image's exact colors (and
- *   smoothly adopts lower section images as you scroll down into related products!).
- * - On Home & all other pages: continuously samples the prominent visible image
- *   in the viewport center on scroll so the screen immediately shifts to match
- *   whatever product/banner is currently on screen.
- * - On pages with no colorful images: smoothly falls back to Admin Panel Primary Color.
+ * - Zero scroll lag: eliminates expensive CSS `filter: blur(86px)` full-screen
+ *   software repaints by using soft multi-stop GPU-composited radial gradients
+ *   with `contain: strict` and `translate3d(0,0,0)`.
+ * - Zero sudden color snaps: crossfades between previous and next palettes via
+ *   pure GPU `opacity` over 1.3s so background colors NEVER jump abruptly.
+ * - Debounced idle scanning (380ms after scroll stops) so scrolling up/down
+ *   across Home, Product, and Accessibility pages stays silky smooth.
  */
 export function GlobalAmbientBackdrop() {
   const pathname = usePathname();
@@ -26,7 +46,16 @@ export function GlobalAmbientBackdrop() {
   const [viewportPalette, setViewportPalette] =
     useState<AmbientColorPalette | null>(null);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
+
+  // Dual-layer crossfade state so radial-gradient changes NEVER snap
+  const [layers, setLayers] = useState<{
+    a: AmbientColorPalette | null;
+    b: AmbientColorPalette | null;
+    active: "a" | "b";
+  }>({ a: null, b: null, active: "a" });
+
   const lastScannedSrcRef = useRef<string | null>(null);
+  const lastScrollYRef = useRef<number>(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -37,7 +66,7 @@ export function GlobalAmbientBackdrop() {
     const pickVisibleImage = (): HTMLImageElement | null => {
       const main = document.querySelector("main") ?? document.body;
       if (!main) return null;
-      const imgs = Array.from(main.querySelectorAll<HTMLImageElement>("img"));
+      const imgs = main.querySelectorAll<HTMLImageElement>("img");
       if (imgs.length === 0) return null;
 
       const vh = window.innerHeight || 800;
@@ -47,13 +76,14 @@ export function GlobalAmbientBackdrop() {
       let bestImg: HTMLImageElement | null = null;
       let bestScore = 0;
 
-      for (const img of imgs) {
+      for (let i = 0; i < imgs.length; i++) {
+        const img = imgs[i];
         if (!img.complete || img.naturalWidth < 40 || img.naturalHeight < 40) {
           continue;
         }
         const rect = img.getBoundingClientRect();
-        if (rect.width < 72 || rect.height < 72) continue;
-        if (rect.bottom < 30 || rect.top > vh - 30) continue;
+        if (rect.width < 80 || rect.height < 80) continue;
+        if (rect.bottom < 40 || rect.top > vh - 40) continue;
         if (rect.right < 0 || rect.left > vw) continue;
 
         const visibleHeight =
@@ -61,7 +91,7 @@ export function GlobalAmbientBackdrop() {
         const visibleWidth =
           Math.min(rect.right, vw) - Math.max(rect.left, 0);
         const visibleArea = Math.max(0, visibleHeight) * Math.max(0, visibleWidth);
-        if (visibleArea < 5200) continue;
+        if (visibleArea < 6400) continue;
 
         const centerY = rect.top + rect.height / 2;
         const distRatio = Math.abs(centerY - targetY) / vh;
@@ -81,10 +111,10 @@ export function GlobalAmbientBackdrop() {
 
     const runScan = () => {
       if (cancelled) return;
-      const pastHero = (window.scrollY || 0) > 420;
+      const y = window.scrollY || 0;
+      const pastHero = y > 440;
       setScrolledPastHero(pastHero);
 
-      // On product page top view, let ProductAmbientBackdrop own the exact selected photo
       if (productPalette && !pastHero) return;
 
       const img = pickVisibleImage();
@@ -100,7 +130,6 @@ export function GlobalAmbientBackdrop() {
       if (!src || src === lastScannedSrcRef.current) return;
       lastScannedSrcRef.current = src;
 
-      // Instant fast-path directly from loaded DOM image
       const direct = extractPaletteFromImageElement(img);
       if (direct) {
         setViewportPalette(direct);
@@ -109,93 +138,83 @@ export function GlobalAmbientBackdrop() {
 
       void extractImageAmbientPalette(src).then((next) => {
         if (cancelled) return;
-        if (next) {
-          setViewportPalette(next);
-        }
+        if (next) setViewportPalette(next);
       });
     };
 
-    const scheduleScan = (delay = 140) => {
+    const scheduleScan = (delay = 380) => {
       if (timerId !== null) window.clearTimeout(timerId);
       timerId = window.setTimeout(runScan, delay);
     };
 
     lastScannedSrcRef.current = null;
-    setViewportPalette(null);
-    scheduleScan(180);
-    const secondPassId = window.setTimeout(runScan, 850);
-    const thirdPassId = window.setTimeout(runScan, 1800);
+    lastScrollYRef.current = window.scrollY || 0;
+    scheduleScan(260);
+    const secondPassId = window.setTimeout(runScan, 1100);
 
-    const onScroll = () => scheduleScan(130);
+    const onScroll = () => {
+      const currentY = window.scrollY || 0;
+      // Ignore tiny micro-scroll jitter so scrolling stays 100% 60fps
+      if (Math.abs(currentY - lastScrollYRef.current) < 48) return;
+      lastScrollYRef.current = currentY;
+      scheduleScan(380);
+    };
+
+    const onResize = () => scheduleScan(400);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
       cancelled = true;
       if (timerId !== null) window.clearTimeout(timerId);
       window.clearTimeout(secondPassId);
-      window.clearTimeout(thirdPassId);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [pathname, productPalette]);
 
-  const activePalette =
+  const targetPalette =
     productPalette && !scrolledPastHero
       ? productPalette
       : viewportPalette ?? productPalette;
+
+  const targetKey = paletteKey(targetPalette);
+
+  useEffect(() => {
+    setLayers((prev) => {
+      const currentPalette = prev.active === "a" ? prev.a : prev.b;
+      if (paletteKey(currentPalette) === targetKey) return prev;
+      if (prev.active === "a") {
+        return { a: prev.a, b: targetPalette, active: "b" };
+      }
+      return { a: targetPalette, b: prev.b, active: "a" };
+    });
+  }, [targetKey, targetPalette]);
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background"
+      style={{ contain: "strict", transform: "translate3d(0,0,0)" }}
     >
-      {activePalette ? (
-        <>
-          <div
-            className="absolute -left-[22%] -top-[14%] h-[62vh] w-[92vw] rounded-full blur-[78px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              background: `radial-gradient(circle, rgb(${activePalette.primaryRgb} / 0.42) 0%, rgb(${activePalette.primaryRgb} / 0.18) 48%, transparent 76%)`,
-            }}
-          />
-          <div
-            className="absolute -right-[18%] top-[20%] h-[58vh] w-[86vw] rounded-full blur-[84px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              background: `radial-gradient(circle, rgb(${activePalette.secondaryRgb} / 0.36) 0%, rgb(${activePalette.accentRgb} / 0.16) 52%, transparent 78%)`,
-            }}
-          />
-          <div
-            className="absolute -bottom-[14%] left-[4%] h-[50vh] w-[90vw] rounded-full blur-[86px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              background: `radial-gradient(circle, rgb(${activePalette.accentRgb} / 0.30) 0%, rgb(${activePalette.primaryRgb} / 0.12) 52%, transparent 78%)`,
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <div
-            className="absolute -left-[20%] -top-[12%] h-[60vh] w-[92vw] rounded-full blur-[80px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in srgb, var(--primary) 38%, transparent) 0%, color-mix(in srgb, var(--primary) 16%, transparent) 50%, transparent 76%)",
-            }}
-          />
-          <div
-            className="absolute -right-[16%] top-[26%] h-[54vh] w-[82vw] rounded-full blur-[86px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in srgb, var(--primary) 30%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 54%, transparent 78%)",
-            }}
-          />
-          <div
-            className="absolute -bottom-[14%] left-[8%] h-[46vh] w-[84vw] rounded-full blur-[88px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in srgb, var(--primary) 26%, transparent) 0%, transparent 74%)",
-            }}
-          />
-        </>
-      )}
+      <div
+        className="absolute inset-0 transition-opacity duration-[1350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          opacity: layers.active === "a" ? 1 : 0,
+          backgroundImage: buildBackdropBackground(layers.a),
+          willChange: "opacity",
+          transform: "translate3d(0,0,0)",
+        }}
+      />
+      <div
+        className="absolute inset-0 transition-opacity duration-[1350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          opacity: layers.active === "b" ? 1 : 0,
+          backgroundImage: buildBackdropBackground(layers.b),
+          willChange: "opacity",
+          transform: "translate3d(0,0,0)",
+        }}
+      />
     </div>
   );
 }

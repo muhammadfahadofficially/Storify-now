@@ -99,7 +99,7 @@ function canInnerScrollUp(target: EventTarget | null, root: HTMLElement | null):
 function DialogContent({
   className,
   children,
-  showCloseButton = true,
+  showCloseButton = false,
   style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {

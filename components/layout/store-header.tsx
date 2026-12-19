@@ -42,6 +42,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useVendorSignupVisible } from "@/hooks/use-vendor-signup-visible";
 import { RiderMenuItem, type RiderMenuEntry } from "@/components/rider/rider-menu-item";
+import { StorifyShareSheet } from "@/components/store/storify-share-sheet";
 import {
   withoutVendorSignupInHeaderLayout,
   withoutVendorSignupMenuItems,
@@ -117,7 +118,6 @@ import {
 import { LocationPickerLazy } from "@/components/layout/location-picker-lazy";
 import { motion, useReducedMotion } from "motion/react";
 import { IconLibraryGlyph } from "@/lib/site-config/icon-library";
-import { toast } from "@/components/ui/toast-notification";
 import { MobileHeaderSearchPill } from "@/components/layout/mobile-header-search-pill";
 import {
   MobileHeaderSearchInput,
@@ -641,31 +641,10 @@ function StoreHeaderBar({
         ? "h-16 px-5"
         : "h-14 px-4";
 
-  const handleMobileShare = async () => {
-    if (typeof window === "undefined") return;
-    const url = window.location.href;
-    const title = document.title || brandName || "Storify";
-    try {
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        await navigator.share({ title, url });
-        return;
-      }
-    } catch (error) {
-      // Ignore user cancellation of native share sheet
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return;
-      }
-    }
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        toast.success("Link copied to clipboard");
-        return;
-      }
-    } catch {
-      // Fallback below
-    }
-    toast.info("Share this page: " + url);
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+
+  const handleMobileShare = () => {
+    setShareSheetOpen(true);
   };
 
   const rawCategoryPromoHref =
@@ -3266,6 +3245,10 @@ function StoreHeaderBar({
           ) : null}
         </header>
       </div>
+      <StorifyShareSheet
+        open={shareSheetOpen}
+        onOpenChange={setShareSheetOpen}
+      />
     </>
   );
 }

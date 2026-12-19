@@ -578,7 +578,7 @@ export function ProductMainEditor({
             )}
             value={config.style.carouselAutoPlaySeconds}
             min={5}
-            max={10}
+            max={15}
             unit="s"
             onChange={(carouselAutoPlaySeconds) =>
               patchStyle({ carouselAutoPlaySeconds })

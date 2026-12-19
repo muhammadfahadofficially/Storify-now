@@ -282,7 +282,7 @@ const DEFAULT_PRODUCT_DETAIL_STYLE: ProductDetailStyle = {
   thumbActiveBorder: "",
   thumbBackground: "",
   thumbFit: "contain",
-  carouselAutoPlaySeconds: 6,
+  carouselAutoPlaySeconds: 10,
 
   actions: "both",
   buttonHeight: 44,
@@ -472,7 +472,7 @@ export function parseProductDetailConfig(raw: unknown): ProductDetailConfig {
         ss.carouselAutoPlaySeconds,
         ds.carouselAutoPlaySeconds,
         5,
-        10,
+        15,
       ),
 
       imageRadius: clamp(ss.imageRadius, ds.imageRadius, 0, 48),

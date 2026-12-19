@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
@@ -21,7 +28,7 @@ import { useProductPurchase } from "./product-purchase";
 import { QuoteButton } from "./product-purchase-rows";
 
 /**
- * Full-width Header-matching Glass Surface (Storify v3.2.9):
+ * Full-width Header-matching Glass Surface (Storify v3.3.0):
  * - White version (light mode): soft black outer glow
  * - Black version (dark mode): soft white outer glow
  * - Bottom-border transparency: fades cleanly at the bottom edge (`border-b-transparent`)
@@ -29,22 +36,28 @@ import { QuoteButton } from "./product-purchase-rows";
 const DOCK_GLASS_CLASS =
   "border border-t-white/45 border-x-white/30 border-b-transparent shadow-[0_6px_26px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-t-white/20 dark:border-x-white/12 dark:border-b-transparent dark:shadow-[0_0_24px_rgba(255,255,255,0.15)]";
 
-const DOCK_GLASS_STYLE = {
-  backgroundColor: "rgb(var(--glass-surface-rgb) / 86%)",
+const DOCK_GLASS_STYLE: CSSProperties = {
+  backgroundColor: "rgb(var(--glass-surface-rgb) / 88%)",
 };
 
 /**
- * Glassy "Swipe to Buy" control matching the Header's frosted glass look & full width.
+ * Glassy "Swipe to Buy" / "Swipe to Pre-Order" control adopting Admin semantic colors.
  */
 function SwipeToBuyControl({
   label,
   disabled,
   loading,
+  isPreorder,
+  accentBg,
+  accentColor,
   onConfirm,
 }: {
   label: string;
   disabled: boolean;
   loading: boolean;
+  isPreorder: boolean;
+  accentBg?: string;
+  accentColor?: string;
   onConfirm: () => void | Promise<void>;
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -92,6 +105,27 @@ function SwipeToBuyControl({
 
   const travelPx = `calc(${progress} * (100% - 52px))`;
 
+  // Admin/default Pre-Order blue (#2563eb) when preorderPurchase is active
+  const thumbStyle: CSSProperties = {
+    position: "absolute",
+    left: 5,
+    transform: `translateX(${travelPx})`,
+    transition: dragging
+      ? "none"
+      : "transform 280ms cubic-bezier(0.22,1,0.36,1)",
+    ...(isPreorder
+      ? {
+          backgroundColor: accentBg || "#2563eb",
+          color: accentColor || "#ffffff",
+        }
+      : accentBg
+        ? {
+            backgroundColor: accentBg,
+            color: accentColor || "#ffffff",
+          }
+        : {}),
+  };
+
   return (
     <div
       ref={trackRef}
@@ -127,7 +161,12 @@ function SwipeToBuyControl({
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-foreground/[0.12] dark:bg-white/15"
+        className={cn(
+          "pointer-events-none absolute inset-y-0 left-0 rounded-full",
+          isPreorder
+            ? "bg-blue-500/20"
+            : "bg-foreground/[0.12] dark:bg-white/15",
+        )}
         style={{
           width: dragging ? `calc(46px + ${progress} * (100% - 46px))` : "0%",
           transition: dragging ? "none" : "width 240ms cubic-bezier(0.22,1,0.36,1)",
@@ -138,10 +177,20 @@ function SwipeToBuyControl({
         className="pointer-events-none relative z-10 flex w-full items-center justify-center gap-1.5 pl-11 pr-3 transition-opacity duration-200"
         style={{ opacity: Math.max(0.18, 1 - progress * 1.15) }}
       >
-        <span className="truncate text-[13.5px] font-bold tracking-tight text-foreground">
+        <span
+          className={cn(
+            "truncate text-[13.5px] font-bold tracking-tight",
+            isPreorder ? "text-blue-600 dark:text-blue-400" : "text-foreground",
+          )}
+        >
           {label}
         </span>
-        <span className="inline-flex items-center -space-x-1.5 text-foreground/75">
+        <span
+          className={cn(
+            "inline-flex items-center -space-x-1.5",
+            isPreorder ? "text-blue-600/80 dark:text-blue-400/80" : "text-foreground/75",
+          )}
+        >
           <ChevronRight className="storify-chevron-pulse-1 h-3.5 w-3.5" />
           <ChevronRight className="storify-chevron-pulse-2 h-3.5 w-3.5" />
           <ChevronRight className="storify-chevron-pulse-3 h-3.5 w-3.5" />
@@ -149,15 +198,11 @@ function SwipeToBuyControl({
       </div>
 
       <div
-        className="relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-white/50 bg-foreground text-background shadow-[0_4px_14px_rgba(0,0,0,0.22)] dark:border-white/20"
-        style={{
-          position: "absolute",
-          left: 5,
-          transform: `translateX(${travelPx})`,
-          transition: dragging
-            ? "none"
-            : "transform 280ms cubic-bezier(0.22,1,0.36,1)",
-        }}
+        className={cn(
+          "relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-white/50 shadow-[0_4px_14px_rgba(0,0,0,0.22)] dark:border-white/20",
+          !isPreorder && !accentBg && "bg-foreground text-background",
+        )}
+        style={thumbStyle}
       >
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -179,15 +224,15 @@ type MergeStatus =
   | { phase: "done"; mode: "cart" | "buy" };
 
 /**
- * Full-Width Edge-to-Edge Glassy Mobile Product Dock (Storify v3.2.9).
+ * Full-Width Mobile-Friendly Glassy Product Dock (Storify v3.3.0).
  *
- * - Exact same horizontal width as the 3-box floating mobile header (`px-3 w-full`).
- * - White glow in dark mode, black glow in light mode, transparent bottom border.
- * - Top slim full-width Spec Bar (hides on scroll-down): live Price + Discount +
- *   pre-selected Specifications + Quantity in one clean line.
- * - Bottom row: Circular Cart Icon + Glassy "Swipe to Buy" — on tap/swipe, both
- *   boxes smoothly MERGE into ONE unified bar with a 3-icon loading wave, then
- *   confirm with a green tick and `"Added to Cart!"` / `"Checkout Ready!"`.
+ * - Comfortable mobile-friendly Spec & Color Bar (`min-h-[48px]`, large tap pills
+ *   and swatches so selecting colors/sizes is effortless on any phone).
+ * - Honors Admin Panel / v3.2.5 semantic colors:
+ *   - Pre-Order products switch to `"Swipe to Pre-Order"` with Admin/default Pre-Order blue.
+ *   - Discount pill uses Admin `discountBackground` / `discountColor`.
+ * - Full-width header alignment (`px-3 w-full`), contrast glow, bottom-border transparency,
+ *   and unified Merge-Box morph (3-icon wave -> green checkmark confirmation).
  */
 export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
@@ -195,6 +240,7 @@ export function ProductMobileBottomBar() {
     product,
     detail,
     quoteOnly,
+    preorderPurchase,
     selectedOptions,
     selectOptionValue,
     quantity,
@@ -299,11 +345,34 @@ export function ProductMobileBottomBar() {
   };
 
   const isMerged = mergeStatus.phase !== "idle";
+  const sty = detail.style;
+
+  const swipeLabel = preorderPurchase ? "Swipe to Pre-Order" : "Swipe to Buy";
+  const doneLabel =
+    mergeStatus.phase === "done"
+      ? mergeStatus.mode === "buy"
+        ? preorderPurchase
+          ? "Pre-Order Ready!"
+          : "Checkout Ready!"
+        : preorderPurchase
+          ? "Added Pre-Order!"
+          : "Added to Cart!"
+      : "";
+
+  const discountBadgeStyle: CSSProperties | undefined =
+    sty.discountBackground || sty.discountColor
+      ? {
+          ...(sty.discountBackground
+            ? { backgroundColor: sty.discountBackground }
+            : {}),
+          ...(sty.discountColor ? { color: sty.discountColor } : {}),
+        }
+      : undefined;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 xl:hidden">
-      <div className="flex w-full flex-col gap-1.5">
-        {/* Full-Width Glass Spec + Live Price Bar (matches exact checkout width, hides on scroll-down) */}
+      <div className="flex w-full flex-col gap-2">
+        {/* Comfortable Mobile-Friendly Spec + Live Price Bar (hides on scroll-down) */}
         {activeStep && !isMerged ? (
           <motion.div
             initial={false}
@@ -317,19 +386,25 @@ export function ProductMobileBottomBar() {
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             style={DOCK_GLASS_STYLE}
             className={cn(
-              "flex h-10 w-full items-center gap-1.5 rounded-full px-2",
+              "flex min-h-[48px] w-full items-center gap-2 rounded-full px-2.5 py-1.5",
               DOCK_GLASS_CLASS,
               specsVisible ? "pointer-events-auto" : "pointer-events-none",
             )}
           >
-            {/* Live Price + Discount Pill */}
+            {/* Live Price + Admin Discount Badge */}
             {!quoteOnly ? (
-              <div className="flex shrink-0 items-center gap-1 border-r border-border/50 pr-2">
-                <span className="text-xs font-extrabold tabular-nums text-foreground">
+              <div className="flex shrink-0 items-center gap-1.5 border-r border-border/50 pr-2.5">
+                <span className="text-[13px] font-extrabold tabular-nums text-foreground">
                   {formatDisplayPrice(displayedPrice * quantity)}
                 </span>
                 {discountPercentage > 0 && detail.visibility.discountChip ? (
-                  <span className="rounded-full bg-store-sale/15 px-1.5 py-0.5 text-[10px] font-bold text-store-sale">
+                  <span
+                    style={discountBadgeStyle}
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
+                      !sty.discountBackground && "bg-store-sale/15 text-store-sale",
+                    )}
+                  >
                     -{discountPercentage}%
                   </span>
                 ) : null}
@@ -341,9 +416,9 @@ export function ProductMobileBottomBar() {
                 type="button"
                 onClick={() => goStep(-1)}
                 aria-label="Previous specification"
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/65 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-foreground/70 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
               >
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <ChevronLeft className="h-4 w-4" />
               </button>
             ) : null}
 
@@ -363,14 +438,14 @@ export function ProductMobileBottomBar() {
                       : { opacity: 0, y: stepDir > 0 ? -10 : 10 }
                   }
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex w-full min-w-0 items-center gap-1.5"
+                  className="flex w-full min-w-0 items-center gap-2"
                 >
-                  <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
+                  <span className="shrink-0 text-xs font-semibold text-muted-foreground">
                     {activeStep.name}
                   </span>
 
                   {activeStep.kind === "option" ? (
-                    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {activeStep.values.map((val) => {
                         const selected =
                           selectedOptions[activeStep.index] === val.value;
@@ -386,23 +461,23 @@ export function ProductMobileBottomBar() {
                             onClick={() => {
                               selectOptionValue(activeStep.index, val.value);
                               if (steps.length > 1) {
-                                window.setTimeout(() => goStep(1), 220);
+                                window.setTimeout(() => goStep(1), 240);
                               }
                             }}
                             className={cn(
-                              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-all active:scale-95",
+                              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all active:scale-95",
                               selected
                                 ? "bg-foreground text-background shadow-xs"
-                                : "bg-foreground/[0.06] text-foreground/85 hover:bg-foreground/12",
+                                : "bg-foreground/[0.08] text-foreground hover:bg-foreground/15",
                             )}
                           >
                             {swatch ? (
                               <span
-                                className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
+                                className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/20 shadow-2xs"
                                 style={{ backgroundColor: swatch }}
                               />
                             ) : null}
-                            <span className="max-w-[78px] truncate">
+                            <span className="max-w-[96px] truncate">
                               {val.value}
                             </span>
                           </button>
@@ -410,8 +485,8 @@ export function ProductMobileBottomBar() {
                       })}
                     </div>
                   ) : (
-                    <div className="flex flex-1 items-center justify-end gap-1">
-                      <div className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.06] p-0.5">
+                    <div className="flex flex-1 items-center justify-end gap-1.5">
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.08] p-1">
                         <button
                           type="button"
                           onClick={() =>
@@ -419,11 +494,11 @@ export function ProductMobileBottomBar() {
                           }
                           disabled={quantity <= quantityMin}
                           aria-label="Decrease quantity"
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-foreground transition active:scale-90 disabled:opacity-35"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-background/95 text-foreground transition active:scale-90 disabled:opacity-35"
                         >
-                          <Minus className="h-3 w-3" />
+                          <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="min-w-5 text-center text-[11px] font-bold tabular-nums text-foreground">
+                        <span className="min-w-6 text-center text-xs font-bold tabular-nums text-foreground">
                           {quantity}
                         </span>
                         <button
@@ -433,9 +508,9 @@ export function ProductMobileBottomBar() {
                           }
                           disabled={quantity + quantityStep > quantityMax}
                           aria-label="Increase quantity"
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 text-foreground transition active:scale-90 disabled:opacity-35"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-background/95 text-foreground transition active:scale-90 disabled:opacity-35"
                         >
-                          <Plus className="h-3 w-3" />
+                          <Plus className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -449,15 +524,15 @@ export function ProductMobileBottomBar() {
                 type="button"
                 onClick={() => goStep(1)}
                 aria-label="Next specification"
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/65 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-foreground/70 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
               >
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-4 w-4" />
               </button>
             ) : null}
           </motion.div>
         ) : null}
 
-        {/* Bottom Full-Width Row: Cart Circle + Swipe to Buy OR Unified Merged Confirmation Pill */}
+        {/* Bottom Full-Width Row: Cart Circle + Swipe to Buy / Pre-Order OR Unified Merged Pill */}
         <div className="pointer-events-auto w-full">
           {quoteOnly ? (
             <QuoteButton className="h-[52px] w-full rounded-full text-sm font-bold" />
@@ -482,7 +557,6 @@ export function ProductMobileBottomBar() {
                 >
                   {mergeStatus.phase === "loading" ? (
                     <>
-                      {/* 3-Icon Animated Loading Sequence */}
                       <span className="inline-flex items-center gap-1.5">
                         <ShoppingCart className="storify-chevron-pulse-1 h-4 w-4" />
                         <Package className="storify-chevron-pulse-2 h-4 w-4" />
@@ -490,7 +564,9 @@ export function ProductMobileBottomBar() {
                       </span>
                       <span className="text-[13.5px] font-bold tracking-tight">
                         {mergeStatus.mode === "buy"
-                          ? "Checkout Processing..."
+                          ? preorderPurchase
+                            ? "Pre-Order Processing..."
+                            : "Checkout Processing..."
                           : "Processing..."}
                       </span>
                     </>
@@ -505,9 +581,7 @@ export function ProductMobileBottomBar() {
                         <Check className="h-4 w-4 text-white" strokeWidth={3} />
                       </motion.span>
                       <span className="text-[14px] font-extrabold tracking-tight">
-                        {mergeStatus.mode === "buy"
-                          ? "Checkout Ready!"
-                          : "Added to Cart!"}
+                        {doneLabel}
                       </span>
                     </>
                   )}
@@ -521,7 +595,7 @@ export function ProductMobileBottomBar() {
                   transition={{ duration: 0.22 }}
                   className="flex w-full items-center gap-2"
                 >
-                  {detail.style.actions !== "buy" ? (
+                  {sty.actions !== "buy" && !preorderPurchase ? (
                     <motion.button
                       ref={cartBtnRef}
                       type="button"
@@ -539,11 +613,25 @@ export function ProductMobileBottomBar() {
                     </motion.button>
                   ) : null}
 
-                  {detail.style.actions !== "cart" ? (
+                  {sty.actions !== "cart" || preorderPurchase ? (
                     <SwipeToBuyControl
-                      label="Swipe to Buy"
+                      label={swipeLabel}
                       disabled={purchaseShut}
-                      loading={mergeStatus.phase === "loading" && mergeStatus.mode === "buy"}
+                      loading={
+                        mergeStatus.phase === "loading" &&
+                        mergeStatus.mode === "buy"
+                      }
+                      isPreorder={preorderPurchase}
+                      accentBg={
+                        preorderPurchase
+                          ? sty.preorderBackground || "#2563eb"
+                          : sty.buyBackground || undefined
+                      }
+                      accentColor={
+                        preorderPurchase
+                          ? sty.preorderColor || "#ffffff"
+                          : undefined
+                      }
                       onConfirm={() => triggerMergedAction("buy")}
                     />
                   ) : null}

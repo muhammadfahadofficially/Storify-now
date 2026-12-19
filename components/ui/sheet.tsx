@@ -137,7 +137,7 @@ function SheetContent({
   className,
   children,
   side = "right",
-  showCloseButton = true,
+  showCloseButton = false,
   swipeable = true,
   style,
   ...props

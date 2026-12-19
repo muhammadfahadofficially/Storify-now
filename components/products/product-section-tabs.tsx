@@ -208,7 +208,10 @@ export function ProductSectionTabs({
       <div
         ref={barRef}
         className={cn(
-          "z-30 -mx-4 border-b border-border bg-background/95 px-4 backdrop-blur-xl transition-[transform,opacity] duration-300",
+          "z-30 -mx-4 px-3 transition-[transform,opacity] duration-300",
+          stuck
+            ? "bg-background/80 backdrop-blur-2xl shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
+            : "bg-transparent",
           released && "pointer-events-none -translate-y-full opacity-0",
         )}
       >
@@ -243,8 +246,8 @@ export function ProductSectionTabs({
 
           <nav
             className={cn(
-              "flex shrink-0 items-center justify-center gap-6 font-semibold transition-all duration-300 sm:gap-10",
-              stuck ? "text-xs" : "text-sm",
+              "flex w-full shrink-0 items-center justify-center gap-2 font-semibold transition-all duration-300 sm:w-auto sm:gap-2.5",
+              stuck ? "text-xs" : "text-[13px]",
             )}
           >
             {sectionTabs.map(({ id, label }) => (
@@ -253,10 +256,10 @@ export function ProductSectionTabs({
                 type="button"
                 onClick={() => scrollToSection(id)}
                 className={cn(
-                  "transition-colors",
+                  "inline-flex h-9 items-center justify-center rounded-full border px-3.5 backdrop-blur-xl transition-all active:scale-95",
                   activeSection === id
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "border-foreground/15 bg-foreground text-background shadow-sm"
+                    : "border-black/10 bg-white/75 text-foreground/80 shadow-xs hover:bg-white/95 dark:border-white/15 dark:bg-black/55 dark:text-foreground/85 dark:hover:bg-black/75",
                 )}
               >
                 {label}

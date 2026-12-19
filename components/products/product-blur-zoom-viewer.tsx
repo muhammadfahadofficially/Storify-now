@@ -139,7 +139,7 @@ export function ProductBlurZoomViewer({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           onPointerDown={handleStageTouch}
-          className="fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-background/55 backdrop-blur-2xl dark:bg-black/65"
+          className="fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden touch-none overscroll-none select-none bg-background/55 backdrop-blur-2xl dark:bg-black/65"
         >
           {/* Top Glass Controls Bar */}
           <div
@@ -261,7 +261,7 @@ export function ProductBlurZoomViewer({
                 scheduleAutoZoom();
               }
             }}
-            className="relative flex h-[76vh] w-[92vw] max-w-3xl cursor-zoom-in items-center justify-center overflow-hidden rounded-3xl"
+            className="relative flex h-[76vh] w-[92vw] max-w-3xl cursor-zoom-in touch-none items-center justify-center overflow-hidden rounded-3xl"
           >
             <GalleryMediaFrame
               item={activeItem}

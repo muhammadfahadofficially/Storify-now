@@ -1245,6 +1245,9 @@ export function PurchaseGallery({
         carouselAutoPlay: vis.carouselAutoPlay,
         carouselAutoPlaySeconds: sty.carouselAutoPlaySeconds,
         viewerAutoZoom: vis.viewerAutoZoom,
+        rating: product.rating,
+        reviewCount: product.reviewCount,
+        ratingColor: sty.ratingColor || undefined,
       }}
     />
   );

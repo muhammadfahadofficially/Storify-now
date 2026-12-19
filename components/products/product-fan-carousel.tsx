@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { motion, useReducedMotion, type PanInfo } from "motion/react";
-import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -22,19 +22,25 @@ interface ProductFanCarouselProps {
   onOpenFullscreen: () => void;
   /** Admin-controllable auto-play (default true). */
   autoPlay?: boolean;
-  /** Admin-controllable auto-play interval in seconds (5–10s, default 6s). */
+  /** Admin-controllable auto-play interval in seconds (5–15s, default 10s). */
   autoPlaySeconds?: number;
   /** Pause auto-play while fullscreen blur viewer is open. */
   paused?: boolean;
+  /** Rating & review count shown as a glassy Reviews pill on the front card. */
+  rating?: number;
+  reviewCount?: number;
+  ratingColor?: string;
 }
 
 /**
- * 3D Fanned Card Stack Carousel for Product Pages (Storify v3.2.9).
+ * 3D Fanned Card Stack Carousel for Product Pages (Storify v3.3.0).
  *
- * - Strictly clipped (`overflow-x-clip`) so side fanned cards NEVER overflow
- *   the mobile viewport or trigger Chrome zoom-out/in glitches.
- * - Smooth responsive card sizing so large photos fit immediately without layout jump.
- * - Admin-controllable Auto-Play (5–10s) when idle, pausing immediately on user touch/drag.
+ * - Zero side clipping: responsive width & compact fan offsets keep all visible
+ *   fanned cards cleanly inside the mobile viewport without cutting off.
+ * - 10-second default Auto-Play (Admin-configurable 5–15s), pausing immediately
+ *   on any screen touch and resuming cleanly after idle.
+ * - Displays a sleek frosted-glass Reviews badge on the active photo (replacing
+ *   the old Expand icon); tapping the photo opens the fullscreen blur viewer.
  */
 export function ProductFanCarousel({
   media,
@@ -46,18 +52,37 @@ export function ProductFanCarousel({
   imagePadding = -1,
   onOpenFullscreen,
   autoPlay = true,
-  autoPlaySeconds = 6,
+  autoPlaySeconds = 10,
   paused = false,
+  rating,
+  reviewCount,
+  ratingColor,
 }: ProductFanCarouselProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const [isDragging, setIsDragging] = useState(false);
-  const pauseUntilRef = useRef<number>(0);
+  const [touchPaused, setTouchPaused] = useState(false);
+  const resumeTimerRef = useRef<number | null>(null);
 
   const count = media.length;
   const safeIndex = count > 0 ? ((selectedIndex % count) + count) % count : 0;
 
-  const pauseBriefly = useCallback((ms = 7000) => {
-    pauseUntilRef.current = Date.now() + ms;
+  const pauseOnInteraction = useCallback(() => {
+    setTouchPaused(true);
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+    }
+    const ms = Math.min(15000, Math.max(5000, Math.round(autoPlaySeconds * 1000)));
+    resumeTimerRef.current = window.setTimeout(() => {
+      setTouchPaused(false);
+    }, ms);
+  }, [autoPlaySeconds]);
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
   }, []);
 
   const goTo = useCallback(
@@ -68,22 +93,23 @@ export function ProductFanCarousel({
     [count, onSelect],
   );
 
-  // Auto-advance every 5–10s (Admin-configured) when user isn't touching or viewing fullscreen
+  // Auto-advance every 10s (Admin-configured 5–15s) when idle
   useEffect(() => {
-    if (!autoPlay || paused || isDragging || count <= 1 || reducedMotion) return;
-    const ms = Math.min(10000, Math.max(5000, Math.round(autoPlaySeconds * 1000)));
+    if (!autoPlay || paused || touchPaused || isDragging || count <= 1 || reducedMotion) {
+      return;
+    }
+    const ms = Math.min(15000, Math.max(5000, Math.round(autoPlaySeconds * 1000)));
     const id = window.setInterval(() => {
-      if (Date.now() < pauseUntilRef.current) return;
       onSelect((safeIndex + 1) % count);
     }, ms);
     return () => window.clearInterval(id);
-  }, [autoPlay, autoPlaySeconds, paused, isDragging, count, reducedMotion, safeIndex, onSelect]);
+  }, [autoPlay, autoPlaySeconds, paused, touchPaused, isDragging, count, reducedMotion, safeIndex, onSelect]);
 
   const handleDragEnd = (
     _: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo,
   ) => {
-    pauseBriefly();
+    pauseOnInteraction();
     window.setTimeout(() => setIsDragging(false), 60);
     if (count <= 1) return;
     const offset = info.offset.x;
@@ -98,11 +124,11 @@ export function ProductFanCarousel({
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      pauseBriefly();
+      pauseOnInteraction();
       goTo(safeIndex + 1);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      pauseBriefly();
+      pauseOnInteraction();
       goTo(safeIndex - 1);
     }
   };
@@ -118,15 +144,17 @@ export function ProductFanCarousel({
     return diff;
   };
 
+  const showReviewsBadge = typeof rating === "number" && (rating > 0 || (reviewCount ?? 0) > 0);
+
   return (
     <div
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      onPointerDown={() => pauseBriefly()}
-      className="relative mx-auto flex w-full max-w-full flex-col items-center overflow-x-clip select-none focus-visible:outline-none"
+      onPointerDown={pauseOnInteraction}
+      className="relative mx-auto flex w-full max-w-full flex-col items-center overflow-x-clip px-2 select-none focus-visible:outline-none"
     >
-      {/* Clipped Fanned 3D Card Stage — prevents any horizontal viewport overflow / Chrome zoom */}
-      <div className="relative flex h-[340px] w-full items-center justify-center overflow-x-clip sm:h-[410px] lg:h-[460px]">
+      {/* Balanced 3D Fanned Card Stage — cards stay cleanly inside mobile viewport with zero side clipping */}
+      <div className="relative flex h-[332px] w-full items-center justify-center overflow-x-clip sm:h-[404px] lg:h-[452px]">
         {media.map((item, index) => {
           const offset = getRelativeOffset(index);
           const absOffset = Math.abs(offset);
@@ -136,29 +164,30 @@ export function ProductFanCarousel({
           if (!isVisible) return null;
 
           const kind = getMediaKind(item);
+          // Tighter fan offsets so side cards never clip off the left/right edges on narrow phones
           const translateX =
             offset === 0
               ? "0%"
               : offset === 1
-                ? "15%"
+                ? "11%"
                 : offset === -1
-                  ? "-15%"
+                  ? "-11%"
                   : offset > 1
-                    ? "24%"
-                    : "-24%";
-          const translateY = absOffset === 0 ? 0 : absOffset === 1 ? 12 : 22;
+                    ? "18%"
+                    : "-18%";
+          const translateY = absOffset === 0 ? 0 : absOffset === 1 ? 10 : 18;
           const rotateDeg =
             offset === 0
               ? 0
               : offset === 1
-                ? 6.5
+                ? 5.5
                 : offset === -1
-                  ? -6.5
+                  ? -5.5
                   : offset > 1
-                    ? 11.5
-                    : -11.5;
+                    ? 9.5
+                    : -9.5;
           const scale = absOffset === 0 ? 1 : absOffset === 1 ? 0.89 : 0.8;
-          const opacity = absOffset === 0 ? 1 : absOffset === 1 ? 0.86 : 0.5;
+          const opacity = absOffset === 0 ? 1 : absOffset === 1 ? 0.88 : 0.55;
           const zIndex = 30 - absOffset * 10;
 
           return (
@@ -178,16 +207,16 @@ export function ProductFanCarousel({
                   ? { duration: 0.18 }
                   : {
                       type: "spring",
-                      stiffness: 290,
-                      damping: 27,
-                      mass: 0.88,
+                      stiffness: 280,
+                      damping: 28,
+                      mass: 0.85,
                     }
               }
               drag={isFront && count > 1 ? "x" : false}
               dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.36}
+              dragElastic={0.32}
               onDragStart={() => {
-                pauseBriefly();
+                pauseOnInteraction();
                 setIsDragging(true);
               }}
               onDragEnd={isFront ? handleDragEnd : undefined}
@@ -196,7 +225,7 @@ export function ProductFanCarousel({
               }
               onClick={() => {
                 if (isDragging) return;
-                pauseBriefly();
+                pauseOnInteraction();
                 if (!isFront) {
                   goTo(index);
                 } else {
@@ -204,7 +233,7 @@ export function ProductFanCarousel({
                 }
               }}
               className={cn(
-                "absolute h-[304px] w-[72%] max-w-[300px] overflow-hidden rounded-[26px] border border-white/40 bg-background/85 shadow-[0_14px_38px_rgba(0,0,0,0.16)] backdrop-blur-md dark:border-white/15 dark:bg-card/85 dark:shadow-[0_0_26px_rgba(255,255,255,0.10)] sm:h-[368px] sm:max-w-[340px] lg:h-[416px] lg:max-w-[380px]",
+                "absolute h-[292px] w-[66%] max-w-[266px] overflow-hidden rounded-[26px] border border-white/40 bg-background/85 shadow-[0_14px_34px_rgba(0,0,0,0.14)] backdrop-blur-md dark:border-white/15 dark:bg-card/85 dark:shadow-[0_0_24px_rgba(255,255,255,0.09)] sm:h-[360px] sm:max-w-[324px] lg:h-[408px] lg:max-w-[366px]",
                 isFront
                   ? "cursor-grab touch-pan-y active:cursor-grabbing"
                   : "cursor-pointer hover:opacity-95",
@@ -232,17 +261,34 @@ export function ProductFanCarousel({
                   </Badge>
                 ) : null}
 
-                {isFront ? (
+                {/* Glassy Reviews Pill on front card (replaces old Expand icon) */}
+                {isFront && showReviewsBadge ? (
                   <button
                     type="button"
-                    aria-label="Zoom full screen"
+                    aria-label="Jump to reviews"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onOpenFullscreen();
+                      const el = document.getElementById("reviews");
+                      if (el) {
+                        el.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }
                     }}
-                    className="absolute bottom-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/35 bg-background/75 text-foreground shadow-sm backdrop-blur-md transition hover:scale-105 active:scale-90 dark:border-white/15 dark:bg-black/45"
+                    className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-white/40 bg-background/75 px-2.5 py-1 text-[11px] font-bold text-foreground shadow-sm backdrop-blur-xl transition hover:scale-105 active:scale-95 dark:border-white/15 dark:bg-black/55"
                   >
-                    <Expand className="h-3.5 w-3.5" />
+                    <Star
+                      className="h-3 w-3 shrink-0 fill-current text-(--store-rating,#a86500)"
+                      style={
+                        ratingColor
+                          ? { color: ratingColor, fill: ratingColor }
+                          : undefined
+                      }
+                    />
+                    <span className="tabular-nums">{rating.toFixed(1)}</span>
+                    {(reviewCount ?? 0) > 0 ? (
+                      <span className="font-medium text-muted-foreground tabular-nums">
+                        ({reviewCount})
+                      </span>
+                    ) : null}
                   </button>
                 ) : null}
               </div>
@@ -255,7 +301,7 @@ export function ProductFanCarousel({
             <button
               type="button"
               onClick={() => {
-                pauseBriefly();
+                pauseOnInteraction();
                 goTo(safeIndex - 1);
               }}
               aria-label="Previous image"
@@ -266,7 +312,7 @@ export function ProductFanCarousel({
             <button
               type="button"
               onClick={() => {
-                pauseBriefly();
+                pauseOnInteraction();
                 goTo(safeIndex + 1);
               }}
               aria-label="Next image"
@@ -286,7 +332,7 @@ export function ProductFanCarousel({
                 key={m.id}
                 type="button"
                 onClick={() => {
-                  pauseBriefly();
+                  pauseOnInteraction();
                   goTo(idx);
                 }}
                 aria-label={`View image ${idx + 1}`}
