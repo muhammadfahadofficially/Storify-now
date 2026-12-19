@@ -609,11 +609,11 @@ const SIZE_CLASSES: Record<
   }
 > = {
   compact: {
-    bar: "p-1.5",
+    bar: "p-1",
     pillH: "h-10",
     pillW: "w-10",
     pillPad: "gap-1.5 pl-3 pr-3.5",
-    labelsH: "h-12",
+    labelsH: "h-10",
     iconOnlyH: "h-10",
     iconSize: "size-[19px]",
     pillText: "text-[12px]",
@@ -622,30 +622,30 @@ const SIZE_CLASSES: Record<
     actionBtn: "size-12 -mt-8",
   },
   normal: {
+    bar: "p-1.5",
+    pillH: "h-11",
+    pillW: "w-11",
+    pillPad: "gap-2 pl-3.5 pr-4",
+    labelsH: "h-11",
+    iconOnlyH: "h-11",
+    iconSize: "size-[21px]",
+    pillText: "text-[13.5px]",
+    labelText: "text-[11px] leading-3.5",
+    discSize: "size-9",
+    actionBtn: "size-14 -mt-9",
+  },
+  large: {
     bar: "p-2",
     pillH: "h-12",
     pillW: "w-12",
-    pillPad: "gap-2 pl-4 pr-5",
-    labelsH: "h-14",
+    pillPad: "gap-2.5 pl-4 pr-5",
+    labelsH: "h-12",
     iconOnlyH: "h-12",
-    iconSize: "size-[22px]",
-    pillText: "text-[14px]",
+    iconSize: "size-[23px]",
+    pillText: "text-[14.5px]",
     labelText: "text-[12px] leading-4",
     discSize: "size-10",
-    actionBtn: "size-14 -mt-10",
-  },
-  large: {
-    bar: "p-2.5",
-    pillH: "h-13",
-    pillW: "w-13",
-    pillPad: "gap-2.5 pl-4 pr-5",
-    labelsH: "h-15",
-    iconOnlyH: "h-13",
-    iconSize: "size-[24px]",
-    pillText: "text-[15px]",
-    labelText: "text-[12px] leading-4",
-    discSize: "size-11",
-    actionBtn: "size-15 -mt-11",
+    actionBtn: "size-15 -mt-10",
   },
 };
 
@@ -656,7 +656,7 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
     size = "normal",
     colorMode = "auto",
     glassy = false,
-    bgOpacity = 82,
+    bgOpacity = 88,
     hidden = false,
     value,
     defaultValue,
@@ -723,7 +723,7 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
       ? `rgba(24, 24, 27, ${alpha})`
       : isForcedLight
         ? `rgba(255, 255, 255, ${alpha})`
-        : `color-mix(in srgb, var(--card) ${clampedOpacity}%, transparent)`,
+        : `rgb(var(--glass-surface-rgb) / ${clampedOpacity}%)`,
   };
 
   const surfaceClass = isForcedDark
@@ -935,12 +935,8 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
             {on && (
               <motion.span
                 key="label"
-                initial={
-                  still
-                    ? { opacity: 0 }
-                    : { opacity: 0, x: -6, filter: "blur(3px)" }
-                }
-                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+                initial={still ? { opacity: 0 } : { opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 transition={{
                   duration: 0.3,
@@ -987,21 +983,22 @@ export const TabBar = React.forwardRef<HTMLElement, TabBarProps>(function TabBar
       ref={root}
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      initial={still ? false : { opacity: 0, y: 24, filter: "blur(6px)" }}
+      initial={still ? false : { opacity: 0, y: 24 }}
       animate={
         hidden
           ? still
             ? { opacity: 0 }
-            : { opacity: 0, y: 36, filter: "blur(6px)" }
+            : { opacity: 0, y: 36 }
           : shown
-            ? { opacity: 1, y: 0, filter: "blur(0px)" }
+            ? { opacity: 1, y: 0 }
             : undefined
       }
-      transition={{ duration: hidden ? 0.34 : 0.5, ease: GLIDE }}
+      transition={{ duration: hidden ? 0.32 : 0.44, ease: GLIDE }}
       style={surfaceBgStyle}
       aria-hidden={hidden || undefined}
       className={cn(
-        "relative w-[380px] max-w-full rounded-full transition-colors duration-200",
+        "relative isolate w-[380px] max-w-full rounded-full",
+        variant !== "action" && "overflow-hidden",
         hidden && "pointer-events-none",
         sz.bar,
         surfaceClass,

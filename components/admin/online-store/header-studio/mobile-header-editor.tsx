@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -38,21 +38,25 @@ import { cn } from "@/lib/utils";
 type MobileAction = HeaderSettings["mobile"]["actions"][number];
 type PreviewScreen = "home" | "subpage" | "product";
 
-const ACTION_TYPES: Array<{ value: MobileAction["type"]; label: string; defaultIcon: IconLibraryKey }> = [
-  { value: "theme", label: "Dark / Light Mode", defaultIcon: "sun" },
-  { value: "notifications", label: "Notifications (Bell)", defaultIcon: "bell" },
-  { value: "menu", label: "Menu Drawer", defaultIcon: "menu" },
+const ACTION_TYPES: Array<{
+  value: MobileAction["type"];
+  label: string;
+  defaultIcon: IconLibraryKey;
+}> = [
+  { value: "cart", label: "Cart Drawer (with live count)", defaultIcon: "cart" },
   { value: "search", label: "Search Page", defaultIcon: "search" },
-  { value: "cart", label: "Cart Drawer", defaultIcon: "cart" },
+  { value: "theme", label: "Dark / Light Mode", defaultIcon: "sun" },
+  { value: "menu", label: "Menu Drawer", defaultIcon: "menu" },
+  { value: "notifications", label: "Notifications (Bell)", defaultIcon: "bell" },
   { value: "wishlist", label: "Wishlist", defaultIcon: "heart" },
   { value: "account", label: "Account", defaultIcon: "profile" },
   { value: "custom", label: "Custom Link", defaultIcon: "sparkles" },
 ];
 
 const SIZE_LABELS: Record<HeaderSettings["mobile"]["size"], string> = {
-  compact: "Compact",
-  normal: "Normal",
-  large: "Large",
+  compact: "Compact (48px)",
+  normal: "Normal (56px)",
+  large: "Large (64px)",
 };
 
 interface MobileHeaderEditorProps {
@@ -68,26 +72,28 @@ export function MobileHeaderEditor({
 }: MobileHeaderEditorProps) {
   const [previewDark, setPreviewDark] = useState(false);
   const [previewScreen, setPreviewScreen] = useState<PreviewScreen>("home");
+  const [previewOrbIndex, setPreviewOrbIndex] = useState(0);
 
   const logoSrc =
     previewDark && brand.darkLogoUrl ? brand.darkLogoUrl : brand.logoUrl;
   const storeName = brand.storeName || "Storify";
-  const opacity = Math.min(100, Math.max(0, Math.round(mobile.bgOpacity ?? 82)));
+  const opacity = Math.min(100, Math.max(0, Math.round(mobile.bgOpacity ?? 88)));
   const alpha = opacity / 100;
   const size = mobile.size ?? "normal";
+  const cycleIntervalMs = Math.min(
+    8000,
+    Math.max(1200, Math.round(mobile.cycleIntervalMs ?? 2400)),
+  );
+  const tapMode: "dock" | "direct" =
+    mobile.actionTapMode === "direct" ? "direct" : "dock";
+
   const actions: MobileAction[] =
     mobile.actions && mobile.actions.length > 0
       ? mobile.actions
       : [
+          { id: "cart", type: "cart", icon: "cart", label: "Cart", enabled: true },
+          { id: "search", type: "search", icon: "search", label: "Search", enabled: true },
           { id: "theme", type: "theme", icon: "sun", label: "Theme", enabled: true },
-          {
-            id: "notifications",
-            type: "notifications",
-            icon: "bell",
-            label: "Alerts",
-            href: "/account/notifications",
-            enabled: true,
-          },
           { id: "menu", type: "menu", icon: "menu", label: "Menu", enabled: true },
         ];
   const placeholders =
@@ -95,13 +101,41 @@ export function MobileHeaderEditor({
       ? mobile.searchPlaceholders
       : ["Search products..."];
 
-  const capsuleStyle: CSSProperties = {
+  const enabledActions = actions.filter((a) => a.enabled);
+  const previewOrbList =
+    previewScreen === "product" && mobile.showShareButton
+      ? [
+          { id: "__share__", type: "share" as const, icon: "share", label: "Share", enabled: true },
+          ...enabledActions,
+        ]
+      : enabledActions;
+
+  useEffect(() => {
+    if (previewOrbList.length <= 1) return;
+    const id = window.setInterval(() => {
+      setPreviewOrbIndex((prev) => (prev + 1) % previewOrbList.length);
+    }, cycleIntervalMs);
+    return () => window.clearInterval(id);
+  }, [previewOrbList.length, cycleIntervalMs]);
+
+  const activePreviewOrb =
+    previewOrbList.length > 0
+      ? previewOrbList[previewOrbIndex % previewOrbList.length]
+      : null;
+
+  const boxSurfaceStyle: CSSProperties = {
     backgroundColor: previewDark
       ? `rgba(24, 24, 27, ${alpha})`
       : `rgba(255, 255, 255, ${alpha})`,
   };
-  const capsuleH =
-    size === "compact" ? "h-11 px-2.5" : size === "large" ? "h-14 px-3.5" : "h-12 px-3";
+  const boxCircleSize =
+    size === "compact" ? "h-12 w-12" : size === "large" ? "h-16 w-16" : "h-14 w-14";
+  const boxMiddleH =
+    size === "compact"
+      ? "h-12 px-3.5"
+      : size === "large"
+        ? "h-16 px-5"
+        : "h-14 px-4";
 
   const updateAction = (index: number, patch: Partial<MobileAction>) => {
     const next = actions.map((item, i) => (i === index ? { ...item, ...patch } : item));
@@ -139,18 +173,16 @@ export function MobileHeaderEditor({
     onChange({ actions: actions.filter((_, i) => i !== index) });
   };
 
-  const enabledActions = actions.filter((a) => a.enabled);
-
   return (
     <div className="space-y-4">
-      {/* Live Floating Capsule Preview */}
+      {/* Live 3-Box Floating Glass Preview */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base">Live Mobile Preview</CardTitle>
+              <CardTitle className="text-base">Live 3-Box Mobile Header Preview</CardTitle>
               <CardDescription>
-                Real floating glass header preview — switch pages &amp; Light/Dark to test.
+                Box 1 (Logo/Home) · Box 2 (Brand or Breadcrumb) · Box 3 (One-by-one cycling icons)
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -193,59 +225,59 @@ export function MobileHeaderEditor({
                 : "border-neutral-200 bg-gradient-to-br from-sky-100 via-white to-amber-100 text-neutral-900",
             )}
           >
-            <div
-              style={capsuleStyle}
-              className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-full border shadow-md transition-colors",
-                previewDark ? "border-white/15" : "border-black/10",
-                (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
-                capsuleH,
-              )}
-            >
-              {/* Left: Pinned Logo + Gradient Name or Breadcrumb */}
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                {mobile.showLogo ? (
-                  logoSrc ? (
+            {/* 3-Box Row */}
+            <div className="flex w-full items-center gap-2">
+              {/* Box 1: Circle Logo / Home */}
+              {mobile.showLogo ? (
+                <div
+                  style={boxSurfaceStyle}
+                  className={cn(
+                    "inline-flex shrink-0 items-center justify-center rounded-full border shadow-md",
+                    previewDark ? "border-white/15" : "border-black/10",
+                    (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
+                    boxCircleSize,
+                  )}
+                >
+                  {logoSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={logoSrc}
                       alt={storeName}
-                      className="h-5 max-w-[70px] shrink-0 object-contain"
+                      className="h-7 w-7 object-contain"
                     />
                   ) : (
-                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-                      <Store className="h-4 w-4" />
-                    </span>
-                  )
-                ) : null}
+                    <Store className="h-5 w-5 text-primary" />
+                  )}
+                </div>
+              ) : null}
 
+              {/* Box 2: Wide Rounded Pill */}
+              <div
+                style={boxSurfaceStyle}
+                className={cn(
+                  "flex min-w-0 flex-1 items-center rounded-full border shadow-md",
+                  previewDark ? "border-white/15" : "border-black/10",
+                  (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
+                  boxMiddleH,
+                )}
+              >
                 {previewScreen !== "home" && mobile.showBreadcrumbInHeader ? (
-                  <>
-                    {mobile.showLogo ? (
-                      <span
-                        className={cn(
-                          "h-4 w-px shrink-0",
-                          previewDark ? "bg-white/25" : "bg-black/20",
-                        )}
-                      />
-                    ) : null}
-                    <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[11px]">
-                      <ArrowLeft className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                      <span className="opacity-65">Home</span>
-                      <ChevronRight className="h-3 w-3 shrink-0 opacity-45" />
-                      <span className="truncate font-semibold">
-                        {previewScreen === "product"
-                          ? "Apple iPhone 16 Pro Max"
-                          : "Become a Vendor"}
-                      </span>
+                  <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[11px]">
+                    <ArrowLeft className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                    <span className="opacity-65">Home</span>
+                    <ChevronRight className="h-3 w-3 shrink-0 opacity-45" />
+                    <span className="truncate font-semibold">
+                      {previewScreen === "product"
+                        ? "Electronics > Apple iPhone 16 Pro"
+                        : "Become a Vendor"}
                     </span>
-                  </>
+                  </span>
                 ) : (
-                  <>
+                  <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
                     {mobile.showBrandName ? (
                       <span
                         className={cn(
-                          "truncate text-sm font-extrabold tracking-tight",
+                          "truncate text-[15px] font-extrabold tracking-tight",
                           mobile.animateBrandName && "storify-brand-gradient-text",
                         )}
                       >
@@ -253,55 +285,67 @@ export function MobileHeaderEditor({
                       </span>
                     ) : null}
                     {mobile.showSearch ? (
-                      <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate text-[11px] opacity-65">
+                      <span className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] opacity-65">
                         <Search className="h-3 w-3 shrink-0" />
                         <span className="truncate">{placeholders[0]}</span>
                       </span>
                     ) : null}
-                  </>
+                  </div>
                 )}
               </div>
 
-              {/* Right: Product page -> Theme + Share; Home/Other -> Configured Icons */}
-              <div className="flex shrink-0 items-center gap-1">
-                {previewScreen === "product" ? (
-                  <>
-                    {mobile.showThemeToggle ? (
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full">
-                        {previewDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                      </span>
-                    ) : null}
-                    {mobile.showShareButton ? (
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full">
-                        <Share2 className="h-4 w-4" />
-                      </span>
-                    ) : null}
-                  </>
-                ) : (
-                  enabledActions.map((act) => (
-                    <span
-                      key={act.id}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full"
-                    >
-                      {act.type === "theme" ? (
-                        previewDark ? (
-                          <Sun className="h-4 w-4" />
-                        ) : (
-                          <Moon className="h-4 w-4" />
-                        )
-                      ) : (
-                        <IconLibraryGlyph name={act.icon} className="h-4 w-4" />
-                      )}
-                    </span>
-                  ))
+              {/* Box 3: Circle Cycling Action Orb (exact same size as Box 1) */}
+              <div
+                style={boxSurfaceStyle}
+                className={cn(
+                  "relative inline-flex shrink-0 items-center justify-center rounded-full border shadow-md",
+                  previewDark ? "border-white/15" : "border-black/10",
+                  (mobile.glassy || opacity < 100) && "backdrop-blur-xl",
+                  boxCircleSize,
                 )}
+              >
+                {activePreviewOrb ? (
+                  activePreviewOrb.type === "share" ? (
+                    <Share2 className="h-5 w-5" />
+                  ) : activePreviewOrb.type === "theme" ? (
+                    previewDark ? (
+                      <Sun className="h-5 w-5" />
+                    ) : (
+                      <Moon className="h-5 w-5" />
+                    )
+                  ) : (
+                    <IconLibraryGlyph name={activePreviewOrb.icon} className="h-5 w-5" />
+                  )
+                ) : null}
+
+                {enabledActions.some((a) => a.type === "cart") ? (
+                  <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#d64545] px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#18181b]">
+                    3
+                  </span>
+                ) : null}
+
+                {previewOrbList.length > 1 ? (
+                  <span className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-[3px]">
+                    {previewOrbList.slice(0, 5).map((item, idx) => (
+                      <span
+                        key={item.id}
+                        className={cn(
+                          "h-[3px] rounded-full transition-all duration-300",
+                          idx === previewOrbIndex % previewOrbList.length
+                            ? "w-2 bg-current opacity-85"
+                            : "w-[3px] bg-current opacity-25",
+                        )}
+                      />
+                    ))}
+                  </span>
+                ) : null}
               </div>
             </div>
 
             {previewScreen !== "product" && mobile.showLocation ? (
               <div className="mt-1.5 flex items-center">
                 <span
-                  style={capsuleStyle}
+                  style={boxSurfaceStyle}
                   className={cn(
                     "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium",
                     previewDark ? "border-white/15" : "border-black/10",
@@ -316,18 +360,18 @@ export function MobileHeaderEditor({
         </CardContent>
       </Card>
 
-      {/* Size, Transparency & Look (Matches Bottom Bar Controls) */}
+      {/* Size, Transparency & Look (Matches Bottom Bar 1:1) */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Size, Glass &amp; Behavior</CardTitle>
           <CardDescription>
-            Same clean controls as your Bottom Bar — changes apply live across mobile pages.
+            Exact same pixel heights &amp; frosted glass opacity formula as your Bottom Bar.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {/* Header Size */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">Header Size</Label>
+            <Label className="text-xs font-medium">3-Box Header Height (Matches Bottom Bar)</Label>
             <div className="flex flex-wrap gap-1.5">
               {(["compact", "normal", "large"] as const).map((sz) => (
                 <Button
@@ -349,7 +393,7 @@ export function MobileHeaderEditor({
               <div>
                 <div className="text-sm font-medium">Background Opacity (Transparency)</div>
                 <p className="text-xs text-muted-foreground">
-                  Default 82% matches your Bottom Bar. Lower = more transparent glass.
+                  Default 88% matches your Bottom Bar exactly. Lower = more transparent glass.
                 </p>
               </div>
               <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
@@ -372,6 +416,57 @@ export function MobileHeaderEditor({
             />
           </div>
 
+          {/* Box 3 Animation Speed & Tap Behavior */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2 rounded-xl border p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">Box 3 Icon Cycle Speed</span>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
+                  {(cycleIntervalMs / 1000).toFixed(1)}s
+                </span>
+              </div>
+              <input
+                type="range"
+                min={1200}
+                max={6000}
+                step={200}
+                value={cycleIntervalMs}
+                aria-label="Box 3 icon cycle interval"
+                onChange={(e) =>
+                  onChange({
+                    cycleIntervalMs: Math.min(
+                      8000,
+                      Math.max(1200, Number(e.target.value) || 2400),
+                    ),
+                  })
+                }
+                className="h-2 w-full cursor-pointer accent-primary"
+              />
+            </div>
+
+            <div className="space-y-2 rounded-xl border p-3.5">
+              <div className="text-sm font-medium">Box 3 Tap Action</div>
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={tapMode === "dock" ? "default" : "outline"}
+                  onClick={() => onChange({ actionTapMode: "dock" })}
+                >
+                  Open Quick Dock
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={tapMode === "direct" ? "default" : "outline"}
+                  onClick={() => onChange({ actionTapMode: "direct" })}
+                >
+                  Run Active Icon
+                </Button>
+              </div>
+            </div>
+          </div>
+
           {/* Feature Toggles */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ToggleRow
@@ -387,14 +482,14 @@ export function MobileHeaderEditor({
               onCheckedChange={(hideOnScroll) => onChange({ hideOnScroll })}
             />
             <ToggleRow
-              label="Show Website Logo"
-              hint="Pinned real logo on the left of the floating bar"
+              label="Show Box 1 (Logo / Home)"
+              hint="Circular Home button with your website logo on the left"
               checked={mobile.showLogo}
               onCheckedChange={(showLogo) => onChange({ showLogo })}
             />
             <ToggleRow
               label="Show Store Name (Home)"
-              hint="Show your website name next to the logo on Home"
+              hint="Display your website name inside Box 2 on Home"
               checked={mobile.showBrandName}
               onCheckedChange={(showBrandName) => onChange({ showBrandName })}
             />
@@ -405,22 +500,22 @@ export function MobileHeaderEditor({
               onCheckedChange={(animateBrandName) => onChange({ animateBrandName })}
             />
             <ToggleRow
-              label="Page Breadcrumb in Header"
-              hint="Show Logo | Home > Page with auto-scroll on sub-pages (no duplicate bar)"
+              label="Page Breadcrumb in Box 2"
+              hint="Show Back + auto-scrolling Home > Page on sub-pages & products"
               checked={mobile.showBreadcrumbInHeader}
               onCheckedChange={(showBreadcrumbInHeader) =>
                 onChange({ showBreadcrumbInHeader })
               }
             />
             <ToggleRow
-              label="Share Button on Product Pages"
-              hint="Shows Share next to Theme toggle on product pages only (never on Home)"
+              label="Share Action on Product Pages"
+              hint="Adds Share to Box 3 automatically on product detail pages"
               checked={mobile.showShareButton}
               onCheckedChange={(showShareButton) => onChange({ showShareButton })}
             />
             <ToggleRow
               label="Show Location Pill Below"
-              hint="Optional city/delivery pill under the floating header"
+              hint="Optional city/delivery pill under the 3-box header"
               checked={mobile.showLocation}
               onCheckedChange={(showLocation) => onChange({ showLocation })}
             />
@@ -428,14 +523,14 @@ export function MobileHeaderEditor({
         </CardContent>
       </Card>
 
-      {/* Customizable Header Action Icons */}
+      {/* Customizable Box 3 Cycling Action Icons */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base">Header Icons &amp; Buttons</CardTitle>
+              <CardTitle className="text-base">Box 3 Cycling Icons &amp; Actions</CardTitle>
               <CardDescription>
-                Add, remove, reorder, or pick any icon from the Icon Library for the right side of the header.
+                Icons appear one by one inside Box 3 with animation. Add, remove, reorder, or change any icon anytime.
               </CardDescription>
             </div>
             <Button

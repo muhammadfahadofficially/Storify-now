@@ -111,7 +111,7 @@ export const DEFAULT_BOTTOM_BAR_SETTINGS: BottomBarSettings = {
   size: "normal",
   colorMode: "auto",
   glassy: true,
-  bgOpacity: 82,
+  bgOpacity: 88,
   hideOnScroll: true,
   idleAutoHide: true,
   idleHideSeconds: 4,

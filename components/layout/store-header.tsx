@@ -126,6 +126,7 @@ import {
   useScrollReveal,
 } from "@/hooks/use-scroll-reveal";
 import { MobileHeaderBreadcrumb } from "@/components/layout/mobile-header-breadcrumb";
+import { MobileHeaderActionOrb } from "@/components/layout/mobile-header-action-orb";
 import {
   deriveFallbackBreadcrumbs,
   useHeaderBreadcrumb,
@@ -534,7 +535,7 @@ function StoreHeaderBar({
   const mobileGlassy = headerSettings?.mobile.glassy ?? true;
   const mobileBgOpacity = Math.min(
     100,
-    Math.max(0, Math.round(headerSettings?.mobile.bgOpacity ?? 82)),
+    Math.max(0, Math.round(headerSettings?.mobile.bgOpacity ?? 88)),
   );
   const mobileHideOnScroll = headerSettings?.mobile.hideOnScroll ?? true;
   const mobileShowLogo = headerSettings?.mobile.showLogo ?? true;
@@ -552,6 +553,12 @@ function StoreHeaderBar({
   const mobileMenuButtonIcon =
     headerSettings?.mobile.menuButtonIcon?.trim() || "menu";
   const mobileShowCartButton = headerSettings?.mobile.showCartButton ?? false;
+  const mobileCycleIntervalMs = Math.min(
+    8000,
+    Math.max(1200, Math.round(headerSettings?.mobile.cycleIntervalMs ?? 2400)),
+  );
+  const mobileActionTapMode: "dock" | "direct" =
+    headerSettings?.mobile.actionTapMode === "direct" ? "direct" : "dock";
   const mobileSearchPlaceholders =
     headerSettings?.mobile.searchPlaceholders &&
     headerSettings.mobile.searchPlaceholders.length > 0
@@ -565,15 +572,9 @@ function StoreHeaderBar({
     headerSettings?.mobile.actions && headerSettings.mobile.actions.length > 0
       ? headerSettings.mobile.actions
       : [
+          { id: "cart", type: "cart" as const, icon: "cart", label: "Cart", enabled: true },
+          { id: "search", type: "search" as const, icon: "search", label: "Search", enabled: true },
           { id: "theme", type: "theme" as const, icon: "sun", label: "Theme", enabled: true },
-          {
-            id: "notifications",
-            type: "notifications" as const,
-            icon: "bell",
-            label: "Alerts",
-            href: "/account/notifications",
-            enabled: true,
-          },
           { id: "menu", type: "menu" as const, icon: "menu", label: "Menu", enabled: true },
         ]
   ).filter((item) => item.enabled);
@@ -598,28 +599,24 @@ function StoreHeaderBar({
     enabled: mobileHideOnScroll && !isOpen && !isCartOpen,
   });
 
-  // Exact same theme-token glass surface formula as Bottom Bar TabBar
+  // Exact same shared RGB glass surface formula & pixel height as Bottom Bar TabBar
   const mobileCapsuleBgStyle: CSSProperties = {
-    backgroundColor: `color-mix(in srgb, var(--card) ${mobileBgOpacity}%, transparent)`,
+    backgroundColor: `rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%)`,
   };
-  const mobileCapsuleHeight =
+  const mobileGlassSurfaceClass =
+    "border border-border/60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)]";
+  const mobileBoxCircleSize =
     mobileSize === "compact"
-      ? "h-11 px-2.5"
+      ? "h-12 w-12"
       : mobileSize === "large"
-        ? "h-14 px-3.5"
-        : "h-12 px-3";
-  const mobileActionBtnSize =
+        ? "h-16 w-16"
+        : "h-14 w-14";
+  const mobileBoxMiddleHeight =
     mobileSize === "compact"
-      ? "h-7 w-7"
+      ? "h-12 px-3.5"
       : mobileSize === "large"
-        ? "h-9 w-9"
-        : "h-8 w-8";
-  const mobileActionIconSize =
-    mobileSize === "compact"
-      ? "h-3.5 w-3.5"
-      : mobileSize === "large"
-        ? "h-4.5 w-4.5"
-        : "h-4 w-4";
+        ? "h-16 px-5"
+        : "h-14 px-4";
 
   const handleMobileShare = async () => {
     if (typeof window === "undefined") return;
@@ -2879,20 +2876,16 @@ function StoreHeaderBar({
               - Sub-pages: Pinned Real Logo | Clickable Back + Auto-Scrolling Breadcrumb
               - Product pages: Share button appears ONLY on product pages alongside Theme toggle */}
           <motion.div
-            initial={
-              mobileReducedMotion
-                ? false
-                : { opacity: 0, y: -22, filter: "blur(6px)" }
-            }
+            initial={mobileReducedMotion ? false : { opacity: 0, y: -22 }}
             animate={
               mobileHeaderVisible
-                ? { opacity: 1, y: 0, filter: "blur(0px)" }
+                ? { opacity: 1, y: 0 }
                 : mobileReducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, y: -32, filter: "blur(6px)" }
+                  : { opacity: 0, y: -32 }
             }
             transition={{
-              duration: mobileHeaderVisible ? 0.48 : 0.32,
+              duration: mobileHeaderVisible ? 0.44 : 0.3,
               ease: [0.22, 1, 0.36, 1],
             }}
             className={cn(
@@ -2904,62 +2897,58 @@ function StoreHeaderBar({
           >
             {mobileStyle === "glass-pill" ? (
               <div className="space-y-1.5 pb-1.5 pt-2.5">
-                {/* Main Floating Rounded Capsule Bar (matches Motion Brew TabBar aesthetic) */}
-                <div
-                  style={mobileCapsuleBgStyle}
-                  className={cn(
-                    "mx-auto flex w-full items-center justify-between gap-2 rounded-full border border-border/60 transition-colors duration-200",
-                    "shadow-[0_2px_10px_rgba(15,23,42,0.07),0_12px_30px_-14px_rgba(15,23,42,0.2)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.38),0_14px_34px_-12px_rgba(0,0,0,0.68)]",
-                    (mobileGlassy || mobileBgOpacity < 100) && "backdrop-blur-xl",
-                    mobileCapsuleHeight,
-                  )}
-                >
-                  {/* LEFT SIDE: Pinned Website Logo + (Home: Animated Gradient Name | Sub-pages: Back + Marquee Breadcrumb) */}
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    {mobileShowLogo ? (
-                      <Link
-                        href={`/${locale}`}
-                        aria-label={brandName}
-                        className="flex shrink-0 items-center"
-                      >
-                        {currentLogoUrl ? (
-                          <span className="relative block h-6 max-w-[82px] overflow-hidden">
-                            <AppImage
-                              src={currentLogoUrl}
-                              alt={headerLogoAlt || storeName || "Logo"}
-                              className="h-6 w-auto max-w-[82px] object-contain object-left"
-                              width={88}
-                              height={24}
-                              priority
-                            />
-                          </span>
-                        ) : (
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/12 text-primary">
-                            <Store className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        )}
-                      </Link>
-                    ) : null}
-
-                    {!isHome && mobileShowBreadcrumbInHeader && resolvedBreadcrumbs.length > 0 ? (
-                      <>
-                        {mobileShowLogo ? (
-                          <span
-                            aria-hidden="true"
-                            className="h-4 w-px shrink-0 bg-foreground/20"
-                          />
-                        ) : null}
-                        <MobileHeaderBreadcrumb
-                          items={resolvedBreadcrumbs}
-                          onBack={handleMobileBack}
+                {/* 3-Box Floating Glass Mobile Header (exact same height & glass surface as Bottom Bar) */}
+                <div className="mx-auto flex w-full items-center gap-2">
+                  {/* BOX 1 (Left Circle — exact same size as Box 3): Website Logo / Home Button (no slash) */}
+                  {mobileShowLogo ? (
+                    <Link
+                      href={`/${locale}`}
+                      aria-label={brandName}
+                      style={mobileCapsuleBgStyle}
+                      className={cn(
+                        "relative isolate inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-foreground active:scale-95 transition-transform",
+                        mobileBoxCircleSize,
+                        mobileGlassSurfaceClass,
+                        (mobileGlassy || mobileBgOpacity < 100) && "backdrop-blur-xl",
+                      )}
+                    >
+                      {currentLogoUrl ? (
+                        <AppImage
+                          src={currentLogoUrl}
+                          alt={headerLogoAlt || storeName || "Logo"}
+                          className="h-7 w-7 object-contain"
+                          width={32}
+                          height={32}
+                          priority
                         />
-                      </>
+                      ) : (
+                        <Store className="h-5 w-5 text-primary" aria-hidden="true" />
+                      )}
+                    </Link>
+                  ) : null}
+
+                  {/* BOX 2 (Middle Wide Rounded Pill — exact same height as Box 1 & Bottom Bar):
+                      Home: Animated Gradient Website Name | Sub-pages & Products: Back + Auto-Scrolling Breadcrumb */}
+                  <div
+                    style={mobileCapsuleBgStyle}
+                    className={cn(
+                      "relative isolate flex min-w-0 flex-1 items-center overflow-hidden rounded-full text-foreground",
+                      mobileBoxMiddleHeight,
+                      mobileGlassSurfaceClass,
+                      (mobileGlassy || mobileBgOpacity < 100) && "backdrop-blur-xl",
+                    )}
+                  >
+                    {!isHome && mobileShowBreadcrumbInHeader && resolvedBreadcrumbs.length > 0 ? (
+                      <MobileHeaderBreadcrumb
+                        items={resolvedBreadcrumbs}
+                        onBack={handleMobileBack}
+                      />
                     ) : (
-                      <>
+                      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
                         {mobileShowBrandName ? (
                           <Link
                             href={`/${locale}`}
-                            className="min-w-0 truncate text-sm font-extrabold tracking-tight leading-none"
+                            className="min-w-0 truncate text-[15px] font-extrabold tracking-tight leading-none"
                           >
                             <span
                               className={cn(
@@ -2975,163 +2964,42 @@ function StoreHeaderBar({
                         ) : null}
 
                         {showSearch && showMobileSearch ? (
-                          <>
-                            {(mobileShowLogo || mobileShowBrandName) ? (
-                              <span
-                                aria-hidden="true"
-                                className="h-3.5 w-px shrink-0 bg-foreground/20"
-                              />
-                            ) : null}
-                            <MobileHeaderSearchPill
-                              locale={locale}
-                              placeholders={mobileSearchPlaceholders}
-                            />
-                          </>
+                          <MobileHeaderSearchPill
+                            locale={locale}
+                            placeholders={mobileSearchPlaceholders}
+                          />
                         ) : null}
-                      </>
+                      </div>
                     )}
                   </div>
 
-                  {/* RIGHT SIDE: On Product Pages -> Theme + Share ONLY; On Home & other pages -> Customizable Icon Actions */}
-                  <div className="flex shrink-0 items-center gap-1 text-foreground/90">
-                    {isProductPage ? (
-                      <>
-                        {mobileShowThemeToggle ? (
-                          <motion.button
-                            type="button"
-                            whileTap={mobileReducedMotion ? undefined : { scale: 0.86 }}
-                            onClick={handleThemeToggle}
-                            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                            className={cn(
-                              "inline-flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-foreground/[0.08]",
-                              mobileActionBtnSize,
-                            )}
-                          >
-                            {isDark ? (
-                              <Sun className={mobileActionIconSize} aria-hidden="true" />
-                            ) : (
-                              <Moon className={mobileActionIconSize} aria-hidden="true" />
-                            )}
-                          </motion.button>
-                        ) : null}
-
-                        {mobileShowShareButton ? (
-                          <motion.button
-                            type="button"
-                            whileTap={mobileReducedMotion ? undefined : { scale: 0.86 }}
-                            onClick={handleMobileShare}
-                            aria-label="Share product"
-                            className={cn(
-                              "inline-flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-foreground/[0.08]",
-                              mobileActionBtnSize,
-                            )}
-                          >
-                            <Share2 className={mobileActionIconSize} aria-hidden="true" />
-                          </motion.button>
-                        ) : null}
-                      </>
-                    ) : (
-                      <>
-                        {mobileActions.map((act) => {
-                          if (act.type === "theme") {
-                            return (
-                              <motion.button
-                                key={act.id}
-                                type="button"
-                                whileTap={mobileReducedMotion ? undefined : { scale: 0.86 }}
-                                onClick={handleThemeToggle}
-                                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                                className={cn(
-                                  "inline-flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-foreground/[0.08]",
-                                  mobileActionBtnSize,
-                                )}
-                              >
-                                {isDark ? (
-                                  <Sun className={mobileActionIconSize} aria-hidden="true" />
-                                ) : (
-                                  <Moon className={mobileActionIconSize} aria-hidden="true" />
-                                )}
-                              </motion.button>
-                            );
-                          }
-
-                          if (act.type === "menu") {
-                            return (
-                              <motion.button
-                                key={act.id}
-                                type="button"
-                                whileTap={mobileReducedMotion ? undefined : { scale: 0.86 }}
-                                onClick={() => setIsOpen(true)}
-                                aria-label={act.label || mobileMenuButtonLabel}
-                                className={cn(
-                                  "inline-flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-foreground/[0.08]",
-                                  mobileActionBtnSize,
-                                )}
-                              >
-                                <IconLibraryGlyph
-                                  name={act.icon || mobileMenuButtonIcon}
-                                  className={mobileActionIconSize}
-                                />
-                              </motion.button>
-                            );
-                          }
-
-                          if (act.type === "cart") {
-                            return (
-                              <span key={act.id} className="inline-flex items-center">
-                                {cartButton(17)}
-                              </span>
-                            );
-                          }
-
-                          const dest =
-                            act.type === "notifications"
-                              ? `/${locale}/account/notifications`
-                              : act.type === "search"
-                                ? `/${locale}/products`
-                                : act.type === "wishlist"
-                                  ? `/${locale}/account/wishlist`
-                                  : act.type === "account"
-                                    ? `/${locale}/account`
-                                    : act.href
-                                      ? /^https?:\/\//i.test(act.href)
-                                        ? act.href
-                                        : `/${locale}${act.href.startsWith("/") ? act.href : `/${act.href}`}`
-                                      : `/${locale}`;
-
-                          return (
-                            <motion.button
-                              key={act.id}
-                              type="button"
-                              whileTap={mobileReducedMotion ? undefined : { scale: 0.86 }}
-                              onClick={() => {
-                                if (/^https?:\/\//i.test(dest)) {
-                                  window.location.assign(dest);
-                                } else {
-                                  router.push(dest);
-                                }
-                              }}
-                              aria-label={act.label}
-                              className={cn(
-                                "inline-flex shrink-0 items-center justify-center rounded-full transition-colors hover:bg-foreground/[0.08]",
-                                mobileActionBtnSize,
-                              )}
-                            >
-                              <IconLibraryGlyph
-                                name={act.icon}
-                                className={mobileActionIconSize}
-                              />
-                            </motion.button>
-                          );
-                        })}
-
-                        {mobileShowCartButton &&
-                        !mobileActions.some((a) => a.type === "cart")
-                          ? cartButton(17)
-                          : null}
-                      </>
-                    )}
-                  </div>
+                  {/* BOX 3 (Right Circle — exact same size as Box 1):
+                      Animated one-by-one cycling action button (Cart + live count, Search, Theme, Menu, Share on products) */}
+                  <MobileHeaderActionOrb
+                    actions={mobileActions}
+                    isDark={isDark}
+                    isProductPage={isProductPage}
+                    showShareButton={mobileShowShareButton}
+                    size={mobileSize}
+                    glassy={mobileGlassy}
+                    bgOpacity={mobileBgOpacity}
+                    cycleIntervalMs={mobileCycleIntervalMs}
+                    tapMode={mobileActionTapMode}
+                    surfaceStyle={mobileCapsuleBgStyle}
+                    surfaceClassName={mobileGlassSurfaceClass}
+                    onToggleTheme={handleThemeToggle}
+                    onOpenCart={() => setIsCartOpen(true)}
+                    onOpenMenu={() => setIsOpen(true)}
+                    onShare={handleMobileShare}
+                    onNavigate={(dest) => {
+                      if (/^https?:\/\//i.test(dest)) {
+                        window.location.assign(dest);
+                      } else {
+                        router.push(dest);
+                      }
+                    }}
+                    locale={locale}
+                  />
                 </div>
 
                 {/* Optional Compact Location Sub-Row (only if enabled in Admin) */}

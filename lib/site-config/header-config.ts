@@ -281,7 +281,11 @@ export interface HeaderSettings {
     showSearch: boolean;
     /** Rotating auto-typing placeholder phrases shown inside the mobile search bar. */
     searchPlaceholders: string[];
-    /** Customizable right-side action icons (add/remove/reorder from Admin with Icon Library). */
+    /** Cycle speed (ms) for Box 3 one-by-one icon animation (1200–8000, default 2400). */
+    cycleIntervalMs: number;
+    /** Tap behavior for Box 3 orb: open quick action dock or trigger currently visible icon. */
+    actionTapMode: "dock" | "direct";
+    /** Customizable Box 3 action icons (add/remove/reorder from Admin with Icon Library). */
     actions: Array<{
       id: string;
       type:
@@ -510,7 +514,7 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
     style: "glass-pill",
     size: "normal",
     glassy: true,
-    bgOpacity: 82,
+    bgOpacity: 88,
     hideOnScroll: true,
     showLogo: true,
     showBrandName: true,
@@ -529,16 +533,12 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
       "Search trending deals...",
       "Search brands & categories...",
     ],
+    cycleIntervalMs: 2400,
+    actionTapMode: "dock",
     actions: [
+      { id: "cart", type: "cart", icon: "cart", label: "Cart", enabled: true },
+      { id: "search", type: "search", icon: "search", label: "Search", enabled: true },
       { id: "theme", type: "theme", icon: "sun", label: "Theme", enabled: true },
-      {
-        id: "notifications",
-        type: "notifications",
-        icon: "bell",
-        label: "Alerts",
-        href: "/account/notifications",
-        enabled: true,
-      },
       { id: "menu", type: "menu", icon: "menu", label: "Menu", enabled: true },
     ],
     showAccountSummary: true,
@@ -977,6 +977,16 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
           .slice(0, 8);
         return cleaned.length > 0 ? cleaned : defaults.mobile.searchPlaceholders;
       })(),
+      cycleIntervalMs: normalizeLimit(
+        mobile.cycleIntervalMs,
+        defaults.mobile.cycleIntervalMs,
+        1200,
+        8000,
+      ),
+      actionTapMode:
+        mobile.actionTapMode === "direct" || mobile.actionTapMode === "dock"
+          ? mobile.actionTapMode
+          : defaults.mobile.actionTapMode,
       actions: (() => {
         const validTypes = new Set([
           "theme",

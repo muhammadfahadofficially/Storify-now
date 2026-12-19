@@ -229,46 +229,57 @@ export function ThemeProvider({
       const prefersReduced =
         typeof window !== "undefined" &&
         window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      const startViewTransition = (
-        document as unknown as {
-          startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-        }
-      ).startViewTransition;
 
-      if (prefersReduced || typeof startViewTransition !== "function") {
-        commit();
+      // Freeze CSS transitions for 1 paint frame so all cards/borders flip instantaneously
+      // without triggering hundreds of simultaneous mobile main-thread transitions.
+      const htmlEl = document.documentElement;
+      htmlEl.classList.add("storify-theme-switching");
+      commit();
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          htmlEl.classList.remove("storify-theme-switching");
+        });
+      });
+
+      if (prefersReduced || typeof document.body === "undefined") {
         return;
       }
 
-      const pt = lastPointerRef();
-      const x = pt ? pt.x : window.innerWidth / 2;
-      const y = pt ? pt.y : window.innerHeight / 2;
-      const endRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y),
-      );
-
+      // Lightweight GPU-composited radial wave from the tapped button coordinates
+      // (animates ONLY transform + opacity on a single fixed layer — 60fps on mobile).
       try {
-        const transition = startViewTransition.call(document, () => {
-          commit();
-        });
-        void transition.ready.then(() => {
-          document.documentElement.animate(
-            {
-              clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${endRadius}px at ${x}px ${y}px)`,
-              ],
-            },
-            {
-              duration: 560,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-              pseudoElement: "::view-transition-new(root)",
-            },
-          );
-        });
+        const pt = lastPointerRef();
+        const x = pt ? pt.x : window.innerWidth / 2;
+        const y = pt ? pt.y : window.innerHeight / 2;
+        const radius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y),
+        );
+        const diameter = Math.ceil(radius * 2);
+
+        const overlay = document.createElement("div");
+        overlay.setAttribute("aria-hidden", "true");
+        overlay.style.cssText =
+          "position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:99999;";
+
+        const wave = document.createElement("div");
+        wave.className = "storify-theme-ripple-wave";
+        wave.style.left = `${x}px`;
+        wave.style.top = `${y}px`;
+        wave.style.width = `${diameter}px`;
+        wave.style.height = `${diameter}px`;
+        wave.style.background =
+          nextTheme === "dark"
+            ? "radial-gradient(circle, rgba(99,102,241,0.45) 0%, rgba(15,23,42,0.55) 65%, transparent 100%)"
+            : "radial-gradient(circle, rgba(251,191,36,0.42) 0%, rgba(255,255,255,0.6) 65%, transparent 100%)";
+
+        overlay.appendChild(wave);
+        document.body.appendChild(overlay);
+        window.setTimeout(() => {
+          overlay.remove();
+        }, 480);
       } catch {
-        commit();
+        // Ignore overlay errors on restricted environments
       }
     },
     [attribute, defaultTheme, enableColorScheme, lastPointerRef, storageKey],

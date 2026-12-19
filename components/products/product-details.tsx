@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { ProductIsland, ProductPurchaseProvider } from "./product-details-lazy";
 import { ProductDetailsSkeleton } from "./product-details-skeleton";
 import { ProductShareRow } from "./product-share-row";
+import { HeaderBreadcrumbSync, type HeaderBreadcrumbItem } from "@/components/store/header-breadcrumb-bridge";
 
 /* The buy box's Description row is a summary, not the whole
    article — the full rich text still renders in the page's Description
@@ -391,13 +392,35 @@ export async function ProductDetails({
   const renderMinimalRow = (item: ProductDetailRowItem): ReactNode => {
     const row: ProductDetailRow = item.key;
     switch (row) {
-      case "breadcrumb":
+      case "breadcrumb": {
+        const headerTrail: HeaderBreadcrumbItem[] = [
+          { label: t("common.home"), href: "/" },
+          ...(product.category
+            ? [
+                {
+                  label: product.category.name,
+                  href: `/categories/${product.category.slug}`,
+                },
+              ]
+            : []),
+          ...(product.brand?.name
+            ? [
+                {
+                  label: product.brand.name,
+                  href: `/brands/${encodeURIComponent(product.brand.slug)}`,
+                },
+              ]
+            : []),
+          { label: product.name },
+        ];
         return (
-          <nav
-            aria-label={tf("common.breadcrumb", "Breadcrumb")}
-            className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
-            style={typographyCss(typo.category)}
-          >
+          <>
+            <HeaderBreadcrumbSync trail={headerTrail} />
+            <nav
+              aria-label={tf("common.breadcrumb", "Breadcrumb")}
+              className="hidden lg:flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+              style={typographyCss(typo.category)}
+            >
             <Link
               href="/"
               aria-label={t("common.home")}
@@ -431,8 +454,10 @@ export async function ProductDetails({
                 </Link>
               </>
             ) : null}
-          </nav>
+            </nav>
+          </>
         );
+      }
       case "brand":
         // Only the brand logo is shown here — never the brand name. When the
         // brand has no logo the row still reserves its height so the blocks
