@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Moon, Share2, Sun } from "lucide-react";
+import { Moon, Share2, ShoppingBag, Sun } from "lucide-react";
+import { CART_FLY_EVENT } from "@/components/layout/cart-fly-animator";
 import { useCart } from "@/hooks/use-cart";
 import { IconLibraryGlyph } from "@/lib/site-config/icon-library";
 import type { HeaderSettings } from "@/lib/site-config/header-config";
@@ -78,6 +79,8 @@ export function MobileHeaderActionOrb({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
+  const [forcedCartUntil, setForcedCartUntil] = useState(false);
+  const [cartBounceKey, setCartBounceKey] = useState(0);
   const pointerStartY = useRef<number | null>(null);
   const didSwipe = useRef(false);
   const timerResetKey = useRef(0);
@@ -99,7 +102,36 @@ export function MobileHeaderActionOrb({
       ? ((activeIndex % effectiveActions.length) + effectiveActions.length) %
         effectiveActions.length
       : 0;
-  const activeAction = effectiveActions[safeIndex];
+  const activeAction: EffectiveAction | undefined = forcedCartUntil
+    ? { id: "__cart_fly__", type: "cart", icon: "cart", label: "Cart", enabled: true }
+    : effectiveActions[safeIndex];
+
+  // Listen for fly-to-cart events: switch Box 3 immediately to Cart with spring bounce & badge
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let restoreTimer: number | null = null;
+    const onCartFly = () => {
+      const cartIdx = effectiveActions.findIndex((a) => a.type === "cart");
+      if (cartIdx >= 0) {
+        setDirection(1);
+        setActiveIndex(cartIdx);
+        timerResetKey.current += 1;
+        setCycleTick(timerResetKey.current);
+      } else {
+        setForcedCartUntil(true);
+      }
+      setCartBounceKey((k) => k + 1);
+      if (restoreTimer !== null) window.clearTimeout(restoreTimer);
+      restoreTimer = window.setTimeout(() => {
+        setForcedCartUntil(false);
+      }, 2800);
+    };
+    window.addEventListener(CART_FLY_EVENT, onCartFly);
+    return () => {
+      window.removeEventListener(CART_FLY_EVENT, onCartFly);
+      if (restoreTimer !== null) window.clearTimeout(restoreTimer);
+    };
+  }, [effectiveActions]);
 
   // Auto-cycle every cycleIntervalMs (default 10,000ms = 10s)
   useEffect(() => {
@@ -187,6 +219,9 @@ export function MobileHeaderActionOrb({
   };
 
   const renderGlyph = (act: EffectiveAction, iconClass: string) => {
+    if (act.id === "__cart_fly__") {
+      return <ShoppingBag className={iconClass} aria-hidden="true" />;
+    }
     if (act.type === "share") {
       return <Share2 className={iconClass} aria-hidden="true" />;
     }
@@ -202,11 +237,18 @@ export function MobileHeaderActionOrb({
 
   const showLiveCartBadge =
     cartCount > 0 &&
-    (activeAction?.type === "cart" || effectiveActions.some((a) => a.type === "cart"));
+    (forcedCartUntil || activeAction?.type === "cart" || effectiveActions.some((a) => a.type === "cart"));
 
   return (
     <motion.button
       type="button"
+      data-header-cart-orb=""
+      animate={
+        cartBounceKey > 0 && !reducedMotion
+          ? { scale: [1, 1.18, 0.94, 1] }
+          : undefined
+      }
+      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
       whileTap={reducedMotion ? undefined : { scale: 0.88 }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useAutoScrollRail } from "@/hooks/use-auto-scroll-rail";
 import {
   ModernProductCard,
   ModernProductCardSkeleton,
@@ -109,6 +110,7 @@ export function ProductGroupTabs({
   }, [tabs, loadTab]);
   useWhenIdle(loadAllTabs);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  useAutoScrollRail(scrollerRef, { enabled: true, intervalMs: 3600 });
   // The tab row scrolls once a merchant adds more tabs than fit. The arrows
   // beside it are pointer-only, so on a phone the fade is the only thing that
   // says the row continues — and it measures itself, so the common three-tab

@@ -5,6 +5,7 @@ import Link from "@/components/language/link";
 import { ChevronLeft, ChevronRight, MoveRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAutoScrollRail } from "@/hooks/use-auto-scroll-rail";
 import {
   BlogArticleCard,
   type BlogArticleCardData,
@@ -36,6 +37,7 @@ export function TopArticlesCarousel({
   themedHeading = false,
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  useAutoScrollRail(scrollerRef, { enabled: articles.length > 1, intervalMs: 4400 });
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const normalizedDesktopColumns = Number.isFinite(desktopColumns)

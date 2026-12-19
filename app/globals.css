@@ -2200,15 +2200,14 @@ body[data-store-theme]
   background-image: linear-gradient(
     90deg,
     var(--primary) 0%,
-    var(--store-link, var(--accent-foreground)) 35%,
-    var(--foreground) 65%,
+    color-mix(in srgb, var(--primary) 72%, white) 45%,
     var(--primary) 100%
   );
-  background-size: 240% 100%;
+  background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: storify-brand-gradient 5.5s ease-in-out infinite;
+  animation: storify-brand-gradient 5s ease-in-out infinite;
 }
 
 @keyframes storify-crumb-marquee {
@@ -2275,47 +2274,56 @@ body[data-store-theme]
   }
 }
 
-/* Home & site-wide upper header 4-sided soft ambient glow (adopts Admin Theme Color) */
-.storify-header-glow-home::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  z-index: -1;
-  border-radius: 9999px;
-  background: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--primary) 26%, transparent) 0%,
-    color-mix(in srgb, var(--store-link, var(--primary)) 22%, transparent) 50%,
-    color-mix(in srgb, var(--primary) 26%, transparent) 100%
-  );
-  filter: blur(12px);
-  pointer-events: none;
-  animation: storify-ambient-glow-pulse 6s ease-in-out infinite;
+/* === Storify v3.2.7: Live Slide-to-Buy Shimmer & Pulsing Chevrons === */
+@keyframes storify-slide-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
 }
 
-/* Product Page ONLY header 4-sided soft ambient glow (adopts selected product image colors) */
-.storify-header-glow-product::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  z-index: -1;
-  border-radius: 9999px;
+.storify-slide-shimmer {
   background: linear-gradient(
-    120deg,
-    rgb(var(--product-ambient-primary, 99 102 241) / 0.3) 0%,
-    rgb(var(--product-ambient-secondary, 56 189 248) / 0.26) 50%,
-    rgb(var(--product-ambient-accent, 168 85 247) / 0.28) 100%
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--primary) 22%, white) 50%,
+    transparent 100%
   );
-  filter: blur(13px);
-  pointer-events: none;
-  transition: background 900ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: storify-ambient-glow-pulse 6s ease-in-out infinite;
+  animation: storify-slide-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes storify-chevron-wave {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+}
+
+.storify-chevron-pulse-1 {
+  animation: storify-chevron-wave 1.4s ease-in-out infinite;
+  animation-delay: 0ms;
+}
+.storify-chevron-pulse-2 {
+  animation: storify-chevron-wave 1.4s ease-in-out infinite;
+  animation-delay: 180ms;
+}
+.storify-chevron-pulse-3 {
+  animation: storify-chevron-wave 1.4s ease-in-out infinite;
+  animation-delay: 360ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .storify-skeleton-shimmer::after,
-  .storify-header-glow-home::before,
-  .storify-header-glow-product::before {
+  .storify-slide-shimmer,
+  .storify-chevron-pulse-1,
+  .storify-chevron-pulse-2,
+  .storify-chevron-pulse-3 {
     animation: none;
   }
 }

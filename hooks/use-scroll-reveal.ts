@@ -11,11 +11,25 @@ export interface UseScrollRevealOptions {
   /** Minimum vertical scroll delta (px) before toggling visibility. Default: 8. */
   threshold?: number;
   /**
-   * Optional idle timeout (ms). When > 0, if there is no screen tap or upward
-   * scroll for this duration, the bar smoothly hides until the next clean tap
-   * or upward scroll.
+   * Optional idle timeout (ms). When > 0, if there is no upward scroll for this
+   * duration, the bar smoothly hides until the next down-to-up scroll.
    */
   idleHideMs?: number;
+  /**
+   * Optional stagger delay (ms) before showing.
+   * Used to choreograph Bottom Nav FIRST (0ms) -> Header SECOND (160ms).
+   */
+  showDelayMs?: number;
+  /**
+   * Optional stagger delay (ms) before hiding.
+   * Used to choreograph Header FIRST (0ms) -> Bottom Nav SECOND (160ms).
+   */
+  hideDelayMs?: number;
+  /**
+   * Optional window CustomEvent name (e.g. "storify:cart-fly") that temporarily
+   * reveals this bar smoothly even if currently scrolled down.
+   */
+  revealOnEvent?: string;
 }
 
 export interface ScrollRevealState {
@@ -24,21 +38,24 @@ export interface ScrollRevealState {
 }
 
 /**
- * Shared scroll-reveal + smart gesture state machine used by BOTH the mobile
- * StoreHeader and the StoreBottomNav TabBar (v3.2.6):
+ * Shared choreographed scroll-reveal state machine used by BOTH mobile
+ * StoreHeader and StoreBottomNav TabBar (Storify v3.2.7):
  *
- * - Scrolling DOWN (up-to-down finger drag): hides immediately and NEVER flashes
- *   for even 0.1s on touchstart.
- * - Scrolling HORIZONTALLY (swiping carousels/categories): NEVER triggers show.
- * - Scrolling UP (down-to-up): reveals cleanly and starts idle auto-hide timer.
- * - Clean Screen Tap (no drag/scroll): reveals cleanly and starts idle auto-hide.
- * - Idle without touching: hides cleanly after `idleHideMs`.
+ * - Strictly scroll-driven: a simple screen tap NEVER reveals the bar.
+ * - Header touch immunity: touches starting inside `[data-sticky-header]` are
+ *   completely ignored so header icon taps/swipes never trigger hide/show.
+ * - Horizontal swipes (product/category carousels) NEVER trigger show/hide.
+ * - Staggered Show order (down-to-up scroll): Bottom Nav FIRST, Header SECOND.
+ * - Staggered Hide order (up-to-down scroll): Header FIRST, Bottom Nav SECOND.
  */
 export function useScrollReveal({
   enabled = true,
   topOffset = 48,
   threshold = 8,
   idleHideMs = 0,
+  showDelayMs = 0,
+  hideDelayMs = 0,
+  revealOnEvent,
 }: UseScrollRevealOptions = {}): ScrollRevealState {
   const pathname = usePathname();
   const [visible, setVisible] = useState(true);
@@ -46,9 +63,13 @@ export function useScrollReveal({
   const lastYRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const idleTimerRef = useRef<number | null>(null);
+  const staggerTimerRef = useRef<number | null>(null);
+  const eventRevealTimerRef = useRef<number | null>(null);
+  const targetVisibleRef = useRef(true);
 
   // Always reveal chrome cleanly after a route change
   useEffect(() => {
+    targetVisibleRef.current = true;
     setVisible(true);
     if (typeof window !== "undefined") {
       const y = Math.max(0, window.scrollY || 0);
@@ -60,6 +81,7 @@ export function useScrollReveal({
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!enabled) {
+      targetVisibleRef.current = true;
       setVisible(true);
       return;
     }
@@ -74,38 +96,70 @@ export function useScrollReveal({
       }
     };
 
+    const clearStaggerTimer = () => {
+      if (staggerTimerRef.current !== null) {
+        window.clearTimeout(staggerTimerRef.current);
+        staggerTimerRef.current = null;
+      }
+    };
+
+    const clearEventRevealTimer = () => {
+      if (eventRevealTimerRef.current !== null) {
+        window.clearTimeout(eventRevealTimerRef.current);
+        eventRevealTimerRef.current = null;
+      }
+    };
+
+    const applyVisibility = (nextVisible: boolean, immediate = false) => {
+      if (targetVisibleRef.current === nextVisible && staggerTimerRef.current === null) {
+        return;
+      }
+      targetVisibleRef.current = nextVisible;
+      clearStaggerTimer();
+
+      const delay = immediate ? 0 : nextVisible ? showDelayMs : hideDelayMs;
+      if (delay <= 0) {
+        setVisible(nextVisible);
+      } else {
+        staggerTimerRef.current = window.setTimeout(() => {
+          staggerTimerRef.current = null;
+          setVisible(nextVisible);
+        }, delay);
+      }
+    };
+
     const scheduleIdleHide = () => {
       clearIdleTimer();
       if (idleHideMs > 0) {
         idleTimerRef.current = window.setTimeout(() => {
-          setVisible(false);
+          applyVisibility(false);
         }, idleHideMs);
       }
     };
 
-    // Kick off initial idle timer if configured
     scheduleIdleHide();
 
-    // Gesture tracker: distinguishes clean taps from vertical scroll-down,
-    // vertical scroll-up, and horizontal carousel swipes so touchstart NEVER
-    // causes a 0.1s flash when scrolling down or swiping sideways.
+    // Gesture tracker: ignores header touches & horizontal swipes, never reveals on simple tap
     const gesture = {
       active: false,
       startX: 0,
       startY: 0,
-      startTime: 0,
-      moved: false,
       axis: "none" as "none" | "horizontal" | "vertical",
     };
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
+      const target = e.target as Element | null;
+      // Ignore touches starting inside the sticky header so icon taps/swipes never glitch
+      if (target?.closest?.("[data-sticky-header]")) {
+        gesture.active = false;
+        gesture.axis = "none";
+        return;
+      }
       const touch = e.touches[0];
       gesture.active = true;
       gesture.startX = touch.clientX;
       gesture.startY = touch.clientY;
-      gesture.startTime = performance.now();
-      gesture.moved = false;
       gesture.axis = "none";
     };
 
@@ -117,44 +171,32 @@ export function useScrollReveal({
       const absX = Math.abs(dx);
       const absY = Math.abs(dy);
 
-      if (absX > 6 || absY > 6) {
-        gesture.moved = true;
-      }
-
       if (gesture.axis === "none" && (absX > 8 || absY > 8)) {
         gesture.axis = absX > absY ? "horizontal" : "vertical";
       }
 
       if (gesture.axis === "horizontal") {
-        // Horizontal swipe (e.g. product/category rail): NEVER reveal bottom bar
+        // Horizontal carousel swipe -> never reveal or hide
         return;
       }
 
       if (gesture.axis === "vertical") {
         if (dy < -10) {
-          // Finger moving UP -> page scrolling DOWN -> hide immediately, zero flash
+          // Finger dragging UP -> scrolling DOWN -> hide cleanly
           clearIdleTimer();
-          setVisible(false);
+          applyVisibility(false);
         } else if (dy > 14) {
-          // Finger moving DOWN -> page scrolling UP -> reveal cleanly
-          setVisible(true);
+          // Finger dragging DOWN -> scrolling UP -> reveal cleanly
+          applyVisibility(true);
           scheduleIdleHide();
         }
       }
     };
 
     const onTouchEnd = () => {
-      if (!gesture.active) return;
-      const elapsed = performance.now() - gesture.startTime;
-      const wasCleanTap = !gesture.moved && gesture.axis === "none" && elapsed < 360;
+      // Strictly NO tap-to-reveal: only down-to-up scrolling reveals chrome
       gesture.active = false;
       gesture.axis = "none";
-
-      // Only reveal on a deliberate clean tap — never on a scroll-down or horizontal swipe
-      if (wasCleanTap && idleHideMs > 0) {
-        setVisible(true);
-        scheduleIdleHide();
-      }
     };
 
     const handleScroll = () => {
@@ -166,7 +208,7 @@ export function useScrollReveal({
         setIsAtTop(atTop);
 
         if (atTop) {
-          setVisible(true);
+          applyVisibility(true);
           lastYRef.current = currentY;
           scheduleIdleHide();
           return;
@@ -176,16 +218,30 @@ export function useScrollReveal({
         if (Math.abs(delta) < threshold) return;
 
         if (delta > 0) {
-          // Scrolling down -> stay strictly hidden
+          // Scrolling down -> hide
           clearIdleTimer();
-          setVisible(false);
+          applyVisibility(false);
         } else {
-          // Scrolling up -> reveal and restart idle timer
-          setVisible(true);
+          // Scrolling up -> reveal
+          applyVisibility(true);
           scheduleIdleHide();
         }
         lastYRef.current = currentY;
       });
+    };
+
+    const handleRevealEvent = () => {
+      // Smoothly reveal the header when an item is added to cart while scrolled down
+      clearEventRevealTimer();
+      applyVisibility(true, true);
+      if (window.scrollY > topOffset) {
+        eventRevealTimerRef.current = window.setTimeout(() => {
+          eventRevealTimerRef.current = null;
+          if (window.scrollY > topOffset) {
+            applyVisibility(false, false);
+          }
+        }, 2600);
+      }
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -193,20 +249,28 @@ export function useScrollReveal({
     window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    if (revealOnEvent) {
+      window.addEventListener(revealOnEvent, handleRevealEvent);
+    }
 
     return () => {
       clearIdleTimer();
+      clearStaggerTimer();
+      clearEventRevealTimer();
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
+      if (revealOnEvent) {
+        window.removeEventListener(revealOnEvent, handleRevealEvent);
+      }
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
     };
-  }, [enabled, topOffset, threshold, idleHideMs]);
+  }, [enabled, topOffset, threshold, idleHideMs, showDelayMs, hideDelayMs, revealOnEvent]);
 
   return { visible: enabled ? visible : true, isAtTop };
 }

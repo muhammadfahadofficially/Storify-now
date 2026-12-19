@@ -95,6 +95,8 @@ export function StoreBottomNav({
   const { visible: scrollVisible } = useScrollReveal({
     enabled: (config.hideOnScroll || config.idleAutoHide) && !isMenuOpen && !isAccountOpen,
     idleHideMs: config.idleAutoHide ? config.idleHideSeconds * 1000 : 0,
+    showDelayMs: 0,
+    hideDelayMs: 160,
   });
 
   useEffect(() => {

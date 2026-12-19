@@ -10,6 +10,7 @@ import {
 } from "@/components/products/modern-product-card";
 import { type Locale } from "@/config/i18n.config";
 import { useTranslations } from "next-intl";
+import { useAutoScrollRail } from "@/hooks/use-auto-scroll-rail";
 
 interface RelatedProductsCarouselProps {
   products: ModernProduct[];
@@ -41,6 +42,7 @@ export function RelatedProductsCarousel({
 }: RelatedProductsCarouselProps) {
   const t = useTranslations();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  useAutoScrollRail(scrollerRef, { enabled: products.length > 1, intervalMs: 3800 });
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 

@@ -3,6 +3,7 @@
 import Link from "@/components/language/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useAutoScrollRail } from "@/hooks/use-auto-scroll-rail";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export function LooksList({
 }) {
   const t = useTranslations("home");
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  useAutoScrollRail(scrollerRef, { enabled: looks.length > 1, intervalMs: 4200 });
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 

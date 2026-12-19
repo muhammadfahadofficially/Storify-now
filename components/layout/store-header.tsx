@@ -134,11 +134,11 @@ import { MobileHeaderBreadcrumb } from "@/components/layout/mobile-header-breadc
 import { MobileHeaderActionOrb } from "@/components/layout/mobile-header-action-orb";
 import {
   deriveFallbackBreadcrumbs,
-  useHeaderAmbientColor,
   useHeaderBreadcrumb,
   useHeaderOverlayTitle,
   useHeaderProductContext,
 } from "@/components/store/header-breadcrumb-bridge";
+import { CART_FLY_EVENT } from "@/components/layout/cart-fly-animator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   alignItemsValue,
@@ -553,7 +553,6 @@ function StoreHeaderBar({
     headerSettings?.mobile.animateBrandName ?? true;
   const mobileShowBreadcrumbInHeader =
     headerSettings?.mobile.showBreadcrumbInHeader ?? true;
-  const mobileAmbientGlow = headerSettings?.mobile.ambientGlow ?? true;
   const mobileProductContextHeader =
     headerSettings?.mobile.productContextHeader ?? true;
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -598,7 +597,6 @@ function StoreHeaderBar({
   const isProductPage = isProductDetailPath(pathname);
   const bridgedBreadcrumbs = useHeaderBreadcrumb();
   const productHeaderContext = useHeaderProductContext();
-  const productAmbientColor = useHeaderAmbientColor();
   const overlayTitle = useHeaderOverlayTitle();
   const activePopupTitle = isCartOpen
     ? t.has("common.cart")
@@ -619,35 +617,16 @@ function StoreHeaderBar({
   const mobileReducedMotion = Boolean(useReducedMotion());
   const { visible: mobileHeaderVisible } = useScrollReveal({
     enabled: mobileHideOnScroll && !isOpen && !isCartOpen && !mobileSearchOpen,
+    showDelayMs: 160,
+    hideDelayMs: 0,
+    revealOnEvent: CART_FLY_EVENT,
   });
 
-  // Adaptive Header Glow (v3.2.6):
-  // - Product Page ONLY: adopts the selected product image's extracted colors
-  // - Home & other pages: adopts the site's Admin Theme Color combination
-  const useProductAmbientGlow =
-    isProductPage && mobileAmbientGlow && Boolean(productAmbientColor);
-  const useHomeAmbientGlow = !isProductPage && mobileAmbientGlow;
-  const mobileHeaderGlowClass = useProductAmbientGlow
-    ? "storify-header-glow-product"
-    : useHomeAmbientGlow
-      ? "storify-header-glow-home"
-      : "";
-
+  // Pure neutral frosted glass on header capsules (v3.2.7: adaptive color lives on the full page background, never on the header)
   const mobileCapsuleBgStyle: CSSProperties = {
-    backgroundColor: useProductAmbientGlow && productAmbientColor
-      ? `color-mix(in srgb, rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%) 80%, rgb(${productAmbientColor.primaryRgb} / 0.22))`
-      : useHomeAmbientGlow
-        ? `color-mix(in srgb, rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%) 84%, color-mix(in srgb, var(--primary) 18%, transparent))`
-        : `rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%)`,
-    ...(useProductAmbientGlow && productAmbientColor
-      ? ({
-          "--product-ambient-primary": productAmbientColor.primaryRgb,
-          "--product-ambient-secondary": productAmbientColor.secondaryRgb,
-          "--product-ambient-accent": productAmbientColor.accentRgb,
-          borderColor: `rgb(${productAmbientColor.primaryRgb} / 0.26)`,
-        } as CSSProperties)
-      : {}),
+    backgroundColor: `rgb(var(--glass-surface-rgb) / ${mobileBgOpacity}%)`,
   };
+
   const mobileGlassSurfaceClass =
     "border border-border/60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)] transition-[background-color,border-color] duration-700";
   const mobileBoxCircleSize =
@@ -2726,10 +2705,11 @@ function StoreHeaderBar({
           // Pulled out of the flow by its own resting height, from lg only.
           overlapLayout && !floatingUnmeasured && "lg:-mb-(--header-rest-h)",
           "z-50 w-full",
+          mobileStyle === "glass-pill" && "max-lg:!top-0 max-lg:!transition-none",
           mobileStyle === "glass-pill" && !mobileHeaderVisible && "max-lg:pointer-events-none",
           // A row that returns on scroll-up slides back in rather than
           // snapping; a top-returning row rides with the page and needs none.
-          hasScrollUpLeading && "transition-[top] duration-300 ease-out",
+          hasScrollUpLeading && "lg:transition-[top] lg:duration-300 lg:ease-out",
         )}
         style={{
           // No `top` while absolute: that would leave the static position
@@ -2761,7 +2741,7 @@ function StoreHeaderBar({
             // Placed LAST so tailwind-merge strips every desktop border/bg/shadow
             // on mobile when glass-pill floating capsule mode is active (zero ghost lines!).
             mobileStyle === "glass-pill" &&
-              "max-lg:!border-0 max-lg:!bg-transparent max-lg:!shadow-none max-lg:!backdrop-blur-none",
+              "max-lg:!border-0 max-lg:!bg-transparent max-lg:!shadow-none max-lg:!backdrop-blur-none max-lg:!transition-none",
           )}
           style={{
             ...headerThemeStyle,
@@ -2954,7 +2934,7 @@ function StoreHeaderBar({
                       cycleIntervalMs={Math.min(mobileCycleIntervalMs, 5500)}
                       sizeClass={mobileBoxCircleSize}
                       surfaceStyle={mobileCapsuleBgStyle}
-                      surfaceClassName={cn(mobileGlassSurfaceClass, mobileHeaderGlowClass)}
+                      surfaceClassName={mobileGlassSurfaceClass}
                       glassy={mobileGlassy}
                       bgOpacity={mobileBgOpacity}
                     />
@@ -2968,7 +2948,6 @@ function StoreHeaderBar({
                       "relative isolate flex min-w-0 flex-1 items-center rounded-full text-foreground",
                       mobileBoxMiddleHeight,
                       mobileGlassSurfaceClass,
-                      mobileHeaderGlowClass,
                       (mobileGlassy || mobileBgOpacity < 100) && "backdrop-blur-xl",
                     )}
                   >
@@ -3052,7 +3031,7 @@ function StoreHeaderBar({
                     bgOpacity={mobileBgOpacity}
                     cycleIntervalMs={mobileCycleIntervalMs}
                     surfaceStyle={mobileCapsuleBgStyle}
-                    surfaceClassName={cn(mobileGlassSurfaceClass, mobileHeaderGlowClass)}
+                    surfaceClassName={mobileGlassSurfaceClass}
                     onToggleTheme={handleThemeToggle}
                     onOpenCart={() => setIsCartOpen(true)}
                     onOpenMenu={() => setIsOpen(true)}

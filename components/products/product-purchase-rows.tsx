@@ -463,7 +463,7 @@ export function PurchaseCartRow() {
     <div className="space-y-3">
       <div
         className={cn(
-          "flex gap-2.5",
+          "hidden xl:flex gap-2.5",
           // Stacked: each control on its own full-width line.
           sty.buttonLayout === "stacked"
             ? "flex-col items-stretch"

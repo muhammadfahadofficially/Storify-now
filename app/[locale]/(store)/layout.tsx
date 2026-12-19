@@ -12,6 +12,8 @@ import { StoreChromeHeight } from "@/components/store/store-chrome-height";
 import { type Locale } from "@/config/i18n.config";
 import { setRequestLocale } from "next-intl/server";
 import { StoreBottomNav } from "@/components/layout/store-bottom-nav";
+import { GlobalAmbientBackdrop } from "@/components/store/global-ambient-backdrop";
+import { CartFlyAnimator } from "@/components/layout/cart-fly-animator";
 import { CompareBar } from "@/components/store/compare/compare-bar";
 import { StoreSections } from "@/components/store/store-sections";
 import { TemplateDemoPill } from "@/components/store/template-demo-pill";
@@ -247,7 +249,7 @@ export default async function StoreLayout({ children, params }: LayoutProps) {
             to render its previews. This layout is. */}
         {scrollbarCss ? <style>{scrollbarCss}</style> : null}
         <div
-          className="store-surface min-h-screen flex flex-col bg-background"
+          className="store-surface relative isolate min-h-screen flex flex-col bg-transparent"
           data-store-theme={theme.id}
           {...themeSurface.attributes}
           style={
@@ -271,6 +273,8 @@ export default async function StoreLayout({ children, params }: LayoutProps) {
               dangerouslySetInnerHTML={{ __html: theme.customCss }}
             />
           ) : null}
+          <GlobalAmbientBackdrop />
+          <CartFlyAnimator />
           <div data-store-chrome="header" className="contents">
             <StoreSections
               sections={headerGroup.sections}

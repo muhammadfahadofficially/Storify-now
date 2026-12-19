@@ -9,9 +9,8 @@ import {
   Scale,
   Star,
   ShoppingBag,
-  Maximize2,
   Loader2,
-  Plus,
+  Check,
   ChevronRight,
   MapPin,
   Store,
@@ -100,6 +99,7 @@ import type {
 } from "@/lib/products/modern-product";
 import { formatPreorderReleaseDate } from "@/lib/products/preorder-date";
 import { useRenderNow } from "@/components/store/render-clock";
+import { dispatchCartFlyEvent } from "@/components/layout/cart-fly-animator";
 
 // Re-exported so the many card consumers that import the product shape from
 // here keep working; the definition lives in lib/products/modern-product.ts.
@@ -357,6 +357,7 @@ export const ModernProductCard = memo(function ModernProductCard({
   } = useCompare();
 
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [justAddedToCart, setJustAddedToCart] = useState(false);
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
   const now = useRenderNow();
 
@@ -595,6 +596,9 @@ export const ModernProductCard = memo(function ModernProductCard({
         return;
       }
 
+      // Capture tap origin before async call so fly-to-header launches from exact button center
+      const originRect = (e.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+
       // A product sold in a minimum or in packs goes in as its minimum — the
       // card has no stepper, and one unit would only be refused.
       const quantity = quantityPolicy.minOrderQuantity;
@@ -624,6 +628,16 @@ export const ModernProductCard = memo(function ModernProductCard({
             },
           ],
         });
+        // Trigger green checkmark + live fly-to-header cart animation
+        setJustAddedToCart(true);
+        if (originRect) {
+          dispatchCartFlyEvent({
+            startX: originRect.left + originRect.width / 2,
+            startY: originRect.top + originRect.height / 2,
+            imageUrl: cartImage,
+          });
+        }
+        window.setTimeout(() => setJustAddedToCart(false), 1400);
         // Said in numbers when more than one went in, so a minimum never
         // lands in the bag unannounced.
         toast.success(quantity > 1 ? orderQuantityAddedText(t, quantity) : t("cart.itemAdded"));
@@ -957,12 +971,12 @@ export const ModernProductCard = memo(function ModernProductCard({
               </button>
             )}
 
-            {/* Compact add-to-cart for touch. The labelled row below is hover-only,
-            so without this a phone shopper cannot add to cart from a card at
-            all. Shown only where the pointer cannot hover, and only while
-            the persistent row (if any) is not itself an add-to-cart. */}
+            {/* Dedicated Animated Bottom-Right Add-to-Cart Icon (Storify v3.2.7):
+                Replaces Quick View & '+' clutter with one sleek animated bag button
+                (spinner -> green checkmark -> flies item up into Header Box 3). */}
             {overlayCart && !isUnavailable && (
               <button
+                type="button"
                 onClick={handleAddToCart}
                 {...(needsVariantSelection ? quickViewIntent : {})}
                 disabled={isAddingToCart}
@@ -973,68 +987,23 @@ export const ModernProductCard = memo(function ModernProductCard({
                       ? preorderNowLabel
                       : t("common.addToCart")
                 }
-                style={buttonRadius}
-                className="absolute bottom-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-store-secondary text-store-on-secondary shadow-md transition-transform before:absolute before:-inset-2 before:content-[''] active:scale-90 [@media(hover:hover)]:hidden"
+                className={cn(
+                  "absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.22)] transition-all duration-300 before:absolute before:-inset-1.5 before:content-[''] hover:scale-105 active:scale-90",
+                  justAddedToCart
+                    ? "bg-emerald-500 text-white scale-105 shadow-[0_6px_18px_rgba(16,185,129,0.45)]"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90",
+                )}
               >
                 {isAddingToCart ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : justAddedToCart ? (
+                  <Check className="h-4 w-4" strokeWidth={3} />
                 ) : needsVariantSelection ? (
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" />
                 ) : (
-                  <Plus className="h-3.5 w-3.5" />
+                  <ShoppingBag className="h-4 w-4" />
                 )}
               </button>
-            )}
-
-            {/* Hover Actions - Bottom. Compact by design: the pair shares a
-                card ~110-150px per button, so the pills stay at one small
-                size instead of growing at `sm` and truncating their own
-                labels. */}
-            {canHover && (overlayCart || showQuickView) && !isUnavailable && (
-              <div
-                className={cn(
-                  "absolute inset-x-2 bottom-2 grid gap-1.5 opacity-0 transition-all duration-300 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0",
-                  overlayCart && showQuickView && openQuickView
-                    ? "grid-cols-2"
-                    : "grid-cols-1",
-                )}
-              >
-                {overlayCart && (
-                  <button
-                    onClick={handleAddToCart}
-                    {...(needsVariantSelection ? quickViewIntent : {})}
-                    disabled={isAddingToCart}
-                    style={buttonRadius}
-                    className="flex h-8 min-w-0 items-center justify-center gap-1 rounded-full bg-store-secondary px-2 text-[11px] font-semibold leading-none text-store-on-secondary shadow-lg transition-colors hover:bg-store-secondary/90"
-                  >
-                    {isAddingToCart ? (
-                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                    ) : (
-                      <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    <span className="min-w-0 truncate whitespace-nowrap">
-                      {needsVariantSelection
-                        ? chooseOptionsLabel
-                        : preorderPurchaseAvailable
-                          ? preorderNowLabel
-                          : t("common.addToCart")}
-                    </span>
-                  </button>
-                )}
-                {showQuickView && openQuickView && (
-                  <button
-                    onClick={handleQuickView}
-                    {...quickViewIntent}
-                    style={buttonRadius}
-                    className="flex h-8 min-w-0 items-center justify-center gap-1 rounded-full border border-border/60 bg-background/95 px-2 text-[11px] font-semibold leading-none text-foreground shadow-lg transition-colors hover:bg-background"
-                  >
-                    <Maximize2 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="min-w-0 truncate whitespace-nowrap">
-                      {t("product.quickView")}
-                    </span>
-                  </button>
-                )}
-              </div>
             )}
           </div>
         );
