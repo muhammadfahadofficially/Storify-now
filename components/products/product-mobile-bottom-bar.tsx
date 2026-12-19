@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getSwatchColor, isColorOptionName } from "@/lib/products/color-swatch";
 import { dispatchCartFlyEvent } from "@/components/layout/cart-fly-animator";
+import { EarnPointsNote } from "@/components/loyalty/earn-points-note";
 import { useScrollReveal } from "@/hooks/use-scroll-reveal";
 import { useProductPurchase } from "./product-purchase";
 import { QuoteButton } from "./product-purchase-rows";
@@ -249,8 +250,6 @@ export function ProductMobileBottomBar() {
     quantityStep,
     quantityMax,
     displayedPrice,
-    discountPercentage,
-    formatDisplayPrice,
     purchaseShut,
     isAddingToCart,
     handleAddToCart,
@@ -359,16 +358,6 @@ export function ProductMobileBottomBar() {
           : "Added to Cart!"
       : "";
 
-  const discountBadgeStyle: CSSProperties | undefined =
-    sty.discountBackground || sty.discountColor
-      ? {
-          ...(sty.discountBackground
-            ? { backgroundColor: sty.discountBackground }
-            : {}),
-          ...(sty.discountColor ? { color: sty.discountColor } : {}),
-        }
-      : undefined;
-
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-1 xl:hidden">
       <div className="flex w-full flex-col gap-2">
@@ -391,26 +380,6 @@ export function ProductMobileBottomBar() {
               specsVisible ? "pointer-events-auto" : "pointer-events-none",
             )}
           >
-            {/* Live Price + Admin Discount Badge */}
-            {!quoteOnly ? (
-              <div className="flex shrink-0 items-center gap-1.5 border-r border-border/50 pr-2.5">
-                <span className="text-[13px] font-extrabold tabular-nums text-foreground">
-                  {formatDisplayPrice(displayedPrice * quantity)}
-                </span>
-                {discountPercentage > 0 && detail.visibility.discountChip ? (
-                  <span
-                    style={discountBadgeStyle}
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
-                      !sty.discountBackground && "bg-store-sale/15 text-store-sale",
-                    )}
-                  >
-                    -{discountPercentage}%
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-
             {steps.length > 1 ? (
               <button
                 type="button"
@@ -640,6 +609,17 @@ export function ProductMobileBottomBar() {
             </AnimatePresence>
           )}
         </div>
+
+        {/* Admin-Calculated Loyalty Points Line directly below Swipe to Buy */}
+        {!quoteOnly ? (
+          <div className="pointer-events-auto flex w-full justify-center">
+            <EarnPointsNote
+              variant="item"
+              amount={displayedPrice * quantity}
+              className="justify-center text-[11px] font-medium text-foreground/80 [&_svg]:size-3.5"
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   );

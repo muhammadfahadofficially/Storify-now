@@ -289,7 +289,7 @@ export function PurchasePriceRow() {
       </div>
       {/* What the chosen variant and quantity will earn in loyalty points; on a
           price on request there is no amount to earn from. */}
-      {!quoteOnly ? <EarnPointsNote variant="item" amount={displayedPrice * quantity} /> : null}
+      {!quoteOnly ? <EarnPointsNote variant="item" amount={displayedPrice * quantity} className="hidden xl:flex" /> : null}
       {/* Taking pre-orders, but every spot is taken and there is no stock to
           sell instead: a waiting list rather than a bare "Out of stock". */}
       {preorderFull ? (

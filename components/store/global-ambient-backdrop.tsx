@@ -12,16 +12,18 @@ import {
 function buildBackdropBackground(palette: AmbientColorPalette | null): string {
   if (!palette) {
     return [
-      "radial-gradient(65% 52% at 14% 12%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, color-mix(in srgb, var(--primary) 10%, transparent) 52%, transparent 78%)",
-      "radial-gradient(60% 48% at 88% 36%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 74%)",
-      "radial-gradient(68% 44% at 48% 92%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 74%)",
+      "radial-gradient(78% 58% at 15% 14%, color-mix(in srgb, var(--primary) 36%, transparent) 0%, color-mix(in srgb, var(--primary) 14%, transparent) 52%, transparent 80%)",
+      "radial-gradient(72% 54% at 88% 42%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, transparent 78%)",
+      "radial-gradient(76% 50% at 46% 90%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 78%)",
+      "linear-gradient(165deg, color-mix(in srgb, var(--primary) 12%, transparent) 0%, transparent 55%, color-mix(in srgb, var(--primary) 10%, transparent) 100%)",
     ].join(", ");
   }
 
   return [
-    `radial-gradient(66% 52% at 14% 12%, rgb(${palette.primaryRgb} / 0.34) 0%, rgb(${palette.primaryRgb} / 0.13) 50%, transparent 78%)`,
-    `radial-gradient(60% 48% at 88% 36%, rgb(${palette.secondaryRgb} / 0.28) 0%, rgb(${palette.accentRgb} / 0.10) 52%, transparent 78%)`,
-    `radial-gradient(68% 44% at 48% 92%, rgb(${palette.accentRgb} / 0.24) 0%, transparent 76%)`,
+    `radial-gradient(80% 60% at 15% 14%, rgb(${palette.primaryRgb} / 0.48) 0%, rgb(${palette.primaryRgb} / 0.20) 50%, transparent 82%)`,
+    `radial-gradient(74% 56% at 88% 42%, rgb(${palette.secondaryRgb} / 0.40) 0%, rgb(${palette.accentRgb} / 0.16) 52%, transparent 80%)`,
+    `radial-gradient(78% 52% at 46% 90%, rgb(${palette.accentRgb} / 0.34) 0%, transparent 78%)`,
+    `linear-gradient(165deg, rgb(${palette.primaryRgb} / 0.16) 0%, rgb(${palette.secondaryRgb} / 0.10) 52%, rgb(${palette.accentRgb} / 0.14) 100%)`,
   ].join(", ");
 }
 
@@ -198,7 +200,7 @@ export function GlobalAmbientBackdrop() {
       style={{ contain: "strict", transform: "translate3d(0,0,0)" }}
     >
       <div
-        className="absolute inset-0 transition-opacity duration-[1350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="absolute inset-0 transition-opacity duration-[1600ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           opacity: layers.active === "a" ? 1 : 0,
           backgroundImage: buildBackdropBackground(layers.a),
@@ -207,7 +209,7 @@ export function GlobalAmbientBackdrop() {
         }}
       />
       <div
-        className="absolute inset-0 transition-opacity duration-[1350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="absolute inset-0 transition-opacity duration-[1600ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           opacity: layers.active === "b" ? 1 : 0,
           backgroundImage: buildBackdropBackground(layers.b),

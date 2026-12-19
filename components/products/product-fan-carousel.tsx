@@ -273,10 +273,10 @@ export function ProductFanCarousel({
                         el.scrollIntoView({ behavior: "smooth", block: "start" });
                       }
                     }}
-                    className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-white/40 bg-background/75 px-2.5 py-1 text-[11px] font-bold text-foreground shadow-sm backdrop-blur-xl transition hover:scale-105 active:scale-95 dark:border-white/15 dark:bg-black/55"
+                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/45 bg-background/82 px-3 py-1.5 text-xs font-bold text-foreground shadow-[0_4px_16px_rgba(0,0,0,0.14)] backdrop-blur-xl transition hover:scale-105 active:scale-95 dark:border-white/20 dark:bg-black/65"
                   >
                     <Star
-                      className="h-3 w-3 shrink-0 fill-current text-(--store-rating,#a86500)"
+                      className="h-3.5 w-3.5 shrink-0 fill-current text-(--store-rating,#a86500)"
                       style={
                         ratingColor
                           ? { color: ratingColor, fill: ratingColor }
@@ -285,7 +285,7 @@ export function ProductFanCarousel({
                     />
                     <span className="tabular-nums">{rating.toFixed(1)}</span>
                     {(reviewCount ?? 0) > 0 ? (
-                      <span className="font-medium text-muted-foreground tabular-nums">
+                      <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
                         ({reviewCount})
                       </span>
                     ) : null}

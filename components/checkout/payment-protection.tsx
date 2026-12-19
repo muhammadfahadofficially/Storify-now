@@ -89,9 +89,12 @@ const chip =
 function PaymentMark({ id, codLabel }: { id: PaymentMarkId; codLabel: string }) {
   if (id === "cod") {
     return (
-      <span className={cn(chip, "gap-1 text-[#212B36]")} title={codLabel}>
+      <span
+        className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-2 text-[11px] font-bold leading-none text-emerald-700 dark:text-emerald-300"
+        title={codLabel}
+      >
         <Banknote className="h-3.5 w-3.5" aria-hidden />
-        <span className="sr-only">{codLabel}</span>
+        <span>COD</span>
       </span>
     );
   }

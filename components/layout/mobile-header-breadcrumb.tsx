@@ -164,9 +164,9 @@ export function MobileHeaderBreadcrumb({
           <AppImage
             src={current.logoUrl}
             alt={current.label || "Brand"}
-            width={148}
-            height={38}
-            className="h-9 w-auto max-w-[144px] object-contain dark:brightness-0 dark:invert"
+            width={164}
+            height={42}
+            className="h-10 w-auto max-w-[160px] object-contain dark:brightness-0 dark:invert"
           />
         ) : (
           <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-foreground/[0.06]">

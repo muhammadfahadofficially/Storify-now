@@ -208,10 +208,7 @@ export function ProductSectionTabs({
       <div
         ref={barRef}
         className={cn(
-          "z-30 -mx-4 px-3 transition-[transform,opacity] duration-300",
-          stuck
-            ? "bg-background/80 backdrop-blur-2xl shadow-[0_8px_24px_rgba(0,0,0,0.08)]"
-            : "bg-transparent",
+          "z-30 -mx-4 border-none bg-transparent px-3 shadow-none transition-[transform,opacity] duration-300",
           released && "pointer-events-none -translate-y-full opacity-0",
         )}
       >

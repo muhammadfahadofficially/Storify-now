@@ -506,7 +506,7 @@ export async function ProductDetails({
       case "title":
         return (
           <h1
-            className="text-xl font-semibold tracking-tight text-foreground md:text-2xl"
+            className="text-center text-xl font-bold tracking-tight text-foreground md:text-2xl lg:text-left"
             style={typographyCss(typo.product)}
           >
             {product.name}
@@ -544,7 +544,7 @@ export async function ProductDetails({
           ? { color: sty.ratingColor, fill: sty.ratingColor }
           : undefined;
         return (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden flex-wrap items-center gap-2 lg:flex">
             {vis.ratingMinimized ? (
               <span className="flex items-center gap-1.5">
                 <Star
@@ -711,7 +711,7 @@ export async function ProductDetails({
       >
         <div
           className={cn(
-            "space-y-14",
+            "space-y-6 lg:space-y-14",
             sty.contentMaxWidth > 0 && "mx-auto w-full",
           )}
           style={
@@ -720,7 +720,7 @@ export async function ProductDetails({
         >
           <div
             className={cn(
-              "grid grid-cols-1 gap-8",
+              "grid grid-cols-1 gap-3",
               // The split used to wait for xl (1280): a 13" laptop at default
               // zoom never reached it, so 1024 rendered the phone layout — a
               // 992px-wide gallery with the price a full screen below it.
@@ -792,7 +792,7 @@ export async function ProductDetails({
                     (key) => key === "description" || key === "details",
                   );
                   const groupClassName = cn(
-                    "flex flex-col py-(--pdp-group-pad) first:pt-0 last:pb-0",
+                    "flex flex-col py-2.5 lg:py-(--pdp-group-pad) first:pt-0 last:pb-0",
                     (accordionsOnly ||
                       keys[0] === "variants" ||
                       keys[0] === "quantity-cart") &&
