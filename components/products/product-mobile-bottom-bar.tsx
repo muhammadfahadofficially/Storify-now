@@ -524,7 +524,7 @@ function RotatingInfoLine({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="rounded-t-[28px] border-t border-border/60 bg-background/95 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-950/95"
+          className="rounded-t-[28px] border-0 bg-background/95 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-950/95"
         >
           <SheetHeader className="p-0 pb-2 text-left">
             <SheetTitle className="flex items-center gap-2 text-base font-bold tracking-tight text-foreground">
@@ -724,25 +724,9 @@ export function ProductMobileBottomBar() {
         setSpotlight(target);
         return;
       }
-      // Step 1: Close current expanded button into a circle first
-      if (spotlight === "cart" && target === "buy") {
-        setTransitionPhase("closing-cart");
-        transitionTimerRef.current = window.setTimeout(() => {
-          setSpotlight("buy");
-          setTransitionPhase("idle");
-          transitionTimerRef.current = null;
-        }, 340);
-      } else if (spotlight === "buy" && target === "cart") {
-        setTransitionPhase("closing-buy");
-        transitionTimerRef.current = window.setTimeout(() => {
-          setSpotlight("cart");
-          setTransitionPhase("idle");
-          transitionTimerRef.current = null;
-        }, 300);
-      } else {
-        setSpotlight(target);
-        setTransitionPhase("idle");
-      }
+      // Smooth, immediate choreographed swap — zero empty gap between buttons
+      setSpotlight(target);
+      setTransitionPhase("idle");
     },
     [reducedMotion, spotlight, transitionPhase],
   );
@@ -927,18 +911,15 @@ export function ProductMobileBottomBar() {
         <div className="flex w-full items-center justify-between gap-2">
           {/* LEFT SLOT: Add to Cart — closes from right side into a circle as its primary-colored icon moves left */}
           {showCartSlot ? (
-            <motion.div
-              layout
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            <div
               className={cn(
-                "flex h-[52px] items-center gap-1.5 origin-left",
+                "flex h-[52px] items-center gap-1.5 overflow-hidden transition-[flex-grow,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 cartExpanded || !showBuySlot ? "min-w-0 flex-1" : "w-[52px] shrink-0",
               )}
             >
               {cartExpanded && isInCart ? (
                 <>
                   <motion.button
-                    layout
                     type="button"
                     whileTap={reducedMotion ? undefined : { scale: 0.97 }}
                     onClick={(e) => {
@@ -957,7 +938,6 @@ export function ProductMobileBottomBar() {
                   </motion.button>
 
                   <motion.button
-                    layout
                     ref={attachCartRef ? cartBtnRef : undefined}
                     type="button"
                     whileTap={reducedMotion ? undefined : { scale: 0.94 }}
@@ -988,7 +968,6 @@ export function ProductMobileBottomBar() {
                 </>
               ) : (
                 <motion.button
-                  layout
                   ref={attachCartRef ? cartBtnRef : undefined}
                   type="button"
                   whileTap={reducedMotion ? undefined : { scale: 0.94 }}
@@ -1059,16 +1038,14 @@ export function ProductMobileBottomBar() {
                   ) : null}
                 </motion.button>
               )}
-            </motion.div>
+            </div>
           ) : null}
 
-          {/* RIGHT SLOT: Swipe to Buy Now — smoothly opens right after Add to Cart closes */}
+          {/* RIGHT SLOT: Swipe to Buy Now — smoothly expands in sync with Add to Cart */}
           {showBuySlot ? (
-            <motion.div
-              layout
-              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            <div
               className={cn(
-                "flex h-[52px] items-center origin-right",
+                "flex h-[52px] items-center overflow-hidden transition-[flex-grow,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 buyExpanded ? "min-w-0 flex-1" : "w-[52px] shrink-0",
               )}
             >
@@ -1083,7 +1060,6 @@ export function ProductMobileBottomBar() {
                 />
               ) : (
                 <motion.button
-                  layout
                   type="button"
                   whileTap={reducedMotion ? undefined : { scale: 0.92 }}
                   onClick={(e) => {
@@ -1116,7 +1092,7 @@ export function ProductMobileBottomBar() {
                   )}
                 </motion.button>
               )}
-            </motion.div>
+            </div>
           ) : null}
         </div>
       </div>

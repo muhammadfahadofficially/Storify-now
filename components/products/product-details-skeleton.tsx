@@ -94,14 +94,13 @@ export function ProductDetailsSkeleton() {
               ))}
             </div>
 
-            <div className="h-px w-full bg-border/80" />
 
             {/* collapsible sections */}
             <div className="space-y-2">
               {Array.from({ length: 2 }).map((_, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between border-b border-border/60 py-4"
+                  className="flex items-center justify-between py-4"
                 >
                   <Skeleton className="h-5 w-40" />
                   <Skeleton className="h-5 w-5 rounded-sm" />
@@ -114,7 +113,7 @@ export function ProductDetailsSkeleton() {
 
       {/* Tabs + description */}
       <section className="py-8">
-        <div className="mb-8 flex items-center gap-2 border-b border-border">
+        <div className="mb-8 flex items-center gap-2">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-9 w-24 rounded-sm" />
           ))}
@@ -138,12 +137,12 @@ export function ReviewsSkeleton() {
   return (
     <div className="py-8" aria-hidden="true">
       <Skeleton className="mb-5 h-8 w-36" />
-      <div className="flex items-center gap-4 border-t border-border pt-4">
+      <div className="flex items-center gap-4 pt-4">
         <Skeleton className="h-8 w-24" />
         <Skeleton className="h-8 w-32" />
         <Skeleton className="ms-auto h-8 w-56" />
       </div>
-      <div className="divide-y divide-border">
+      <div className="space-y-3">
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="space-y-3 py-8">
             <Skeleton className="h-4 w-40" />

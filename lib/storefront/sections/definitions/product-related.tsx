@@ -43,7 +43,7 @@ function renderWith(
     return (
       <section
         id="customers-also-purchased"
-        className="container mx-auto mt-12 border-t border-border/70 px-4 py-12"
+        className="container mx-auto mt-12 px-4 py-12"
       >
         <RelatedProducts
           productId={String(product._id)}
@@ -76,7 +76,7 @@ export const productRelated: SectionDefinition = {
   ],
   Render: renderWith("classic"),
   Skeleton: () => (
-    <div className="container mx-auto mt-12 border-t border-border/70 px-4 py-12">
+    <div className="container mx-auto mt-12 px-4 py-12">
       <RelatedProductsSkeleton />
     </div>
   ),

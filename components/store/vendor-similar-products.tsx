@@ -48,7 +48,7 @@ export async function VendorSimilarProducts({
   if (products.length === 0) return null;
 
   return (
-    <div className="mt-10 border-t pt-8">
+    <div className="mt-8 pt-4">
       <RelatedProductsCarousel
         products={products}
         locale={locale}
