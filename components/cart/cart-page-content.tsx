@@ -39,7 +39,7 @@ function CartAttribute({ label, value }: { label: string; value: string }) {
       <p className="truncate text-[13px] leading-5 text-muted-foreground sm:text-[14px]">
         {label}
       </p>
-      <span className="mt-[7px] flex min-h-8 min-w-0 max-w-full items-center rounded-lg border border-input bg-background px-[10px] py-[6px] text-[12px] leading-none text-foreground sm:inline-flex">
+      <span className="mt-[7px] flex min-h-8 min-w-0 max-w-full items-center rounded-xl border border-border/50 bg-background/65 px-[10px] py-[6px] text-[12px] leading-none text-foreground backdrop-blur-md sm:inline-flex">
         <span className="truncate" title={value}>
           {value}
         </span>
@@ -277,7 +277,7 @@ export function CartPageContent() {
                       variantId,
                     )
                   }
-                  className="h-8 w-[56px] appearance-none rounded-lg border border-input bg-background py-0 pl-[10px] pr-7 text-[12px] leading-none text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-8 w-[56px] appearance-none rounded-xl border border-border/50 bg-background/65 py-0 pl-[10px] pr-7 text-[12px] leading-none text-foreground backdrop-blur-md outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {getQuantityOptions(item.quantity, item.quantityRule, item.maxQuantity).map((quantity) => (
                     <option key={quantity} value={quantity}>
@@ -386,7 +386,7 @@ export function CartPageContent() {
           aria-labelledby="order-summary-heading"
           // Stacked under the bag on phones, so it needs its own rule to read
           // as a separate block rather than a continuation of the last line.
-          className="border-t border-border pt-6 lg:sticky lg:top-24 lg:border-0 lg:pt-0"
+          className="rounded-3xl border border-primary/15 bg-background/65 p-5 shadow-[0_10px_34px_-14px_color-mix(in_srgb,var(--primary)_22%,rgba(0,0,0,0.14))] backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/65 lg:sticky lg:top-24"
         >
           <h2
             id="order-summary-heading"

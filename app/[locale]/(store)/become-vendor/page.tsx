@@ -30,7 +30,7 @@ export default async function BecomeVendorPage({ params }: PageProps) {
   const t = await getTranslations({ locale });
 
   return (
-    <div className="bg-muted/30 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="bg-transparent px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto w-full max-w-4xl">
         <StoreBreadcrumb
           className="mb-8"
@@ -50,7 +50,7 @@ export default async function BecomeVendorPage({ params }: PageProps) {
         </div>
 
         {/* Form card */}
-        <div className="rounded-3xl border border-border/60 bg-card p-5 shadow-xl shadow-black/4 sm:p-6">
+        <div className="rounded-3xl border border-primary/20 bg-background/72 shadow-[0_14px_44px_-14px_color-mix(in_srgb,var(--primary)_28%,rgba(0,0,0,0.16))] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-950/72 p-5 sm:p-6">
           <Suspense fallback={<FormSkeleton />}>
             <VendorRegistrationForm
               locale={locale}

@@ -60,22 +60,22 @@ const HEADER_GLASS_STYLE: CSSProperties = {
 };
 
 type ActionPhase = "idle" | "loading" | "done";
+type TransitionPhase = "idle" | "closing-cart" | "closing-buy";
 
 /**
- * Real physical "Swipe to Buy Now" / "Swipe to Pre-Order" control:
- * - Lightning bolt (`Zap`) icon inside the movable thumb circle.
- * - Moves ONLY the thumb circle smoothly with the user's finger (no moving glow trail behind it).
- * - Stops pointer/click propagation so half-swipes never press underlying page buttons.
- * - Reports active interaction so auto-cycling pauses while touching/swiping.
- * - On swipe completion: animates a lightning Zap burst + smoothly transitions label to "Opening checkout".
+ * VIP "Swipe to Buy Now" / "Swipe to Pre-Order" control (Storify v3.3.9):
+ * - Primary-colored Lightning (`Zap`) icon inside the movable swipe thumb circle.
+ * - Press-driven motion & tilt: the moment the user presses, the lightning icon
+ *   slightly bends/tilts and nudges right, then glides smoothly in a straight line
+ *   proportional to swipe input with progressive tilt.
+ * - Background text feedback hint: while pressed/tilting/swiping, the "Swipe to Buy Now"
+ *   text behind it plays a subtle hint animation (highlight sweep + rightward shift + chevron pulse).
  */
 function SwipeToBuyControl({
   label,
   disabled,
   status,
   isPreorder,
-  accentBg,
-  accentColor,
   onInteractionChange,
   onConfirm,
 }: {
@@ -83,14 +83,13 @@ function SwipeToBuyControl({
   disabled: boolean;
   status: ActionPhase;
   isPreorder: boolean;
-  accentBg?: string;
-  accentColor?: string;
   onInteractionChange?: (active: boolean) => void;
   onConfirm: () => void | Promise<void>;
 }) {
   const reducedMotion = Boolean(useReducedMotion());
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [progress, setProgress] = useState(0);
+  const [pressed, setPressed] = useState(false);
   const [dragging, setDragging] = useState(false);
   const startXRef = useRef(0);
   const maxTravelRef = useRef(1);
@@ -113,6 +112,7 @@ function SwipeToBuyControl({
     } catch {
       // Ignore synthetic pointer capture errors
     }
+    setPressed(true);
     setDragging(true);
     onInteractionChange?.(true);
   };
@@ -137,6 +137,7 @@ function SwipeToBuyControl({
     }
     pointerIdRef.current = null;
     setDragging(false);
+    setPressed(false);
 
     if (progress >= 0.72) {
       setProgress(0);
@@ -147,24 +148,25 @@ function SwipeToBuyControl({
     }
   };
 
-  const travelPx = Math.round(progress * maxTravelRef.current);
+  // Straight-line horizontal motion driven directly by press + swipe input:
+  // pressing immediately nudges 6px right, then smoothly follows the user's finger.
+  const pressNudge = pressed && !reducedMotion ? 6 : 0;
+  const travelPx = Math.min(
+    maxTravelRef.current,
+    Math.round(progress * maxTravelRef.current + (progress === 0 ? pressNudge : 0)),
+  );
+  // Press-driven lightning bend/tilt: tilts forward on press and leans further while swiping
+  const boltTiltDeg = pressed && !reducedMotion ? 13 + Math.round(progress * 11) : 0;
+  const boltSkewDeg = pressed && !reducedMotion ? -5 - Math.round(progress * 4) : 0;
 
   const thumbStyle: CSSProperties = {
     position: "absolute",
     left: 5,
     transform: `translate3d(${travelPx}px, 0, 0)`,
-    transition: dragging
-      ? "none"
-      : "transform 260ms cubic-bezier(0.22,1,0.36,1)",
-    ...(isPreorder
-      ? {
-          backgroundColor: accentBg || "#2563eb",
-        }
-      : accentBg
-        ? {
-            backgroundColor: accentBg,
-          }
-        : {}),
+    transition:
+      dragging && progress > 0
+        ? "none"
+        : "transform 240ms cubic-bezier(0.22,1,0.36,1)",
   };
 
   if (status !== "idle") {
@@ -180,13 +182,9 @@ function SwipeToBuyControl({
           "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full px-4 text-[13.5px] font-bold tracking-tight transition-all",
           status === "done"
             ? "border border-emerald-400/50 bg-emerald-500 text-white shadow-[0_6px_22px_rgba(16,185,129,0.35)]"
-            : cn(
-                HEADER_GLASS_CLASS,
-                "ring-1 ring-primary/45 text-foreground",
-              ),
+            : cn(HEADER_GLASS_CLASS, "ring-1 ring-primary/45 text-foreground"),
         )}
       >
-        {/* Subtle lightning pulse sweep when opening checkout */}
         {status === "loading" && !reducedMotion ? (
           <motion.span
             aria-hidden="true"
@@ -266,27 +264,44 @@ function SwipeToBuyControl({
       }}
       style={HEADER_GLASS_STYLE}
       className={cn(
-        "relative flex h-[52px] min-w-0 flex-1 select-none items-center rounded-full px-1.5 touch-none",
+        "relative flex h-[52px] min-w-0 flex-1 select-none items-center overflow-hidden rounded-full px-1.5 touch-none",
         HEADER_GLASS_CLASS,
+        pressed && "ring-1 ring-primary/45",
         disabled ? "opacity-50" : "cursor-grab active:cursor-grabbing",
       )}
     >
-      {/* Centered label (no moving glow trail behind the thumb) */}
+      {/* Background feedback shimmer sweep when pressed/tilting */}
+      {pressed && !reducedMotion ? (
+        <span
+          aria-hidden="true"
+          className="storify-swipe-hint-sweep pointer-events-none absolute inset-y-0 left-0 w-2/3"
+        />
+      ) : null}
+
+      {/* Centered "Swipe to Buy Now" label with press-driven hint feedback */}
       <div
-        className="pointer-events-none relative z-10 flex w-full items-center justify-center gap-1.5 pl-11 pr-3 transition-opacity duration-200"
-        style={{ opacity: Math.max(0.15, 1 - progress * 1.25) }}
+        className={cn(
+          "pointer-events-none relative z-10 flex w-full items-center justify-center gap-1.5 pl-11 pr-3 transition-all duration-200",
+          pressed && !reducedMotion && "translate-x-1.5 scale-[1.02]",
+        )}
+        style={{ opacity: Math.max(0.18, 1 - progress * 1.15) }}
       >
         <span
           className={cn(
-            "truncate text-[13.5px] font-bold tracking-tight",
-            isPreorder ? "text-blue-600 dark:text-blue-400" : "text-foreground",
+            "truncate text-[13.5px] font-bold tracking-tight transition-colors duration-200",
+            isPreorder
+              ? "text-blue-600 dark:text-blue-400"
+              : pressed
+                ? "text-primary"
+                : "text-foreground",
           )}
         >
           {label}
         </span>
         <span
           className={cn(
-            "inline-flex items-center -space-x-1.5",
+            "inline-flex items-center -space-x-1.5 transition-transform duration-200",
+            pressed && !reducedMotion && "translate-x-1 scale-110",
             isPreorder ? "text-blue-600/80 dark:text-blue-400/80" : "text-primary",
           )}
         >
@@ -296,16 +311,22 @@ function SwipeToBuyControl({
         </span>
       </div>
 
-      {/* Physical swipe thumb circle with Lightning (Zap) icon: white in light mode, dark in dark mode */}
+      {/* Physical swipe thumb circle with Primary-Color Lightning (Zap) icon */}
       <div
         className={cn(
-          "pointer-events-none relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full shadow-[0_3px_10px_rgba(0,0,0,0.22)]",
-          !isPreorder && !accentBg && "bg-primary",
+          "pointer-events-none relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border bg-background/95 shadow-[0_3px_12px_rgba(0,0,0,0.18)] backdrop-blur-md dark:bg-zinc-900/95",
+          isPreorder
+            ? "border-blue-500/45 text-blue-600 dark:text-blue-400"
+            : "border-primary/45 text-primary",
+          pressed && "shadow-[0_0_16px_color-mix(in_srgb,var(--primary)_45%,transparent)]",
         )}
         style={thumbStyle}
       >
         <Zap
-          className="h-[18px] w-[18px] fill-current text-white dark:text-neutral-950"
+          className="h-[19px] w-[19px] fill-current transition-transform duration-150 will-change-transform"
+          style={{
+            transform: `rotate(${boltTiltDeg}deg) skewX(${boltSkewDeg}deg) scale(${pressed ? 1.08 : 1})`,
+          }}
           strokeWidth={2.2}
         />
       </div>
@@ -314,11 +335,7 @@ function SwipeToBuyControl({
 }
 
 /**
- * Boxless Rotating Info Line (10s cycle):
- * - Pauses rotation whenever EITHER the Points popup or Buyer Protection popup is open.
- * - Keeps ProtectionDetails mounted outside the AnimatePresence swap so it NEVER auto-closes!
- * - Points popup uses ONLY the real website Sheet grab handle (no duplicate middle bar).
- * - Adds a subtle, natural dark border glow when floating on scroll.
+ * Boxless Rotating Info Line (9s cycle).
  */
 function RotatingInfoLine({
   amount,
@@ -361,7 +378,6 @@ function RotatingInfoLine({
 
   const [slideIdx, setSlideIdx] = useState(0);
 
-  // Pause rotation while any popup sheet is open so nothing shifts or closes unexpectedly
   useEffect(() => {
     if (slides.length <= 1 || pointsSheetOpen || protectionSheetOpen || chatSheetOpen) return;
     const id = window.setInterval(() => {
@@ -488,7 +504,6 @@ function RotatingInfoLine({
         </AnimatePresence>
       </div>
 
-      {/* Buyer Protection Sheet mounted outside AnimatePresence so ticker changes NEVER auto-close it */}
       {protection ? (
         <ProtectionDetails
           facts={protection}
@@ -505,7 +520,6 @@ function RotatingInfoLine({
         </ProtectionDetails>
       ) : null}
 
-      {/* Loyalty Points Info Popup Sheet — uses ONLY the native Sheet grab bar */}
       <Sheet open={pointsSheetOpen} onOpenChange={setPointsSheetOpen}>
         <SheetContent
           side="bottom"
@@ -533,7 +547,6 @@ function RotatingInfoLine({
         </SheetContent>
       </Sheet>
 
-      {/* Bottom Sheet for Chat with Store Owner */}
       <Sheet open={chatSheetOpen} onOpenChange={setChatSheetOpen}>
         <SheetContent
           side="bottom"
@@ -600,7 +613,9 @@ type SpecStep =
   | { kind: "quantity"; name: string };
 
 /**
- * Inline Mobile Glassy Purchase Block + Separate Floating Dock on Scroll.
+ * Inline Mobile Glassy Purchase Block (Storify v3.3.9):
+ * - Direct keyboard-editable quantity input that stays saved for Add to Cart & Buy Now.
+ * - VIP sequential closing-and-opening transition between Add to Cart and Swipe to Buy Now.
  */
 export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
@@ -629,17 +644,57 @@ export function ProductMobileBottomBar() {
 
   const inlineAnchorRef = useRef<HTMLDivElement | null>(null);
   const cartBtnRef = useRef<HTMLButtonElement | null>(null);
-  const [showFloatingDock, setShowFloatingDock] = useState(false);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDir, setStepDir] = useState<1 | -1>(1);
+
+  // Direct keyboard-editable quantity input state (always synced to product purchase state)
+  const [qtyDraft, setQtyDraft] = useState(String(quantity));
+  const qtyInputFocusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!qtyInputFocusedRef.current) {
+      setQtyDraft(String(quantity));
+    }
+  }, [quantity]);
+
+  const commitQuantityValue = useCallback(
+    (raw: string) => {
+      const digits = raw.replace(/\D/g, "");
+      if (!digits) {
+        setQuantity(quantityMin);
+        setQtyDraft(String(quantityMin));
+        return;
+      }
+      const parsed = Number.parseInt(digits, 10);
+      if (!Number.isFinite(parsed) || parsed < quantityMin) {
+        setQuantity(quantityMin);
+        setQtyDraft(String(quantityMin));
+        return;
+      }
+      const clamped = Math.min(Math.max(parsed, quantityMin), Math.max(quantityMin, quantityMax));
+      const stepped =
+        quantityStep > 1
+          ? Math.min(
+              Math.max(quantityMin, quantityMax),
+              quantityMin + Math.round((clamped - quantityMin) / quantityStep) * quantityStep,
+            )
+          : clamped;
+      setQuantity(stepped);
+      setQtyDraft(String(stepped));
+    },
+    [quantityMin, quantityMax, quantityStep, setQuantity],
+  );
 
   // Completely independent states for Cart and Buy Now
   const [cartStatus, setCartStatus] = useState<ActionPhase>("idle");
   const [buyStatus, setBuyStatus] = useState<ActionPhase>("idle");
 
-  // 14-second horizontal alternating switch ONLY when idle and nobody is touching/interacting
+  // VIP Two-Phase Close-Then-Open transition between "cart" and "buy"
   const [spotlight, setSpotlight] = useState<"buy" | "cart">("buy");
+  const [transitionPhase, setTransitionPhase] = useState<TransitionPhase>("idle");
+  const transitionTimerRef = useRef<number | null>(null);
+
   const [isInteracting, setIsInteracting] = useState(false);
   const idleResumeTimerRef = useRef<number | null>(null);
 
@@ -651,17 +706,54 @@ export function ProductMobileBottomBar() {
     if (active) {
       setIsInteracting(true);
     } else {
-      // Keep auto-cycle paused for 6s after user finishes touching so it never flips unexpectedly
       idleResumeTimerRef.current = window.setTimeout(() => {
         setIsInteracting(false);
       }, 6000);
     }
   }, []);
 
+  const switchSpotlight = useCallback(
+    (target: "buy" | "cart") => {
+      if (target === spotlight && transitionPhase === "idle") return;
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
+      if (reducedMotion) {
+        setTransitionPhase("idle");
+        setSpotlight(target);
+        return;
+      }
+      // Step 1: Close current expanded button into a circle first
+      if (spotlight === "cart" && target === "buy") {
+        setTransitionPhase("closing-cart");
+        transitionTimerRef.current = window.setTimeout(() => {
+          setSpotlight("buy");
+          setTransitionPhase("idle");
+          transitionTimerRef.current = null;
+        }, 340);
+      } else if (spotlight === "buy" && target === "cart") {
+        setTransitionPhase("closing-buy");
+        transitionTimerRef.current = window.setTimeout(() => {
+          setSpotlight("cart");
+          setTransitionPhase("idle");
+          transitionTimerRef.current = null;
+        }, 300);
+      } else {
+        setSpotlight(target);
+        setTransitionPhase("idle");
+      }
+    },
+    [reducedMotion, spotlight, transitionPhase],
+  );
+
   useEffect(() => {
     return () => {
       if (idleResumeTimerRef.current !== null) {
         window.clearTimeout(idleResumeTimerRef.current);
+      }
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
       }
     };
   }, []);
@@ -693,54 +785,25 @@ export function ProductMobileBottomBar() {
       reducedMotion ||
       isInteracting ||
       cartStatus !== "idle" ||
-      buyStatus !== "idle"
+      buyStatus !== "idle" ||
+      transitionPhase !== "idle"
     ) {
       return;
     }
     const id = window.setInterval(() => {
-      setSpotlight((prev) => (prev === "buy" ? "cart" : "buy"));
-    }, 14000);
+      switchSpotlight(spotlight === "buy" ? "cart" : "buy");
+    }, 11000);
     return () => window.clearInterval(id);
-  }, [canShowBoth, reducedMotion, isInteracting, cartStatus, buyStatus]);
-
-  // Show separate floating dock ONLY after scrolling past inline block, hide when Reviews tab/section is active
-  useEffect(() => {
-    let frame = 0;
-    const evaluate = () => {
-      frame = 0;
-      const anchor = inlineAnchorRef.current;
-      if (!anchor) return;
-      const scrolledPastInline = anchor.getBoundingClientRect().bottom < 0;
-
-      const reviewsEl = document.getElementById("reviews");
-      const reviewsVisible =
-        reviewsEl &&
-        reviewsEl.offsetParent !== null &&
-        reviewsEl.getBoundingClientRect().top <= window.innerHeight - 40;
-      const footerEl = document.querySelector("footer");
-      const reachedFooter = footerEl
-        ? footerEl.getBoundingClientRect().top <= window.innerHeight - 40
-        : false;
-
-      const next = scrolledPastInline && !reviewsVisible && !reachedFooter;
-      setShowFloatingDock((prev) => (prev === next ? prev : next));
-    };
-
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(evaluate);
-    };
-
-    evaluate();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    window.addEventListener("storify:product-tab-change", schedule);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("storify:product-tab-change", schedule);
-    };
-  }, []);
+  }, [
+    canShowBoth,
+    reducedMotion,
+    isInteracting,
+    cartStatus,
+    buyStatus,
+    transitionPhase,
+    spotlight,
+    switchSpotlight,
+  ]);
 
   const steps: SpecStep[] = useMemo(() => {
     const list: SpecStep[] = [];
@@ -833,10 +896,9 @@ export function ProductMobileBottomBar() {
   const swipeLabel = preorderPurchase ? "Swipe to Pre-Order" : "Swipe to Buy Now";
 
   /**
-   * Shared Cart + Swipe-to-Buy-Now bar:
-   * - Unclipped padding (`py-1 px-0.5 overflow-visible`) so shadows/borders NEVER look cut off.
-   * - When an icon is small (collapsed 52px circle), the FIRST tap expands it; action runs only once expanded.
-   * - "Go to Cart" shows clean full text without a quantity badge cutting it off.
+   * VIP Action Row with Complete Close-Then-Open Animation:
+   * - Add to Cart closes from right -> round circle while its primary-colored icon glides left once.
+   * - Immediately after Add to Cart finishes closing, Swipe to Buy Now opens smoothly.
    */
   const renderActionRow = (attachCartRef: boolean) => {
     if (quoteOnly) {
@@ -845,9 +907,16 @@ export function ProductMobileBottomBar() {
       );
     }
 
-    const cartExpanded = spotlight === "cart" && canShowBoth;
     const showCartSlot = sty.actions !== "buy" && !preorderPurchase;
     const showBuySlot = sty.actions !== "cart" || preorderPurchase;
+
+    // During closing-cart, cart collapses to 52px circle while buy stays 52px circle until cart finishes closing
+    const isClosingCart = transitionPhase === "closing-cart";
+    const isClosingBuy = transitionPhase === "closing-buy";
+    const cartExpanded =
+      canShowBoth ? spotlight === "cart" && !isClosingCart : showCartSlot && !showBuySlot;
+    const buyExpanded =
+      canShowBoth ? spotlight === "buy" && !isClosingBuy : showBuySlot;
 
     return (
       <div
@@ -855,14 +924,14 @@ export function ProductMobileBottomBar() {
         onPointerDown={() => markInteracting(true)}
         onPointerUp={() => markInteracting(false)}
       >
-        <div className="flex w-full items-center gap-2">
-          {/* LEFT SLOT: Cart — smoothly morphs between 52px icon circle and expanded Cart pill, keeping the Cart icon in place */}
+        <div className="flex w-full items-center justify-between gap-2">
+          {/* LEFT SLOT: Add to Cart — closes from right side into a circle as its primary-colored icon moves left */}
           {showCartSlot ? (
             <motion.div
               layout
-              transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                "flex h-[52px] items-center gap-1.5",
+                "flex h-[52px] items-center gap-1.5 origin-left",
                 cartExpanded || !showBuySlot ? "min-w-0 flex-1" : "w-[52px] shrink-0",
               )}
             >
@@ -927,7 +996,7 @@ export function ProductMobileBottomBar() {
                     e.stopPropagation();
                     markInteracting(true);
                     if (!cartExpanded && canShowBoth) {
-                      setSpotlight("cart");
+                      switchSpotlight("cart");
                       markInteracting(false);
                     } else {
                       void triggerCartAction();
@@ -941,34 +1010,48 @@ export function ProductMobileBottomBar() {
                   }
                   style={cartStatus === "done" ? undefined : HEADER_GLASS_STYLE}
                   className={cn(
-                    "relative flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-bold tracking-tight transition disabled:opacity-60",
+                    "relative flex h-[52px] w-full items-center justify-center gap-2 overflow-hidden rounded-full text-[13.5px] font-bold tracking-tight transition disabled:opacity-60",
                     cartExpanded || !showBuySlot ? "px-4" : "px-0",
                     cartStatus === "done"
                       ? "border border-emerald-400/50 bg-emerald-500 text-white shadow-[0_6px_22px_rgba(16,185,129,0.35)]"
                       : cn(HEADER_GLASS_CLASS, "text-foreground"),
                   )}
                 >
-                  {cartStatus === "loading" ? (
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
-                  ) : cartStatus === "done" ? (
-                    <Check className="h-4 w-4 shrink-0 text-white" strokeWidth={3} />
-                  ) : (
-                    <ShoppingCart
-                      className={cn(
-                        "h-[18px] w-[18px] shrink-0",
-                        cartExpanded ? "text-primary" : "text-foreground",
-                      )}
-                    />
-                  )}
-                  {(cartExpanded || !showBuySlot) ? (
-                    <span className="truncate whitespace-nowrap">
-                      {cartStatus === "loading"
-                        ? "Adding..."
-                        : cartStatus === "done"
-                          ? "Added!"
-                          : "Add to Cart"}
-                    </span>
-                  ) : null}
+                  <motion.span
+                    animate={
+                      isClosingCart && !reducedMotion
+                        ? { x: [0, -10, 0], scale: [1, 1.12, 1] }
+                        : { x: 0, scale: 1 }
+                    }
+                    transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-flex shrink-0 items-center justify-center"
+                  >
+                    {cartStatus === "loading" ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+                    ) : cartStatus === "done" ? (
+                      <Check className="h-4 w-4 shrink-0 text-white" strokeWidth={3} />
+                    ) : (
+                      <ShoppingCart className="h-[18px] w-[18px] shrink-0 text-primary" />
+                    )}
+                  </motion.span>
+                  <AnimatePresence initial={false}>
+                    {(cartExpanded || !showBuySlot) ? (
+                      <motion.span
+                        key="add-to-cart-label"
+                        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        className="truncate whitespace-nowrap"
+                      >
+                        {cartStatus === "loading"
+                          ? "Adding..."
+                          : cartStatus === "done"
+                            ? "Added!"
+                            : "Add to Cart"}
+                      </motion.span>
+                    ) : null}
+                  </AnimatePresence>
                   {!cartExpanded && isInCart && cartStatus === "idle" ? (
                     <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white shadow-sm tabular-nums dark:text-neutral-950">
                       {inCartQuantity > 999 ? "999+" : inCartQuantity}
@@ -979,30 +1062,22 @@ export function ProductMobileBottomBar() {
             </motion.div>
           ) : null}
 
-          {/* RIGHT SLOT: Buy Now — smoothly morphs between expanded Swipe-to-Buy track and 52px Zap circle, keeping the Zap icon in place */}
+          {/* RIGHT SLOT: Swipe to Buy Now — smoothly opens right after Add to Cart closes */}
           {showBuySlot ? (
             <motion.div
               layout
-              transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                "flex h-[52px] items-center",
-                !cartExpanded ? "min-w-0 flex-1" : "w-[52px] shrink-0",
+                "flex h-[52px] items-center origin-right",
+                buyExpanded ? "min-w-0 flex-1" : "w-[52px] shrink-0",
               )}
             >
-              {!cartExpanded ? (
+              {buyExpanded ? (
                 <SwipeToBuyControl
                   label={swipeLabel}
                   disabled={purchaseShut}
                   status={buyStatus}
                   isPreorder={preorderPurchase}
-                  accentBg={
-                    preorderPurchase
-                      ? sty.preorderBackground || "#2563eb"
-                      : sty.buyBackground || undefined
-                  }
-                  accentColor={
-                    preorderPurchase ? sty.preorderColor || "#ffffff" : undefined
-                  }
                   onInteractionChange={markInteracting}
                   onConfirm={triggerBuyAction}
                 />
@@ -1014,7 +1089,7 @@ export function ProductMobileBottomBar() {
                   onClick={(e) => {
                     e.stopPropagation();
                     markInteracting(true);
-                    setSpotlight("buy");
+                    switchSpotlight("buy");
                     markInteracting(false);
                   }}
                   disabled={purchaseShut || buyStatus !== "idle"}
@@ -1032,9 +1107,9 @@ export function ProductMobileBottomBar() {
                   ) : buyStatus === "done" ? (
                     <Check className="h-5 w-5 text-white" strokeWidth={3} />
                   ) : (
-                    <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-primary shadow-[0_3px_10px_rgba(0,0,0,0.2)]">
+                    <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-primary/40 bg-background/95 text-primary shadow-[0_3px_10px_rgba(0,0,0,0.16)] dark:bg-zinc-900/95">
                       <Zap
-                        className="h-[18px] w-[18px] fill-current text-white dark:text-neutral-950"
+                        className="h-[19px] w-[19px] fill-current"
                         strokeWidth={2.2}
                       />
                     </span>
@@ -1050,12 +1125,12 @@ export function ProductMobileBottomBar() {
 
   return (
     <>
-      {/* 1. INLINE (Unpinned) Mobile Purchase Block */}
+      {/* INLINE (Unpinned) Mobile Purchase Block */}
       <div
         ref={inlineAnchorRef}
         className="flex w-full flex-col gap-1.5 xl:hidden"
       >
-        {/* Boxless Color / Size / Attributes Horizontal Scroll Selector */}
+        {/* Boxless Color / Size / Attributes / Editable Quantity Selector */}
         {activeStep ? (
           <div className="flex min-h-[38px] w-full items-center gap-1 py-0.5">
             {steps.length > 1 ? (
@@ -1142,7 +1217,7 @@ export function ProductMobileBottomBar() {
                       <span className="text-xs font-semibold text-muted-foreground">
                         Qty
                       </span>
-                      <div className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.08] p-1">
+                      <div className="inline-flex items-center gap-1 rounded-full bg-foreground/[0.08] p-1">
                         <button
                           type="button"
                           onClick={() =>
@@ -1156,9 +1231,45 @@ export function ProductMobileBottomBar() {
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="min-w-6 text-center text-xs font-bold tabular-nums text-foreground">
-                          {quantity}
-                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          enterKeyHint="done"
+                          aria-label="Quantity"
+                          value={qtyDraft}
+                          onFocus={(e) => {
+                            qtyInputFocusedRef.current = true;
+                            e.currentTarget.select();
+                          }}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, "");
+                            setQtyDraft(digits);
+                            if (digits) {
+                              const parsed = Number.parseInt(digits, 10);
+                              if (Number.isFinite(parsed) && parsed >= quantityMin) {
+                                const clamped = Math.min(
+                                  parsed,
+                                  Math.max(quantityMin, quantityMax),
+                                );
+                                setQuantity(clamped);
+                              }
+                            }
+                          }}
+                          onBlur={(e) => {
+                            qtyInputFocusedRef.current = false;
+                            commitQuantityValue(e.target.value);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              qtyInputFocusedRef.current = false;
+                              commitQuantityValue(qtyDraft);
+                              e.currentTarget.blur();
+                            }
+                          }}
+                          className="h-7 w-11 rounded-full bg-transparent text-center text-xs font-bold tabular-nums text-foreground outline-none focus:bg-background/80 focus:ring-2 focus:ring-primary/40"
+                        />
                         <button
                           type="button"
                           onClick={() =>
@@ -1195,7 +1306,7 @@ export function ProductMobileBottomBar() {
         {/* Inline Cart + Swipe-to-Buy-Now Row */}
         <div className="w-full">{renderActionRow(true)}</div>
 
-        {/* Boxless 10s Rotating Info Line */}
+        {/* Boxless 9s Rotating Info Line */}
         {!quoteOnly ? (
           <RotatingInfoLine
             amount={displayedPrice * quantity}
@@ -1203,8 +1314,6 @@ export function ProductMobileBottomBar() {
           />
         ) : null}
       </div>
-
-      {/* Pinned floating dock disabled per user preference */}
     </>
   );
 }

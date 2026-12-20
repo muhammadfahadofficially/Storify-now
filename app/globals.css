@@ -2366,3 +2366,90 @@ body[data-store-theme]
   border-top-width: 0 !important;
   border-bottom-width: 0 !important;
 }
+
+/* ── Storify v3.3.9: Swipe Press Hint, Concave Card Cutout, Live Cart Icon & Borderless PDP ── */
+@keyframes storify-swipe-hint-slide {
+  0% {
+    transform: translateX(-70%);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(180%);
+    opacity: 0;
+  }
+}
+
+.storify-swipe-hint-sweep {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--primary) 26%, transparent) 50%,
+    transparent 100%
+  );
+  animation: storify-swipe-hint-slide 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Sculpted bottom-right circular concave cutout matching the 40px circular cart button */
+.storify-card-notch-mask {
+  -webkit-mask-image: radial-gradient(
+    circle 26px at calc(100% - 20px) calc(100% - 20px),
+    transparent 25.5px,
+    #000 26.5px
+  );
+  mask-image: radial-gradient(
+    circle 26px at calc(100% - 20px) calc(100% - 20px),
+    transparent 25.5px,
+    #000 26.5px
+  );
+}
+
+@keyframes storify-card-cart-wiggle {
+  0%, 74%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  80% {
+    transform: translate3d(0, -1.5px, 0) rotate(-10deg) scale(1.08);
+  }
+  86% {
+    transform: translate3d(0, -1px, 0) rotate(8deg) scale(1.06);
+  }
+  92% {
+    transform: translate3d(0, 0, 0) rotate(-4deg) scale(1.02);
+  }
+}
+
+@keyframes storify-card-cart-glow {
+  0%, 100% {
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 22%, rgba(0, 0, 0, 0.18));
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent),
+      0 6px 16px color-mix(in srgb, var(--primary) 38%, rgba(0, 0, 0, 0.2));
+  }
+}
+
+.storify-card-cart-btn {
+  animation: storify-card-cart-glow 3.2s ease-in-out infinite;
+}
+
+.storify-card-cart-icon {
+  animation: storify-card-cart-wiggle 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Guarantee zero horizontal white divider lines anywhere on Product Pages */
+[data-product-page="true"] hr,
+[data-product-page="true"] [data-slot="separator"] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storify-swipe-hint-sweep,
+  .storify-card-cart-btn,
+  .storify-card-cart-icon {
+    animation: none !important;
+  }
+}

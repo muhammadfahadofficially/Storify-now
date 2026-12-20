@@ -212,11 +212,7 @@ export function rowStyle(row: HeaderLayoutRow): CSSProperties {
     // it are stated together: between two rows this is the gap, under the
     // last one it is the air before the page starts.
     ...(row.spaceBelow ? { marginBottom: row.spaceBelow } : {}),
-    ...(row.borderBottom
-      ? {
-          borderBottom: `${row.borderBottom}px solid ${row.borderColor || "currentColor"}`,
-        }
-      : {}),
+    borderBottom: "none",
     ...rowBlurCss(row),
     ...backgroundCss(row.background),
     ...rowSurfaceCss(row),

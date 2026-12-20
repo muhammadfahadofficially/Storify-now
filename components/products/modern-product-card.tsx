@@ -837,10 +837,11 @@ export const ModernProductCard = memo(function ModernProductCard({
 
   const renderElement = (key: ProductCardElement): React.ReactNode => {
     switch (key) {
-      case "preview":
+      case "preview": {
+        const showNotchCart = cartOn && !quoteOnly && !isUnavailable;
         return (
+          <div key={key} className="relative">
           <div
-            key={key}
             onLoadCapture={(event) => {
               const target = event.target as HTMLImageElement | null;
               if (
@@ -857,6 +858,7 @@ export const ModernProductCard = memo(function ModernProductCard({
             }}
             className={cn(
               "relative overflow-hidden",
+              showNotchCart && "storify-card-notch-mask",
               !cardStyle.previewBorder && PRODUCT_CARD_PREVIEW_BORDER_CLASS,
               !cardStyle.previewBackground &&
                 "bg-muted",
@@ -870,7 +872,7 @@ export const ModernProductCard = memo(function ModernProductCard({
                   }
                 : {}),
               ...cardPreviewBorderCss(cardStyle),
-              borderRadius: Math.max(Number(cardStyle.previewRadius) || 0, 20),
+              borderRadius: Math.max(Number(cardStyle.previewRadius) || 0, 26),
             }}
           >
             {stageMedia ? (
@@ -1032,37 +1034,38 @@ export const ModernProductCard = memo(function ModernProductCard({
               </button>
             )}
 
-            {/* Dedicated Animated Bottom-Right Add-to-Cart Icon (Storify v3.2.7):
-                Replaces Quick View & '+' clutter with one sleek animated bag button
-                (spinner -> green checkmark -> flies item up into Header Box 3). */}
-            {cartOn && !quoteOnly && !isUnavailable && (
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={isAddingToCart}
-                aria-label={
-                  preorderPurchaseAvailable
-                    ? preorderNowLabel
-                    : t("common.addToCart")
-                }
-                className={cn(
-                  "absolute bottom-1.5 right-1.5 z-10 grid h-9 w-9 place-items-center rounded-full transition-all duration-300 before:absolute before:-inset-1.5 before:content-[''] hover:scale-105 active:scale-90",
-                  justAddedToCart
-                    ? "scale-105 border border-emerald-400/60 bg-emerald-500 text-white shadow-[0_0_14px_rgba(16,185,129,0.5)]"
-                    : "border border-black/20 bg-background/90 text-foreground shadow-[0_0_12px_rgba(0,0,0,0.28),0_4px_12px_rgba(0,0,0,0.2)] backdrop-blur-xl hover:bg-background dark:border-white/25 dark:shadow-[0_0_14px_rgba(0,0,0,0.7)]",
-                )}
-              >
-                {isAddingToCart ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : justAddedToCart ? (
-                  <Check className="h-4 w-4" strokeWidth={3} />
-                ) : (
-                  <ShoppingCart className="h-4 w-4" />
-                )}
-              </button>
-            )}
+          </div>
+
+          {/* Sculpted Concave-Notch Bottom-Right Live Animated Cart Button (Storify v3.3.9) */}
+          {showNotchCart && (
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isAddingToCart}
+              aria-label={
+                preorderPurchaseAvailable
+                  ? preorderNowLabel
+                  : t("common.addToCart")
+              }
+              className={cn(
+                "storify-card-cart-btn absolute bottom-0 right-0 z-10 grid h-10 w-10 place-items-center rounded-full transition-all duration-300 before:absolute before:-inset-1.5 before:content-[''] hover:scale-105 active:scale-90",
+                justAddedToCart
+                  ? "scale-105 border border-emerald-400/60 bg-emerald-500 text-white shadow-[0_0_16px_rgba(16,185,129,0.55)]"
+                  : "border border-primary/35 bg-background/95 text-primary shadow-[0_4px_14px_color-mix(in_srgb,var(--primary)_28%,rgba(0,0,0,0.22))] backdrop-blur-xl hover:bg-primary hover:text-white dark:bg-zinc-900/95 dark:hover:bg-primary dark:hover:text-neutral-950",
+              )}
+            >
+              {isAddingToCart ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : justAddedToCart ? (
+                <Check className="h-4 w-4" strokeWidth={3} />
+              ) : (
+                <ShoppingCart className="storify-card-cart-icon h-[17px] w-[17px]" />
+              )}
+            </button>
+          )}
           </div>
         );
+      }
 
       case "swatch": {
         if (colorValues.length === 0) return null;
@@ -1474,7 +1477,7 @@ export const ModernProductCard = memo(function ModernProductCard({
           "lg:border-b lg:border-border/70 lg:pb-5 lg:last:border-b-0 lg:last:pb-0",
         className,
       )}
-      style={{ gap: cardStyle.groupGap, ...cardChromeCss(cardStyle), borderRadius: Math.max(Number(cardStyle.cardRadius) || 0, 20) }}
+      style={{ gap: cardStyle.groupGap, ...cardChromeCss(cardStyle), borderRadius: Math.max(Number(cardStyle.cardRadius) || 0, 28) }}
     >
       {listView ? (
         // List view: the group holding the picture becomes a fixed column

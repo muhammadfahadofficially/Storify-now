@@ -3,6 +3,7 @@ import { type Locale } from "@/config/i18n.config";
 import { setRequestLocale } from "next-intl/server";
 import { StoreSections } from "@/components/store/store-sections";
 import { StoreThemeBodySync } from "@/components/store/store-theme-body-sync";
+import { GlobalAmbientBackdrop } from "@/components/store/global-ambient-backdrop";
 import { getGroupSections } from "@/lib/storefront/pages/get-template";
 import type { SectionRenderContext } from "@/lib/storefront/sections/types";
 import { getStorefrontSettings } from "@/lib/storefront/storefront-settings";
@@ -59,7 +60,7 @@ export default async function AuthLayout({ children, params }: LayoutProps) {
         vars={themeSurface.vars}
       />
       <div
-        className="store-surface min-h-screen flex flex-col bg-background"
+        className="store-surface relative isolate min-h-screen flex flex-col bg-transparent"
         data-store-theme={theme.id}
         {...themeSurface.attributes}
         style={themeSurface.vars as React.CSSProperties}
@@ -70,6 +71,7 @@ export default async function AuthLayout({ children, params }: LayoutProps) {
             dangerouslySetInnerHTML={{ __html: theme.customCss }}
           />
         ) : null}
+        <GlobalAmbientBackdrop />
         {/* "contents", as on the store: a real box would bound the sticky
             header bar to its own height and it would never stick. */}
         <StoreSections

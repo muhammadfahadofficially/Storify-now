@@ -446,9 +446,9 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
             : tf("reviews.noReviews", "No reviews yet")}
         </div>
       ) : (
-        <div className="divide-y divide-border">
+        <div className="space-y-4">
           {reviews.map((review) => (
-            <article key={review._id} className="py-8">
+            <article key={review._id} className="rounded-2xl bg-foreground/[0.035] p-5">
               <div className="mb-3 flex items-start justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex items-center gap-0.5">
@@ -568,7 +568,7 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
       )}
 
       {filteredTotal > 0 ? (
-        <div className="flex flex-col items-start gap-4 border-t border-border pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col items-start gap-4 pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
             {tf(
               "reviews.showingRange",
@@ -672,12 +672,12 @@ function ReviewsListSkeleton() {
   return (
     <section className="py-8">
       <Skeleton className="mb-5 h-8 w-36" />
-      <div className="flex items-center gap-4 border-t border-border pt-4">
+      <div className="flex items-center gap-4 pt-4">
         <Skeleton className="h-8 w-24" />
         <Skeleton className="h-8 w-32" />
         <Skeleton className="ms-auto h-8 w-56" />
       </div>
-      <div className="divide-y divide-border">
+      <div className="space-y-4">
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="space-y-3 py-8">
             <Skeleton className="h-4 w-40" />

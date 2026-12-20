@@ -108,7 +108,7 @@ function FooterAccordionCard({
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex w-full items-center justify-center gap-2 px-3 py-3.5 text-center text-[13.5px] font-medium tracking-tight text-foreground/85 transition-colors hover:text-foreground active:opacity-80"
+        className="flex w-full items-center justify-center gap-1.5 px-3 py-2 text-center text-[13.5px] font-medium tracking-tight text-foreground/85 transition-colors hover:text-foreground active:opacity-80"
         style={headingStyle}
       >
         <span>{title}</span>
@@ -135,7 +135,7 @@ function FooterAccordionCard({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -4, opacity: 0 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col items-center px-3 pb-4 pt-1 text-center"
+              className="flex flex-col items-center px-3 pb-2.5 pt-0.5 text-center"
             >
               {children}
             </motion.div>
@@ -465,7 +465,7 @@ export function StoreFooter({
         );
       case "contact": {
         const contactItems = (
-          <div className="flex flex-col items-center space-y-2 text-center text-xs text-muted-foreground sm:text-sm" style={mutedStyle}>
+          <div className="flex flex-col items-center space-y-1 text-center text-xs text-muted-foreground sm:text-sm" style={mutedStyle}>
             {resolvedContact.phone && item.showPhone ? (
               <a
                 href={`tel:${resolvedContact.phone.replace(/\s+/g, "")}`}
@@ -513,8 +513,8 @@ export function StoreFooter({
           <ul
             className={
               item.direction === "row"
-                ? "flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center"
-                : "flex flex-col items-center space-y-2 text-center"
+                ? "flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center"
+                : "flex flex-col items-center space-y-1 text-center"
             }
           >
             {links.map((link, linkIdx) => (
@@ -768,13 +768,13 @@ export function StoreFooter({
             "footer-column--links",
           column.flow === "row" ? "flex-wrap items-center" : "flex-col",
           // Mobile-first compact vertical rhythm between brand, tagline & dropdowns.
-          "footer-responsive-column max-md:!gap-2",
+          "footer-responsive-column max-md:!gap-1",
         )}
         style={{
           ...Object.fromEntries(DEVICES.map((device) => [
             `--footer-span-${device}`, device === "desktop" || device === "mobile" ? "auto" : `span ${column.width > 1 ? 2 : 1}`,
           ])),
-          gap: headingGap ?? column.gap,
+          gap: Math.min(headingGap ?? column.gap, 12),
           justifyContent: "center",
           alignItems: "center",
         }}
@@ -783,7 +783,7 @@ export function StoreFooter({
           <>
             {drawn[0]}
             <div
-              className="footer-brand-content flex flex-col max-md:!gap-1.5"
+              className="footer-brand-content flex flex-col max-md:!gap-1"
               style={{ gap: column.gap }}
             >
               {drawn.slice(1)}
@@ -831,17 +831,17 @@ export function StoreFooter({
             and right — so on a phone the footer ran flush to the screen
             edge. Now the row's padding adds to the gutter instead. */}
         <div className={contentClass} style={viewportStyle(layout.viewport, footerSettings?.layout.fullWidth ?? false)}>
-          <div style={responsivePaddingStyle(row)} className="max-md:!py-3">
+          <div style={responsivePaddingStyle(row)} className="max-md:!py-1.5 md:!py-3">
             <div
               className={cn(
-                "footer-row grid max-md:!gap-2",
+                "footer-row grid max-md:!gap-1",
                 alignHeadings && "footer-row--aligned",
                 // Mobile-first: every section stacks cleanly line-by-line (1 column) with tight gaps.
                 "grid-cols-1 justify-items-center",
               )}
               style={
                 {
-                  gap: row.gap,
+                  gap: Math.min(row.gap, 14),
                   ...Object.fromEntries(DEVICES.map((device) => [
                     `--footer-row-span-${device}`, strip || drawnColumns.some((column) => column.responsive?.[device]?.width !== undefined) ? "auto" : undefined,
                   ])),
@@ -865,7 +865,7 @@ export function StoreFooter({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.08 }}
       transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-      className="border-0 bg-transparent pb-6 pt-4 text-center text-foreground"
+      className="border-0 bg-transparent pb-4 pt-2 text-center text-foreground"
       style={{
         ...footerStyle,
         backgroundColor: "transparent",

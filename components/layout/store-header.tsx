@@ -2730,12 +2730,12 @@ function StoreHeaderBar({
             // Floating is desktop-only: below lg the bar keeps its own paint.
             overlapping
               ? headerTransparent
-                ? "max-lg:border-b max-lg:border-border/40 max-lg:bg-background/70 max-lg:backdrop-blur-md max-lg:supports-[backdrop-filter]:bg-background/60 lg:bg-transparent"
+                ? "max-lg:border-0 max-lg:bg-background/70 max-lg:backdrop-blur-md max-lg:supports-[backdrop-filter]:bg-background/60 lg:bg-transparent"
                 : rowsPaintThemselves
                   ? "bg-transparent"
                   : "bg-background lg:bg-transparent"
               : headerTransparent
-                ? "border-b border-border/40 bg-background/70 backdrop-blur-md supports-[backdrop-filter]:bg-background/60"
+                ? "border-0 bg-background/70 backdrop-blur-md supports-[backdrop-filter]:bg-background/60"
                 : rowsPaintThemselves
                   ? "bg-transparent"
                   : "bg-background",
@@ -2851,9 +2851,7 @@ function StoreHeaderBar({
                           ...backgroundCss(row.background),
                           ...rowSurfaceCss(row),
                           ...rowBlurCss(row),
-                          borderBottom: row.borderBottom
-                            ? `${row.borderBottom}px solid ${row.borderColor || "currentColor"}`
-                            : undefined,
+                          borderBottom: "none",
                         }),
                   }}
                 >

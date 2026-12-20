@@ -35,11 +35,11 @@ export function ProductSpecification({
         className="mb-6 text-left text-xl sm:text-2xl"
       />
 
-      <dl className="divide-y divide-border border-t border-border">
+      <dl className="space-y-1.5 border-0">
         {rows.map((row, index) => (
           <div
             key={`${row.name}-${index}`}
-            className="grid gap-1 py-4 sm:grid-cols-[minmax(160px,240px)_1fr] sm:gap-6"
+            className="grid gap-1 rounded-2xl bg-foreground/[0.035] px-4 py-3 sm:grid-cols-[minmax(160px,240px)_1fr] sm:gap-6"
           >
             <dt className="text-sm font-semibold text-foreground">
               {row.name}

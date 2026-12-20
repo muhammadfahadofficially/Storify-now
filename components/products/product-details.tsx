@@ -636,17 +636,7 @@ export async function ProductDetails({
       case "gap":
         return <div aria-hidden style={{ height: item.size ?? 24 }} />;
       case "divider":
-        return (
-          <hr
-            aria-hidden
-            className="shrink-0 border-0"
-            style={{
-              height: item.size ?? 1,
-              backgroundColor: item.color || "var(--border)",
-              marginBlock: item.spacing ?? 16,
-            }}
-          />
-        );
+        return null;
       default:
         return null;
     }
@@ -693,6 +683,7 @@ export async function ProductDetails({
         detail={detail}
       >
         <div
+          data-product-page="true"
           className={cn(
             "space-y-6 lg:space-y-14",
             sty.contentMaxWidth > 0 && "mx-auto w-full",
@@ -845,7 +836,7 @@ export async function ProductDetails({
                 />
                 {hasDescription ? (
                   <div
-                    className="rich-text-content max-w-none text-muted-foreground [&_img]:h-auto [&_img]:max-h-[640px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-lg [&_img]:border [&_img]:border-border [&_img]:object-contain"
+                    className="rich-text-content max-w-none text-muted-foreground [&_img]:h-auto [&_img]:max-h-[640px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_img]:border-0 [&_img]:object-contain"
                     // Already sanitized by getStorefrontProductBySlug on the
                     // server — see lib/products/storefront-product-detail.ts.
                     dangerouslySetInnerHTML={{ __html: product.description }}

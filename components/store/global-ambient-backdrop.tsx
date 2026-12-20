@@ -12,10 +12,10 @@ import {
 function buildBackdropBackground(palette: AmbientColorPalette | null): string {
   if (!palette) {
     return [
-      "radial-gradient(78% 58% at 15% 14%, color-mix(in srgb, var(--primary) 36%, transparent) 0%, color-mix(in srgb, var(--primary) 14%, transparent) 52%, transparent 80%)",
-      "radial-gradient(72% 54% at 88% 42%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, transparent 78%)",
-      "radial-gradient(76% 50% at 46% 90%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 78%)",
-      "linear-gradient(165deg, color-mix(in srgb, var(--primary) 12%, transparent) 0%, transparent 55%, color-mix(in srgb, var(--primary) 10%, transparent) 100%)",
+      "radial-gradient(84% 64% at 14% 12%, color-mix(in srgb, var(--primary) 44%, transparent) 0%, color-mix(in srgb, var(--primary) 18%, transparent) 52%, transparent 82%)",
+      "radial-gradient(78% 60% at 88% 38%, color-mix(in srgb, var(--primary) 34%, transparent) 0%, color-mix(in srgb, var(--primary) 12%, transparent) 52%, transparent 80%)",
+      "radial-gradient(82% 56% at 48% 92%, color-mix(in srgb, var(--primary) 30%, transparent) 0%, transparent 80%)",
+      "linear-gradient(165deg, color-mix(in srgb, var(--primary) 16%, transparent) 0%, color-mix(in srgb, var(--primary) 5%, transparent) 52%, color-mix(in srgb, var(--primary) 14%, transparent) 100%)",
     ].join(", ");
   }
 

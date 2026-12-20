@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion } from "motion/react";
 import dynamic from "next/dynamic";
 import {
@@ -148,6 +148,38 @@ export function QuantityStepper({ compact = false }: { compact?: boolean }) {
   const { detail, quantity, setQuantity, quantityMin, quantityStep, quantityMax, tf } =
     useProductPurchase();
   const sty = detail.style;
+  const [draft, setDraft] = useState(String(quantity));
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusedRef.current) {
+      setDraft(String(quantity));
+    }
+  }, [quantity]);
+
+  const commitDraft = (raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) {
+      setQuantity(quantityMin);
+      setDraft(String(quantityMin));
+      return;
+    }
+    const parsed = Number.parseInt(digits, 10);
+    const maxBound = Math.max(quantityMin, quantityMax);
+    const clamped = Number.isFinite(parsed)
+      ? Math.min(Math.max(parsed, quantityMin), maxBound)
+      : quantityMin;
+    const stepped =
+      quantityStep > 1
+        ? Math.min(
+            maxBound,
+            quantityMin + Math.round((clamped - quantityMin) / quantityStep) * quantityStep,
+          )
+        : clamped;
+    setQuantity(stepped);
+    setDraft(String(stepped));
+  };
+
   const buttonClass = cn(
     "inline-flex h-full items-center justify-center text-foreground transition hover:opacity-70 disabled:opacity-40",
     compact ? "w-7" : "w-8",
@@ -161,7 +193,7 @@ export function QuantityStepper({ compact = false }: { compact?: boolean }) {
         compact
           ? "hidden h-9 lg:flex"
           : cn(
-              "flex w-[100px] shrink-0 bg-background",
+              "flex w-[112px] shrink-0 bg-background",
               sty.buttonLayout === "stacked" && "self-start",
             ),
       )}
@@ -169,8 +201,6 @@ export function QuantityStepper({ compact = false }: { compact?: boolean }) {
     >
       <button
         type="button"
-        // In the merchant's pack size, never below their minimum
-        // (lib/products/order-quantity-policy.ts).
         onClick={() => setQuantity(Math.max(quantityMin, quantity - quantityStep))}
         disabled={quantity <= quantityMin}
         aria-label={tf("common.decreaseQuantity", "Decrease quantity")}
@@ -178,9 +208,41 @@ export function QuantityStepper({ compact = false }: { compact?: boolean }) {
       >
         <Minus className={iconClass} />
       </button>
-      <span className="min-w-5 text-center text-sm font-bold text-foreground">
-        {quantity}
-      </span>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        enterKeyHint="done"
+        aria-label={tf("common.quantity", "Quantity")}
+        value={draft}
+        onFocus={(e) => {
+          focusedRef.current = true;
+          e.currentTarget.select();
+        }}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, "");
+          setDraft(digits);
+          if (digits) {
+            const parsed = Number.parseInt(digits, 10);
+            if (Number.isFinite(parsed) && parsed >= quantityMin) {
+              setQuantity(Math.min(parsed, Math.max(quantityMin, quantityMax)));
+            }
+          }
+        }}
+        onBlur={(e) => {
+          focusedRef.current = false;
+          commitDraft(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            focusedRef.current = false;
+            commitDraft(draft);
+            e.currentTarget.blur();
+          }
+        }}
+        className="w-10 bg-transparent text-center text-sm font-bold tabular-nums text-foreground outline-none"
+      />
       <button
         type="button"
         onClick={() =>
@@ -388,7 +450,7 @@ export function PurchaseVariantsRow() {
     .sort((a, b) => a.rank - b.rank || a.idx - b.idx);
 
   return (
-    <div className="hidden xl:block divide-y divide-border">
+    <div className="hidden xl:block space-y-2">
       {optionEntries.map(({ opt, idx }) => (
         <div
           key={opt.name}
@@ -1134,7 +1196,7 @@ export function PurchaseInfoCard({
   };
   const card = (
     <div
-      className="divide-y divide-border overflow-hidden rounded-xl border border-border"
+      className="overflow-hidden rounded-2xl border-0 bg-foreground/[0.04] backdrop-blur-md"
       style={{
         borderRadius: sty.cardRadius,
         ...(sty.cardBackground ? { backgroundColor: sty.cardBackground } : {}),

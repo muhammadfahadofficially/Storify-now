@@ -189,7 +189,7 @@ export function ElectronicsCart() {
   if (items.length === 0) {
     return (
       <div className="container mx-auto px-4 py-16">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-card px-8 py-14 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_28px_-20px_rgba(16,24,40,0.35)]">
+        <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-3xl border border-primary/20 bg-background/68 px-8 py-14 text-center shadow-[0_12px_36px_-14px_color-mix(in_srgb,var(--primary)_24%,rgba(0,0,0,0.14))] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-950/68">
           <span className="grid h-[76px] w-[76px] place-items-center rounded-[20px] bg-muted text-muted-foreground">
             <ShoppingBag className="h-9 w-9" aria-hidden />
           </span>
@@ -468,7 +468,7 @@ export function ElectronicsCart() {
 
         <aside
           aria-labelledby="order-summary-heading"
-          className="self-start rounded-2xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_28px_-20px_rgba(16,24,40,0.35)] lg:sticky lg:top-24"
+          className="self-start rounded-3xl border border-primary/20 bg-background/68 p-6 shadow-[0_12px_36px_-14px_color-mix(in_srgb,var(--primary)_24%,rgba(0,0,0,0.14))] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-950/68 lg:sticky lg:top-24"
         >
           <h2
             id="order-summary-heading"

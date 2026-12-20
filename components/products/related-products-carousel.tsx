@@ -126,7 +126,7 @@ export function RelatedProductsCarousel({
           ) : null}
           {/* The rule runs full width whether or not the arrows are there,
               so a short shelf and a long one share the same silhouette. */}
-          <div className="mt-4 flex min-h-9 items-center justify-end border-b border-border pb-2">
+          <div className="mt-3 flex min-h-9 items-center justify-end pb-1">
             {arrows}
           </div>
         </div>
