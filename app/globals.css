@@ -2328,7 +2328,7 @@ body[data-store-theme]
   }
 }
 
-/* ── Storify v3.3.6: Borderless storefront, transparent cards over background, primary gradient shift ── */
+/* ── Storify v3.3.7: Borderless dividers & primary animated gradient pill ── */
 @keyframes storify-primary-gradient-shift {
   0% {
     background-position: 0% 50%;
@@ -2352,6 +2352,12 @@ body[data-store-theme]
   animation: storify-primary-gradient-shift 4.5s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .storify-primary-gradient-pill {
+    animation: none;
+  }
+}
+
 .store-surface hr,
 .store-surface [data-slot="separator"] {
   border-color: transparent !important;
@@ -2360,21 +2366,8 @@ body[data-store-theme]
   height: 0 !important;
 }
 
-.store-surface [data-slot="card"],
-.store-surface .bg-card {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-
 .store-surface footer,
 .store-surface footer * {
   border-top-width: 0 !important;
   border-bottom-width: 0 !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .storify-primary-gradient-pill {
-    animation: none;
-  }
 }

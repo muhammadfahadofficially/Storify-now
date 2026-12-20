@@ -123,10 +123,8 @@ export function GlobalAmbientBackdrop() {
 
       const img = pickVisibleImage();
       if (!img) {
-        if (lastScannedSrcRef.current !== null) {
-          lastScannedSrcRef.current = null;
-          setViewportPalette(null);
-        }
+        lastScannedSrcRef.current = null;
+        setViewportPalette(null);
         return;
       }
 
@@ -153,6 +151,7 @@ export function GlobalAmbientBackdrop() {
 
     lastScannedSrcRef.current = null;
     lastScrollYRef.current = window.scrollY || 0;
+    setViewportPalette(null);
     setScrolledPastHero((window.scrollY || 0) > 440);
     scheduleScan(240);
     const secondPassId = window.setTimeout(runScan, 1100);
