@@ -402,24 +402,15 @@ export function StoreFooter({
             {item.text.trim() || resolvedFooterDescription}
           </p>
         );
-      case "contact":
-        return (
-          <div
-            key={item.id}
-            className="space-y-2 text-sm text-muted-foreground"
-            style={{ ...mutedStyle, ...inset }}
-          >
-            {item.title ? (
-              <p className="font-semibold" style={headingStyle}>
-                {item.title}
-              </p>
-            ) : null}
+      case "contact": {
+        const contactItems = (
+          <div className="space-y-1.5 text-sm text-muted-foreground" style={mutedStyle}>
             {resolvedContact.phone && item.showPhone ? (
               <a
                 href={`tel:${resolvedContact.phone.replace(/\s+/g, "")}`}
                 className="flex items-center gap-2 transition-colors hover:text-store-link"
               >
-                <Phone className="h-4 w-4" />
+                <Phone className="h-4 w-4 shrink-0" />
                 <span>{resolvedContact.phone}</span>
               </a>
             ) : null}
@@ -428,18 +419,44 @@ export function StoreFooter({
                 href={`mailto:${resolvedContact.email}`}
                 className="flex items-center gap-2 transition-colors hover:text-store-link"
               >
-                <Mail className="h-4 w-4" />
+                <Mail className="h-4 w-4 shrink-0" />
                 <span>{resolvedContact.email}</span>
               </a>
             ) : null}
             {resolvedContact.address && item.showAddress ? (
               <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4" />
+                <MapPin className="h-4 w-4 shrink-0" />
                 <span>{resolvedContact.address}</span>
               </div>
             ) : null}
           </div>
         );
+        return (
+          <div key={item.id} className="w-full" style={inset}>
+            <details className="group/footer w-full rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3.5 py-2.5 backdrop-blur-md transition-colors open:bg-foreground/[0.05] md:hidden">
+              <summary
+                className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden"
+                style={headingStyle}
+              >
+                <span>{item.title || "Contact"}</span>
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 opacity-65 transition-transform duration-300 group-open/footer:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="pt-2">{contactItems}</div>
+            </details>
+            <div className="hidden space-y-2 md:block">
+              {item.title ? (
+                <p className="font-semibold" style={headingStyle}>
+                  {item.title}
+                </p>
+              ) : null}
+              {contactItems}
+            </div>
+          </div>
+        );
+      }
       case "links": {
         // A column sourced from a reusable menu has already had its links
         // resolved server-side (resolveFooterMenuColumns), which is why the
@@ -481,11 +498,11 @@ export function StoreFooter({
           </ul>
         );
 
-        // Hostinger-style collapsible glass dropdown on mobile; expanded column on desktop
+        // Hostinger-style collapsible glass dropdown on mobile (line-by-line, tight spacing); expanded column on desktop
         if (item.direction !== "row" && item.title) {
           return (
             <div key={item.id} style={inset} className="w-full">
-              <details className="group/footer w-full rounded-2xl border border-foreground/10 bg-foreground/[0.03] px-4 py-3 backdrop-blur-md transition-colors open:bg-foreground/[0.05] md:hidden">
+              <details className="group/footer w-full rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3.5 py-2.5 backdrop-blur-md transition-colors open:bg-foreground/[0.05] md:hidden">
                 <summary
                   className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden"
                   style={headingStyle}
@@ -496,11 +513,11 @@ export function StoreFooter({
                     aria-hidden="true"
                   />
                 </summary>
-                <div className="pt-3">{linkList}</div>
+                <div className="pt-2">{linkList}</div>
               </details>
 
               <div className="hidden md:block">
-                <h4 className="mb-4 font-semibold" style={headingStyle}>
+                <h4 className="mb-3 font-semibold" style={headingStyle}>
                   {item.title}
                 </h4>
                 {linkList}
@@ -526,15 +543,30 @@ export function StoreFooter({
           item.showStoreName ? resolvedStoreName : null,
         ].filter(Boolean);
         return (
-          <p
+          <div
             key={item.id}
-            className="text-sm text-muted-foreground"
-            style={{ ...mutedStyle, ...inset }}
+            className="flex flex-col items-center gap-1.5 md:items-start"
+            style={inset}
           >
-            {"\u00a9"} {parts.join(" ")}
-            {parts.length > 0 ? ". " : ""}
-            {item.text.trim() || t("common.allRightsReserved")}
-          </p>
+            {!cookieHostId ? (
+              <button
+                type="button"
+                onClick={openCookieSettings}
+                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                style={mutedStyle}
+              >
+                {t("consent.footerLink")}
+              </button>
+            ) : null}
+            <p
+              className="text-center text-xs text-muted-foreground sm:text-sm md:text-left"
+              style={mutedStyle}
+            >
+              {"\u00a9"} {parts.join(" ")}
+              {parts.length > 0 ? ". " : ""}
+              {item.text.trim() || t("common.allRightsReserved")}
+            </p>
+          </div>
         );
       }
       case "payments": {
@@ -714,14 +746,12 @@ export function StoreFooter({
             column.items[0]?.type === "links" &&
             "footer-column--links",
           column.flow === "row" ? "flex-wrap items-center" : "flex-col",
-          // Below `lg` the tracks are the grid's own, so a column wider than
-          // one track says so by spanning; from `lg` the row states every
-          // track explicitly and a span would fight it.
-          "footer-responsive-column",
+          // Mobile-first compact vertical rhythm between brand, tagline & dropdowns.
+          "footer-responsive-column max-md:!gap-2",
         )}
         style={{
           ...Object.fromEntries(DEVICES.map((device) => [
-            `--footer-span-${device}`, device === "desktop" ? "auto" : `span ${column.width > 1 ? 2 : 1}`,
+            `--footer-span-${device}`, device === "desktop" || device === "mobile" ? "auto" : `span ${column.width > 1 ? 2 : 1}`,
           ])),
           gap: headingGap ?? column.gap,
           justifyContent: FLOW_JUSTIFY[column.justify],
@@ -735,7 +765,7 @@ export function StoreFooter({
           <>
             {drawn[0]}
             <div
-              className="footer-brand-content flex flex-col"
+              className="footer-brand-content flex flex-col max-md:!gap-1.5"
               style={{ gap: column.gap }}
             >
               {drawn.slice(1)}
@@ -793,16 +823,12 @@ export function StoreFooter({
             and right — so on a phone the footer ran flush to the screen
             edge. Now the row's padding adds to the gutter instead. */}
         <div className={contentClass} style={viewportStyle(layout.viewport, footerSettings?.layout.fullWidth ?? false)}>
-          <div style={responsivePaddingStyle(row)}>
+          <div style={responsivePaddingStyle(row)} className="max-md:!py-3">
             <div
               className={cn(
-                "footer-row grid",
+                "footer-row grid max-md:!gap-2",
                 alignHeadings && "footer-row--aligned",
-                // Below `lg` the row keeps the shape the footer has always
-                // had. A STRIP — every column one track, like the legal
-                // line — stacked and centred on a phone and spread across
-                // the width from `md`; a BANK with a wide brand column kept
-                // the two- and four-track grids, the brand spanning two.
+                // Mobile-first: every section stacks cleanly line-by-line (1 column) with tight gaps.
                 strip
                   ? "footer-row--strip grid-cols-1 justify-items-center md:justify-items-stretch"
                   : "grid-cols-1 md:grid-cols-4",
@@ -814,11 +840,13 @@ export function StoreFooter({
                     `--footer-row-span-${device}`, strip || drawnColumns.some((column) => column.responsive?.[device]?.width !== undefined) ? "auto" : undefined,
                   ])),
                   ...Object.fromEntries(DEVICES.map((device) => [
-                    `--footer-cols-${device}`, device === "desktop" ||
-                      (device === "tablet" && strip) ||
-                      drawnColumns.some((column) => column.responsive?.[device]?.width !== undefined)
+                    `--footer-cols-${device}`, device === "mobile"
+                      ? "minmax(0, 1fr)"
+                      : device === "desktop" ||
+                          (device === "tablet" && strip) ||
+                          drawnColumns.some((column) => column.responsive?.[device]?.width !== undefined)
                         ? drawnColumns.map((column) => `minmax(0, ${resolveDimensions(column, device).width}fr)`).join(" ")
-                        : `repeat(${strip || device === "mobile" ? 1 : 4}, minmax(0, 1fr))`,
+                        : `repeat(${strip ? 1 : 4}, minmax(0, 1fr))`,
                   ])),
                 } as CSSProperties
               }
@@ -842,11 +870,13 @@ export function StoreFooter({
       }}
     >
       {layout.rows.map(renderRow)}
-      {/* Not a builder item: a legal requirement, present whatever the
-          merchant has configured, in every theme — see cookieHostId. */}
-      {cookieHostId ? null : (
+      {/* Fallback cookie button only if the footer has neither a horizontal link strip nor a copyright block */}
+      {cookieHostId ||
+      layout.rows.some((r) =>
+        r.columns.some((c) => c.items.some((i) => i.type === "copyright")),
+      ) ? null : (
         <div className={contentClass}>
-          <div className="flex justify-center py-4 md:justify-start">
+          <div className="flex justify-center py-2.5 md:justify-start">
             <button
               type="button"
               onClick={openCookieSettings}

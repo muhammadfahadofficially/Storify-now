@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { motion } from "motion/react";
 import dynamic from "next/dynamic";
 import {
   ChevronRight,
@@ -224,19 +225,25 @@ export function PurchasePriceRow() {
   // Some left, but fewer than the merchant's minimum: as unbuyable as none.
   const inStock = availableStock > 0 && !minimumOutOfReach;
 
+  const dotColorClass = preorderPurchase
+    ? "bg-blue-500"
+    : inStock
+      ? "bg-emerald-500"
+      : "bg-red-500";
+
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-1 lg:space-y-2.5">
+      <div className="flex flex-nowrap items-center justify-center gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5 lg:flex-wrap lg:justify-start">
         {quoteOnly ? (
           <QuotePrice
-            className="text-2xl font-bold tracking-tight text-foreground"
+            className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight text-foreground sm:text-2xl"
             style={typographyCss(typo.price)}
           />
         ) : (
           <>
             <span
               className={cn(
-                "text-2xl font-bold tracking-tight",
+                "shrink-0 whitespace-nowrap text-xl font-bold tracking-tight sm:text-2xl",
                 // A real markdown reads in Sale text, as on the card and in
                 // quick view; a full price stays the text colour.
                 displayedComparePrice && displayedComparePrice > displayedPrice
@@ -249,7 +256,7 @@ export function PurchasePriceRow() {
             </span>
             {displayedComparePrice && displayedComparePrice > displayedPrice ? (
               <span
-                className="text-base font-medium text-muted-foreground line-through"
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground line-through sm:text-base"
                 style={typographyCss(typo.discounted)}
               >
                 {formatDisplayPrice(displayedComparePrice)}
@@ -259,7 +266,7 @@ export function PurchasePriceRow() {
         )}
         {vis.discountChip && discountPercentage > 0 ? (
           <span
-            className="inline-flex items-center rounded-full bg-store-sale-surface px-2.5 py-1 text-xs font-bold text-store-on-sale-surface"
+            className="inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-store-sale-surface px-2 py-0.5 text-[11px] font-bold text-store-on-sale-surface sm:px-2.5 sm:py-1 sm:text-xs"
             style={discountChipCss(sty)}
           >
             {tf("product.percentOff", "{percent}% OFF", {
@@ -269,7 +276,7 @@ export function PurchasePriceRow() {
         ) : null}
         <span
           className={cn(
-            "inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-semibold",
+            "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs",
             preorderPurchase
               ? "bg-status-info text-status-on-info"
               : inStock
@@ -281,6 +288,20 @@ export function PurchasePriceRow() {
             preorderPurchase ? "preorder" : inStock ? "in" : "out",
           )}
         >
+          <span className="relative inline-flex h-2 w-2 shrink-0 items-center justify-center">
+            <motion.span
+              aria-hidden="true"
+              className={cn("absolute inset-0 rounded-full", dotColorClass)}
+              animate={{ scale: [1, 2.35], opacity: [0.75, 0] }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
+            />
+            <motion.span
+              aria-hidden="true"
+              className={cn("relative h-2 w-2 rounded-full", dotColorClass)}
+              animate={{ scale: [0.78, 1.22, 0.78] }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+            />
+          </span>
           {preorderPurchase
             ? tf("product.preorder", "Pre-order")
             : inStock
@@ -515,7 +536,7 @@ export function PurchaseCartRow() {
       {/* What the chosen quantity comes to, once it is more than one unit —
           the unit price above stays the unit price. */}
       {quantity > 1 ? (
-        <p className="text-sm text-foreground">
+        <p className="pt-0.5 text-center text-[15px] font-bold tracking-tight text-foreground lg:text-left">
           {orderQuantitySubtotalText(t, quantity, formatDisplayPrice(displayedPrice * quantity))}
         </p>
       ) : null}

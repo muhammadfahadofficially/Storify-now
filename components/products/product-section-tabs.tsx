@@ -89,9 +89,13 @@ export function ProductSectionTabs({
         "[data-sticky-header]",
       );
       const headerRect = header?.getBoundingClientRect();
-      // Follow the header's REAL visible bottom edge: below header when visible, top-2 when header hides!
+      const isMobileViewport = window.innerWidth < 1024;
+      const mobileHeaderHidden =
+        isMobileViewport &&
+        header?.getAttribute("data-mobile-header-visible") === "false";
+      // Follow the header's REAL visible state: glide right to top-2 (8px) whenever the mobile header hides!
       const offset =
-        headerRect && headerRect.bottom > 4
+        !mobileHeaderHidden && headerRect && headerRect.bottom > 4
           ? Math.round(headerRect.bottom) + 6
           : 8;
       const homeRect = home.getBoundingClientRect();
@@ -131,10 +135,20 @@ export function ProductSectionTabs({
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
+    const headerEl = document.querySelector<HTMLElement>("[data-sticky-header]");
+    const observer =
+      headerEl && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(schedule)
+        : null;
+    observer?.observe(headerEl!, {
+      attributes: true,
+      attributeFilter: ["data-mobile-header-visible", "style", "class"],
+    });
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
@@ -209,7 +223,7 @@ export function ProductSectionTabs({
     // step and the product (left) and price/CTA (right) slide in; scrolling
     // back up reverses it. It slides away once the reviews section ends
     // (see the effect above).
-    <div ref={homeRef} className="mb-8">
+    <div ref={homeRef} className="mb-4">
       <div
         ref={barRef}
         className={cn(

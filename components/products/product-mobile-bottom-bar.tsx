@@ -10,11 +10,12 @@ import {
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  ArrowRight,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Coins,
+  HelpCircle,
   Loader2,
   Minus,
   Package,
@@ -26,6 +27,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { useCart } from "@/hooks/use-cart";
+import { useRouter } from "@/hooks/use-locale-navigation";
 import { getSwatchColor, isColorOptionName } from "@/lib/products/color-swatch";
 import { dispatchCartFlyEvent } from "@/components/layout/cart-fly-animator";
 import {
@@ -36,30 +39,22 @@ import { protectionHeadline } from "@/lib/checkout/payment-protection";
 import { useFallbackTranslator } from "@/hooks/use-fallback-translator";
 import { useLoyaltyEarnRule } from "@/hooks/use-loyalty-earn-rule";
 import { estimateEarnedPoints } from "@/lib/loyalty/earn-estimate";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { useProductPurchase } from "./product-purchase";
 import { QuoteButton } from "./product-purchase-rows";
 
 /**
- * Header-matching Glass Surface (Storify v3.3.2):
- * - White version (light mode): soft black outer glow
- * - Black version (dark mode): soft white outer glow
- * - Bottom-border transparency (`border-b-transparent`)
+ * Exact Header Navigation Bar Glassy Surface (Storify v3.3.3):
+ * Mirrors `mobileGlassSurfaceClass` + `mobileCapsuleBgStyle` from `store-header.tsx`.
  */
-const DOCK_GLASS_CLASS =
-  "border border-t-white/45 border-x-white/30 border-b-transparent shadow-[0_6px_24px_rgba(0,0,0,0.14)] backdrop-blur-xl dark:border-t-white/20 dark:border-x-white/12 dark:border-b-transparent dark:shadow-[0_0_22px_rgba(255,255,255,0.14)]";
+const HEADER_GLASS_CLASS =
+  "border border-border/60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] backdrop-blur-xl dark:shadow-[0_2px_8px_rgba(0,0,0,0.35),0_14px_34px_-12px_rgba(0,0,0,0.65)] transition-[background-color,border-color] duration-700";
 
-const DOCK_GLASS_STYLE: CSSProperties = {
-  backgroundColor: "rgb(var(--glass-surface-rgb) / 86%)",
+const HEADER_GLASS_STYLE: CSSProperties = {
+  backgroundColor: "rgb(var(--glass-surface-rgb) / 78%)",
 };
 
 /**
- * Glassy "Swipe to Buy" / "Swipe to Pre-Order" control adopting Admin semantic colors.
+ * Glassy "Swipe to Buy" / "Swipe to Pre-Order" control matching the Header Navigation Bar glass.
  */
 function SwipeToBuyControl({
   label,
@@ -162,10 +157,10 @@ function SwipeToBuyControl({
           void onConfirm();
         }
       }}
-      style={DOCK_GLASS_STYLE}
+      style={HEADER_GLASS_STYLE}
       className={cn(
         "relative flex h-[52px] min-w-0 flex-1 select-none items-center overflow-hidden rounded-full px-1.5 touch-none",
-        DOCK_GLASS_CLASS,
+        HEADER_GLASS_CLASS,
         disabled ? "opacity-50" : "cursor-grab active:cursor-grabbing",
       )}
     >
@@ -232,13 +227,13 @@ function SwipeToBuyControl({
 }
 
 /**
- * Header-Style Glassy Rotating Info Pill (10s cycle):
+ * Boxless Rotating Info Line (10s cycle) with subtle black glow & restored `?` HelpCircle icon:
  * Cycles smoothly between:
- *  1) Admin-calculated "Earn about X points with this item" (Coins icon)
- *  2) "Secure payment and buyer protection" (ShieldCheck icon — taps open Buyer Protection sheet)
- * Auto-fits cleanly on every mobile font size without clashing with background text.
+ *  1) Admin-calculated "Earn about X points with this item" (Coins icon + `?`)
+ *  2) "Secure payment and buyer protection" (ShieldCheck icon + `?` — taps open Buyer Protection sheet)
+ * Zero border/box container — sits cleanly with a subtle black glow so text always reads crisply.
  */
-function RotatingInfoPill({
+function RotatingInfoLine({
   amount,
   preorderPurchase,
 }: {
@@ -284,22 +279,16 @@ function RotatingInfoPill({
   const active = slides[slideIdx % slides.length];
 
   return (
-    <div
-      style={DOCK_GLASS_STYLE}
-      className={cn(
-        "relative flex min-h-[38px] w-full items-center justify-center overflow-hidden rounded-full px-3.5 py-1.5",
-        DOCK_GLASS_CLASS,
-      )}
-    >
+    <div className="relative flex min-h-[26px] w-full items-center justify-center px-2 py-0.5">
       <AnimatePresence mode="wait" initial={false}>
         {active === "points" ? (
           <motion.div
             key="ticker-points"
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="flex min-w-0 items-center justify-center gap-1.5 text-center text-[clamp(11px,3.1vw,12.5px)] font-semibold leading-tight text-foreground"
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="flex min-w-0 items-center justify-center gap-1.5 text-center text-[clamp(11.5px,3.2vw,13px)] font-semibold leading-tight text-foreground drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
           >
             <Coins className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
             <span className="truncate">
@@ -309,14 +298,18 @@ function RotatingInfoPill({
                 { points },
               )}
             </span>
+            <HelpCircle
+              className="h-3.5 w-3.5 shrink-0 text-foreground/65"
+              aria-hidden="true"
+            />
           </motion.div>
         ) : protection ? (
           <motion.div
             key="ticker-protection"
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="flex w-full min-w-0 items-center justify-center"
           >
             <ProtectionDetails
@@ -330,7 +323,7 @@ function RotatingInfoPill({
             >
               <button
                 type="button"
-                className="flex min-w-0 max-w-full items-center justify-center gap-1.5 text-center text-[clamp(11px,3.1vw,12.5px)] font-semibold leading-tight text-foreground"
+                className="flex min-w-0 max-w-full items-center justify-center gap-1.5 text-center text-[clamp(11.5px,3.2vw,13px)] font-semibold leading-tight text-foreground drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] transition hover:opacity-85 active:scale-[0.98]"
               >
                 <ShieldCheck
                   className="h-3.5 w-3.5 shrink-0 text-emerald-500"
@@ -339,8 +332,8 @@ function RotatingInfoPill({
                 <span className="truncate">
                   {protectionHeadline(protection, say)}
                 </span>
-                <ChevronRight
-                  className="h-3.5 w-3.5 shrink-0 opacity-60"
+                <HelpCircle
+                  className="h-3.5 w-3.5 shrink-0 text-foreground/75"
                   aria-hidden="true"
                 />
               </button>
@@ -362,19 +355,18 @@ type MergeStatus =
   | { phase: "done"; mode: "cart" | "buy" };
 
 /**
- * Inline Mobile Glassy Purchase Block + Separate Floating Dock on Scroll (Storify v3.3.2).
+ * Inline Mobile Glassy Purchase Block + Separate Floating Dock on Scroll (Storify v3.3.3).
  *
- * 1. INLINE (unpinned, locked right below Price on the Product Page):
- *    - Clean Glassy Spec/Color/Attributes Bar (no price/% off, no "Select color" clutter;
- *      shows a "More ▾" dropdown button when > 3 options exist, opening a glassy bottom sheet).
- *    - 15-second alternating expanded Cart / Swipe-to-Buy (or Swipe-to-Pre-Order) row with
- *      Unified Merge-Box morph animation (3-icon wave -> green checkmark confirmation).
- *    - 10-second rotating Header-style Glassy Info Pill (Earn points <-> Secure payment & buyer protection).
- * 2. SEPARATE FLOATING DOCK (appears ONLY once the user scrolls past the inline checkout block):
- *    - Clean bottom glassy Checkout row (same 15s alternating animation) + 10s rotating Info Pill.
+ * - Boxless Specification Selection with smooth Horizontal Scrolling (no "More" popup).
+ * - Exact Header Navigation Bar Glassy Look on Swipe-to-Buy & Cart buttons.
+ * - Cart-aware: when already in cart, shows compact "Add More!" + "Go to Cart" pill.
+ * - Boxless 10s rotating Points / Buyer Protection info line with subtle black glow & `?` icon.
+ * - Floating bottom dock appears after scrolling past the inline block and hides at/past Reviews.
  */
 export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
+  const router = useRouter();
+  const { items: cartItems } = useCart();
   const {
     product,
     detail,
@@ -382,6 +374,7 @@ export function ProductMobileBottomBar() {
     preorderPurchase,
     selectedOptions,
     selectOptionValue,
+    selectedVariant,
     quantity,
     setQuantity,
     quantityMin,
@@ -406,8 +399,20 @@ export function ProductMobileBottomBar() {
   // 15-second alternating Cart-wide <-> Checkout-wide spotlight animation
   const [spotlight, setSpotlight] = useState<"buy" | "cart">("buy");
 
-  // Bottom sheet for long Color / Attribute lists ("More ▾")
-  const [moreOptionIndex, setMoreOptionIndex] = useState<number | null>(null);
+  // Check if this product (or selected variant) is already in the user's cart
+  const inCartQuantity = useMemo(() => {
+    return cartItems.reduce((sum, item) => {
+      if (String(item.productId) !== String(product._id)) return sum;
+      if (selectedVariant?._id && item.variantId) {
+        return String(item.variantId) === String(selectedVariant._id)
+          ? sum + (item.quantity || 0)
+          : sum;
+      }
+      return sum + (item.quantity || 0);
+    }, 0);
+  }, [cartItems, product._id, selectedVariant?._id]);
+
+  const isInCart = inCartQuantity > 0;
 
   const sty = detail.style;
   const canShowBoth =
@@ -427,22 +432,38 @@ export function ProductMobileBottomBar() {
     return () => window.clearInterval(id);
   }, [canShowBoth, reducedMotion]);
 
-  // Show separate floating checkout dock ONLY after scrolling past the inline block
+  // Show separate floating checkout dock ONLY after scrolling past the inline block,
+  // and HIDE it automatically once the user reaches or scrolls past Reviews / Footer.
   useEffect(() => {
-    const el = inlineAnchorRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        const scrolledPastTop =
-          !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        setShowFloatingDock(scrolledPastTop);
-      },
-      { threshold: 0.05 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    let frame = 0;
+    const evaluate = () => {
+      frame = 0;
+      const anchor = inlineAnchorRef.current;
+      if (!anchor) return;
+      const anchorRect = anchor.getBoundingClientRect();
+      const scrolledPastInline = anchorRect.bottom < 0;
+
+      const reviewsEl =
+        document.getElementById("reviews") ?? document.querySelector("footer");
+      const reachedReviews = reviewsEl
+        ? reviewsEl.getBoundingClientRect().top <= window.innerHeight - 40
+        : false;
+
+      setShowFloatingDock(scrolledPastInline && !reachedReviews);
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(evaluate);
+    };
+
+    evaluate();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
 
   const steps: SpecStep[] = useMemo(() => {
@@ -533,14 +554,6 @@ export function ProductMobileBottomBar() {
           : "Added to Cart!"
       : "";
 
-  const moreStep =
-    moreOptionIndex !== null
-      ? steps.find(
-          (s): s is Extract<SpecStep, { kind: "option" }> =>
-            s.kind === "option" && s.index === moreOptionIndex,
-        )
-      : null;
-
   /** Shared 15-second alternating Cart + Checkout / Merge-Box action bar */
   const renderActionRow = (attachCartRef: boolean) => {
     if (quoteOnly) {
@@ -558,12 +571,12 @@ export function ProductMobileBottomBar() {
             animate={{ opacity: 1, scale: 1 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            style={mergeStatus.phase === "done" ? undefined : DOCK_GLASS_STYLE}
+            style={mergeStatus.phase === "done" ? undefined : HEADER_GLASS_STYLE}
             className={cn(
               "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full px-4 font-bold",
               mergeStatus.phase === "done"
                 ? "border border-emerald-400/50 bg-emerald-500 text-white shadow-[0_8px_28px_rgba(16,185,129,0.45)]"
-                : cn(DOCK_GLASS_CLASS, "text-foreground"),
+                : cn(HEADER_GLASS_CLASS, "text-foreground"),
             )}
           >
             {mergeStatus.phase === "loading" ? (
@@ -598,52 +611,113 @@ export function ProductMobileBottomBar() {
             )}
           </motion.div>
         ) : spotlight === "cart" && canShowBoth ? (
-          /* Alternating Phase B: Expanded Full-Width Glassy "Add to Cart" + Compact Checkout Circle */
-          <motion.div
-            key="cart-wide"
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="flex w-full items-center gap-2"
-          >
-            <motion.button
-              ref={attachCartRef ? cartBtnRef : undefined}
-              type="button"
-              whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-              onClick={() => void triggerMergedAction("cart")}
-              disabled={purchaseShut || isAddingToCart}
-              style={DOCK_GLASS_STYLE}
-              className={cn(
-                "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full px-4 text-[13.5px] font-bold tracking-tight text-foreground transition disabled:opacity-45",
-                DOCK_GLASS_CLASS,
-              )}
+          isInCart ? (
+            /* Item already in Cart: Go to Cart + compact Add More! + quick Checkout */
+            <motion.div
+              key="in-cart-wide"
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              className="flex w-full items-center gap-2"
             >
-              <span
-                aria-hidden="true"
-                className="storify-slide-shimmer pointer-events-none absolute inset-0"
-              />
-              <ShoppingCart className="relative z-10 h-4 w-4 shrink-0" />
-              <span className="relative z-10 truncate">Add to Cart</span>
-            </motion.button>
+              <motion.button
+                type="button"
+                whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                onClick={() => router.push("/cart")}
+                style={HEADER_GLASS_STYLE}
+                className={cn(
+                  "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-full px-3.5 text-[13.5px] font-bold tracking-tight text-foreground transition",
+                  HEADER_GLASS_CLASS,
+                )}
+              >
+                <ShoppingCart className="h-4 w-4 shrink-0" />
+                <span className="truncate">Go to Cart</span>
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[11px] font-bold text-background tabular-nums">
+                  {inCartQuantity}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+              </motion.button>
 
-            <motion.button
-              type="button"
-              whileTap={reducedMotion ? undefined : { scale: 0.88 }}
-              onClick={() => void triggerMergedAction("buy")}
-              disabled={purchaseShut}
-              aria-label={swipeLabel}
-              style={DOCK_GLASS_STYLE}
-              className={cn(
-                "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-foreground transition disabled:opacity-45",
-                DOCK_GLASS_CLASS,
-              )}
+              <motion.button
+                ref={attachCartRef ? cartBtnRef : undefined}
+                type="button"
+                whileTap={reducedMotion ? undefined : { scale: 0.94 }}
+                onClick={() => void triggerMergedAction("cart")}
+                disabled={purchaseShut || isAddingToCart}
+                style={HEADER_GLASS_STYLE}
+                className={cn(
+                  "relative flex h-[52px] shrink-0 items-center justify-center gap-1 rounded-full px-3.5 text-xs font-bold tracking-tight text-foreground transition disabled:opacity-45",
+                  HEADER_GLASS_CLASS,
+                )}
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span>Add More!</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={reducedMotion ? undefined : { scale: 0.88 }}
+                onClick={() => void triggerMergedAction("buy")}
+                disabled={purchaseShut}
+                aria-label={swipeLabel}
+                style={HEADER_GLASS_STYLE}
+                className={cn(
+                  "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-foreground transition disabled:opacity-45",
+                  HEADER_GLASS_CLASS,
+                )}
+              >
+                <Zap className="h-5 w-5" />
+              </motion.button>
+            </motion.div>
+          ) : (
+            /* Not in Cart yet: Expanded Full-Width Header-Glassy "Add to Cart" + Compact Checkout Circle */
+            <motion.div
+              key="cart-wide"
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              className="flex w-full items-center gap-2"
             >
-              <Zap className="h-5 w-5" />
-            </motion.button>
-          </motion.div>
+              <motion.button
+                ref={attachCartRef ? cartBtnRef : undefined}
+                type="button"
+                whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                onClick={() => void triggerMergedAction("cart")}
+                disabled={purchaseShut || isAddingToCart}
+                style={HEADER_GLASS_STYLE}
+                className={cn(
+                  "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full px-4 text-[13.5px] font-bold tracking-tight text-foreground transition disabled:opacity-45",
+                  HEADER_GLASS_CLASS,
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="storify-slide-shimmer pointer-events-none absolute inset-0"
+                />
+                <ShoppingCart className="relative z-10 h-4 w-4 shrink-0" />
+                <span className="relative z-10 truncate">Add to Cart</span>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={reducedMotion ? undefined : { scale: 0.88 }}
+                onClick={() => void triggerMergedAction("buy")}
+                disabled={purchaseShut}
+                aria-label={swipeLabel}
+                style={HEADER_GLASS_STYLE}
+                className={cn(
+                  "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-foreground transition disabled:opacity-45",
+                  HEADER_GLASS_CLASS,
+                )}
+              >
+                <Zap className="h-5 w-5" />
+              </motion.button>
+            </motion.div>
+          )
         ) : (
-          /* Alternating Phase A: Compact Cart Circle + Expanded Full-Width "Swipe to Buy / Pre-Order" */
+          /* Alternating Phase A: Compact Cart Circle (shows live count if in cart) + Full-Width Header-Glassy "Swipe to Buy / Pre-Order" */
           <motion.div
             key="buy-wide"
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
@@ -657,16 +731,27 @@ export function ProductMobileBottomBar() {
                 ref={attachCartRef ? cartBtnRef : undefined}
                 type="button"
                 whileTap={reducedMotion ? undefined : { scale: 0.88 }}
-                onClick={() => void triggerMergedAction("cart")}
+                onClick={() => {
+                  if (isInCart) {
+                    setSpotlight("cart");
+                  } else {
+                    void triggerMergedAction("cart");
+                  }
+                }}
                 disabled={purchaseShut || isAddingToCart}
-                aria-label="Add to cart"
-                style={DOCK_GLASS_STYLE}
+                aria-label={isInCart ? "Go to cart or add more" : "Add to cart"}
+                style={HEADER_GLASS_STYLE}
                 className={cn(
                   "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full text-foreground transition-transform disabled:opacity-45",
-                  DOCK_GLASS_CLASS,
+                  HEADER_GLASS_CLASS,
                 )}
               >
                 <ShoppingCart className="h-5 w-5" />
+                {isInCart ? (
+                  <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background shadow-sm tabular-nums">
+                    {inCartQuantity}
+                  </span>
+                ) : null}
               </motion.button>
             ) : null}
 
@@ -697,20 +782,14 @@ export function ProductMobileBottomBar() {
 
   return (
     <>
-      {/* 1. INLINE (Unpinned) Mobile Glassy Purchase Block */}
+      {/* 1. INLINE (Unpinned) Mobile Purchase Block */}
       <div
         ref={inlineAnchorRef}
-        className="flex w-full flex-col gap-2.5 xl:hidden"
+        className="flex w-full flex-col gap-2 xl:hidden"
       >
-        {/* Clean Glassy Color / Size / Attributes Selector (no price, no "Select color" label) */}
+        {/* Boxless Color / Size / Attributes Horizontal Scroll Selector (no outer box, no More popup) */}
         {activeStep && !isMerged ? (
-          <div
-            style={DOCK_GLASS_STYLE}
-            className={cn(
-              "flex min-h-[48px] w-full items-center gap-1.5 rounded-full px-2 py-1.5",
-              DOCK_GLASS_CLASS,
-            )}
-          >
+          <div className="flex min-h-[38px] w-full items-center gap-1 py-0.5">
             {steps.length > 1 ? (
               <button
                 type="button"
@@ -738,11 +817,11 @@ export function ProductMobileBottomBar() {
                       : { opacity: 0, y: stepDir > 0 ? -10 : 10 }
                   }
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex w-full min-w-0 items-center justify-center gap-1.5"
+                  className="flex w-full min-w-0 items-center"
                 >
                   {activeStep.kind === "option" ? (
-                    <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-x-auto py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                      {activeStep.values.slice(0, 3).map((val) => {
+                    <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {activeStep.values.map((val) => {
                         const selected =
                           selectedOptions[activeStep.index] === val.value;
                         const isColor = isColorOptionName(activeStep.name);
@@ -773,23 +852,12 @@ export function ProductMobileBottomBar() {
                                 style={{ backgroundColor: swatch }}
                               />
                             ) : null}
-                            <span className="max-w-[84px] truncate">
+                            <span className="whitespace-nowrap">
                               {val.value}
                             </span>
                           </button>
                         );
                       })}
-
-                      {activeStep.values.length > 3 ? (
-                        <button
-                          type="button"
-                          onClick={() => setMoreOptionIndex(activeStep.index)}
-                          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-foreground/15 bg-foreground/[0.06] px-2.5 text-xs font-bold text-foreground transition hover:bg-foreground/12 active:scale-95"
-                        >
-                          <span>More</span>
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
                     </div>
                   ) : (
                     <div className="flex flex-1 items-center justify-center gap-2">
@@ -846,19 +914,19 @@ export function ProductMobileBottomBar() {
           </div>
         ) : null}
 
-        {/* Inline 15s Alternating Cart + Checkout Row */}
+        {/* Inline 15s Alternating Cart + Checkout Row (Header Glass Look) */}
         <div className="w-full">{renderActionRow(true)}</div>
 
-        {/* Inline 10s Rotating Glassy Info Pill (Earn Points <-> Buyer Protection) */}
+        {/* Boxless 10s Rotating Info Line with subtle black glow & `?` icon */}
         {!quoteOnly ? (
-          <RotatingInfoPill
+          <RotatingInfoLine
             amount={displayedPrice * quantity}
             preorderPurchase={preorderPurchase}
           />
         ) : null}
       </div>
 
-      {/* 2. SEPARATE FLOATING BOTTOM DOCK (appears ONLY once user scrolls past the inline block) */}
+      {/* 2. SEPARATE FLOATING BOTTOM DOCK (appears ONLY after scrolling past inline block, hides at/past Reviews) */}
       <AnimatePresence>
         {showFloatingDock ? (
           <motion.div
@@ -872,7 +940,7 @@ export function ProductMobileBottomBar() {
             <div className="pointer-events-auto flex w-full flex-col gap-1.5">
               {renderActionRow(false)}
               {!quoteOnly ? (
-                <RotatingInfoPill
+                <RotatingInfoLine
                   amount={displayedPrice * quantity}
                   preorderPurchase={preorderPurchase}
                 />
@@ -881,65 +949,6 @@ export function ProductMobileBottomBar() {
           </motion.div>
         ) : null}
       </AnimatePresence>
-
-      {/* 3. Glassy "More ▾" Bottom Sheet for Long Color / Variable Lists */}
-      <Sheet
-        open={moreOptionIndex !== null}
-        onOpenChange={(open) => {
-          if (!open) setMoreOptionIndex(null);
-        }}
-      >
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          className="rounded-t-[28px] border-t border-white/30 bg-background/88 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-background/85"
-        >
-          {moreStep ? (
-            <>
-              <SheetHeader className="p-0 pb-3 text-left">
-                <SheetTitle className="text-base font-bold tracking-tight text-foreground">
-                  {moreStep.name}
-                </SheetTitle>
-              </SheetHeader>
-              <div className="flex flex-wrap gap-2 py-1">
-                {moreStep.values.map((val) => {
-                  const selected =
-                    selectedOptions[moreStep.index] === val.value;
-                  const isColor = isColorOptionName(moreStep.name);
-                  const swatch = isColor
-                    ? getSwatchColor(val.value, val.colorCode)
-                    : null;
-                  return (
-                    <button
-                      key={val.value}
-                      type="button"
-                      onClick={() => {
-                        selectOptionValue(moreStep.index, val.value);
-                        setMoreOptionIndex(null);
-                      }}
-                      className={cn(
-                        "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition active:scale-95",
-                        selected
-                          ? "border-foreground bg-foreground text-background shadow-sm"
-                          : "border-border/70 bg-foreground/[0.06] text-foreground hover:bg-foreground/12",
-                      )}
-                    >
-                      {swatch ? (
-                        <span
-                          className="h-4 w-4 shrink-0 rounded-full border border-black/20"
-                          style={{ backgroundColor: swatch }}
-                        />
-                      ) : null}
-                      <span>{val.value}</span>
-                      {selected ? <Check className="h-3.5 w-3.5" /> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
     </>
   );
 }

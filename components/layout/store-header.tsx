@@ -2667,6 +2667,7 @@ function StoreHeaderBar({
       <div
         ref={stickyWrapperRef}
         data-sticky-header
+        data-mobile-header-visible={mobileHeaderVisible ? "true" : "false"}
         // Read by StoreChromeHeight: a floating bar takes no room, so a
         // full-height hero under it must measure the viewport, not the
         // viewport minus a header that is not there.

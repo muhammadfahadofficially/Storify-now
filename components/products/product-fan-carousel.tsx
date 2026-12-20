@@ -144,7 +144,7 @@ export function ProductFanCarousel({
     return diff;
   };
 
-  const showReviewsBadge = typeof rating === "number" && (rating > 0 || (reviewCount ?? 0) > 0);
+  const showReviewsBadge = typeof rating === "number";
 
   return (
     <div
@@ -154,7 +154,7 @@ export function ProductFanCarousel({
       className="relative mx-auto flex w-full max-w-full flex-col items-center overflow-x-clip px-2 select-none focus-visible:outline-none"
     >
       {/* Balanced 3D Fanned Card Stage — cards stay cleanly inside mobile viewport with zero side clipping */}
-      <div className="relative flex h-[332px] w-full items-center justify-center overflow-x-clip sm:h-[404px] lg:h-[452px]">
+      <div className="relative flex h-[346px] w-full items-center justify-center overflow-x-clip pb-3 sm:h-[416px] lg:h-[464px]">
         {media.map((item, index) => {
           const offset = getRelativeOffset(index);
           const absOffset = Math.abs(offset);
@@ -233,13 +233,13 @@ export function ProductFanCarousel({
                 }
               }}
               className={cn(
-                "absolute h-[292px] w-[66%] max-w-[266px] overflow-hidden rounded-[26px] border border-white/40 bg-background/85 shadow-[0_14px_34px_rgba(0,0,0,0.14)] backdrop-blur-md dark:border-white/15 dark:bg-card/85 dark:shadow-[0_0_24px_rgba(255,255,255,0.09)] sm:h-[360px] sm:max-w-[324px] lg:h-[408px] lg:max-w-[366px]",
+                "absolute h-[292px] w-[66%] max-w-[266px] overflow-visible rounded-[26px] border border-white/40 bg-background/85 shadow-[0_14px_34px_rgba(0,0,0,0.14)] backdrop-blur-md dark:border-white/15 dark:bg-card/85 dark:shadow-[0_0_24px_rgba(255,255,255,0.09)] sm:h-[360px] sm:max-w-[324px] lg:h-[408px] lg:max-w-[366px]",
                 isFront
                   ? "cursor-grab touch-pan-y active:cursor-grabbing"
                   : "cursor-pointer hover:opacity-95",
               )}
             >
-              <div className="relative h-full w-full">
+              <div className="relative h-full w-full overflow-hidden rounded-[26px]">
                 <GalleryMediaFrame
                   item={item}
                   kind={kind}
@@ -260,38 +260,44 @@ export function ProductFanCarousel({
                     -{discountPercentage}%
                   </Badge>
                 ) : null}
-
-                {/* Glassy Reviews Pill on front card (replaces old Expand icon) */}
-                {isFront && showReviewsBadge ? (
-                  <button
-                    type="button"
-                    aria-label="Jump to reviews"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const el = document.getElementById("reviews");
-                      if (el) {
-                        el.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }
-                    }}
-                    className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/45 bg-background/82 px-3 py-1.5 text-xs font-bold text-foreground shadow-[0_4px_16px_rgba(0,0,0,0.14)] backdrop-blur-xl transition hover:scale-105 active:scale-95 dark:border-white/20 dark:bg-black/65"
-                  >
-                    <Star
-                      className="h-3.5 w-3.5 shrink-0 fill-current text-(--store-rating,#a86500)"
-                      style={
-                        ratingColor
-                          ? { color: ratingColor, fill: ratingColor }
-                          : undefined
-                      }
-                    />
-                    <span className="tabular-nums">{rating.toFixed(1)}</span>
-                    {(reviewCount ?? 0) > 0 ? (
-                      <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
-                        ({reviewCount})
-                      </span>
-                    ) : null}
-                  </button>
-                ) : null}
               </div>
+
+              {/* Half-In / Half-Out Floating Rounded Reviews Pill on Bottom-Right with Gentle Up/Down Motion */}
+              {isFront && showReviewsBadge ? (
+                <motion.button
+                  type="button"
+                  aria-label="Open reviews"
+                  animate={reducedMotion ? undefined : { y: [0, -4.5, 0] }}
+                  transition={{
+                    duration: 3.4,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  whileTap={reducedMotion ? undefined : { scale: 0.94 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const el = document.getElementById("reviews");
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }
+                  }}
+                  style={{ backgroundColor: "rgb(var(--glass-surface-rgb) / 86%)" }}
+                  className="absolute -bottom-4 right-3 z-30 inline-flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-bold text-foreground shadow-[0_6px_20px_rgba(0,0,0,0.18)] backdrop-blur-xl transition-transform hover:scale-105 dark:border-white/20 dark:shadow-[0_6px_22px_rgba(0,0,0,0.5)]"
+                >
+                  <Star
+                    className="h-3.5 w-3.5 shrink-0 fill-current text-amber-500"
+                    style={
+                      ratingColor
+                        ? { color: ratingColor, fill: ratingColor }
+                        : undefined
+                    }
+                  />
+                  <span className="tabular-nums">{(rating ?? 0).toFixed(1)}</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
+                    ({reviewCount ?? 0})
+                  </span>
+                </motion.button>
+              ) : null}
             </motion.div>
           );
         })}

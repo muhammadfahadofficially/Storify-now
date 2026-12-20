@@ -364,7 +364,7 @@ export async function ProductDetails({
     content: ReactNode,
   ) => (
     <details
-      className="group/acc py-4 first:pt-0 last:pb-0"
+      className="group/acc py-2 first:pt-0 last:pb-0 lg:py-3.5"
       // Initial state only: the shopper's own toggles stay theirs.
       open={minimalFirstAccordion === key && vis.accordionOpenFirst}
     >
@@ -385,7 +385,7 @@ export async function ProductDetails({
           />
         )}
       </summary>
-      <div className="pt-3">{content}</div>
+      <div className="pt-2 lg:pt-3">{content}</div>
     </details>
   );
 
@@ -506,7 +506,7 @@ export async function ProductDetails({
       case "title":
         return (
           <h1
-            className="text-center text-xl font-bold tracking-tight text-foreground md:text-2xl lg:text-left"
+            className="line-clamp-2 text-center text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl md:text-2xl lg:text-left"
             style={typographyCss(typo.product)}
           >
             {product.name}
@@ -792,13 +792,15 @@ export async function ProductDetails({
                     (key) => key === "description" || key === "details",
                   );
                   const groupClassName = cn(
-                    "flex flex-col py-2.5 lg:py-(--pdp-group-pad) first:pt-0 last:pb-0",
+                    "flex flex-col py-1.5 lg:py-(--pdp-group-pad) first:pt-0 last:pb-0",
                     (accordionsOnly ||
                       keys[0] === "variants" ||
                       keys[0] === "quantity-cart") &&
                       "border-border lg:not-first:border-t",
                   );
-                  const groupStyle = { rowGap: accordionsOnly ? 0 : sty.itemGap };
+                  const groupStyle = {
+                    rowGap: accordionsOnly ? 0 : Math.min(sty.itemGap, 10),
+                  };
                   if (
                     infoCardForPreorder &&
                     rows.length === 1 &&
