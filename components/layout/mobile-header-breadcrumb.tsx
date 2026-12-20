@@ -166,7 +166,7 @@ export function MobileHeaderBreadcrumb({
             alt={current.label || "Brand"}
             width={164}
             height={42}
-            className="h-10 w-auto max-w-[160px] object-contain dark:brightness-0 dark:invert"
+            className="h-9 w-auto max-w-[148px] rounded-md object-contain"
           />
         ) : (
           <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-foreground/[0.06]">

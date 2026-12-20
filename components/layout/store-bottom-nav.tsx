@@ -94,9 +94,11 @@ export function StoreBottomNav({
   const isProductPage = isProductDetailPath(pathname);
   const { visible: scrollVisible } = useScrollReveal({
     enabled: (config.hideOnScroll || config.idleAutoHide) && !isMenuOpen && !isAccountOpen,
+    topOffset: 84,
+    threshold: 30,
     idleHideMs: config.idleAutoHide ? config.idleHideSeconds * 1000 : 0,
     showDelayMs: 0,
-    hideDelayMs: 160,
+    hideDelayMs: 120,
   });
 
   useEffect(() => {
@@ -232,7 +234,7 @@ export function StoreBottomNav({
   const within = (path: string) =>
     pathname === path || pathname.startsWith(`${path}/`);
 
-  const activeTabId = useMemo(() => {
+  const matchedTabId = useMemo(() => {
     if (isMenuOpen) {
       const menuTab = enabledTabs.find((tab) => tab.action === "menu");
       if (menuTab) return menuTab.id;
@@ -266,7 +268,7 @@ export function StoreBottomNav({
       }
     }
 
-    return enabledTabs[0]?.id ?? "";
+    return null;
   }, [
     enabledTabs,
     isMenuOpen,
@@ -312,8 +314,11 @@ export function StoreBottomNav({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, isProductPage, config.enabled, enabledTabs, isAuthenticated, dashboardHref, locale]);
 
-  // Disabled on product detail pages — ProductMobileBottomBar takes over with Add to Cart & Buy Now.
-  if (!config.enabled || tabItems.length === 0 || isProductPage) {
+  const activeTabId = matchedTabId ?? enabledTabs[0]?.id ?? "";
+
+  // Show Bottom Navigation ONLY on pages that belong to the Bottom Navigation tabs
+  // (hide on product details, privacy policy, terms, checkout, legal/info pages, etc.)
+  if (!config.enabled || tabItems.length === 0 || isProductPage || !matchedTabId) {
     return null;
   }
 

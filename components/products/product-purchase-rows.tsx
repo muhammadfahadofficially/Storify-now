@@ -288,18 +288,21 @@ export function PurchasePriceRow() {
             preorderPurchase ? "preorder" : inStock ? "in" : "out",
           )}
         >
-          <span className="relative inline-flex h-2 w-2 shrink-0 items-center justify-center">
+          <span
+            className={cn(
+              "relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full",
+              preorderPurchase
+                ? "bg-blue-500/20"
+                : inStock
+                  ? "bg-emerald-500/20"
+                  : "bg-red-500/20",
+            )}
+          >
             <motion.span
               aria-hidden="true"
-              className={cn("absolute inset-0 rounded-full", dotColorClass)}
-              animate={{ scale: [1, 2.35], opacity: [0.75, 0] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
-            />
-            <motion.span
-              aria-hidden="true"
-              className={cn("relative h-2 w-2 rounded-full", dotColorClass)}
-              animate={{ scale: [0.78, 1.22, 0.78] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+              className={cn("h-1.5 w-1.5 rounded-full will-change-transform", dotColorClass)}
+              animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.65, 1, 0.65] }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
             />
           </span>
           {preorderPurchase
@@ -1250,7 +1253,7 @@ export function PurchaseGallery({
       productName={product.name}
       selectedIndex={selectedImage}
       onSelect={setSelectedImage}
-      discountPercentage={vis.discountChipOnImage ? discountPercentage : 0}
+      discountPercentage={discountPercentage}
       layout={layout}
       stageBackground={sty.previewBackground || undefined}
       stageHeight={sty.previewHeight > 0 ? sty.previewHeight : undefined}
@@ -1269,8 +1272,8 @@ export function PurchaseGallery({
         carouselAutoPlay: vis.carouselAutoPlay,
         carouselAutoPlaySeconds: sty.carouselAutoPlaySeconds,
         viewerAutoZoom: vis.viewerAutoZoom,
-        rating: product.rating,
-        reviewCount: product.reviewCount,
+        rating: typeof product.rating === "number" ? product.rating : 0,
+        reviewCount: typeof product.reviewCount === "number" ? product.reviewCount : 0,
         ratingColor: sty.ratingColor || undefined,
       }}
     />

@@ -111,11 +111,15 @@ export function GlobalAmbientBackdrop() {
 
     const runScan = () => {
       if (cancelled) return;
+      // On product pages where ProductAmbientBackdrop drives the live palette,
+      // skip heavy DOM image scanning & main-thread canvas reads during scroll so scrolling stays 60/120fps!
+      if (productPaletteRef.current) {
+        setScrolledPastHero(false);
+        return;
+      }
       const y = window.scrollY || 0;
       const pastHero = y > 440;
       setScrolledPastHero(pastHero);
-
-      if (productPaletteRef.current && !pastHero) return;
 
       const img = pickVisibleImage();
       if (!img) {
@@ -154,10 +158,11 @@ export function GlobalAmbientBackdrop() {
     const secondPassId = window.setTimeout(runScan, 1100);
 
     const onScroll = () => {
+      if (productPaletteRef.current) return;
       const currentY = window.scrollY || 0;
-      if (Math.abs(currentY - lastScrollYRef.current) < 48) return;
+      if (Math.abs(currentY - lastScrollYRef.current) < 80) return;
       lastScrollYRef.current = currentY;
-      scheduleScan(360);
+      scheduleScan(500);
     };
     const onResize = () => scheduleScan(400);
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { DEVICES, resolveDimensions, responsivePaddingStyle, viewportStyle } from "@/lib/site-config/responsive-dimensions";
-import { type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Facebook,
   Instagram,
@@ -89,6 +90,54 @@ function withRiderLink(layout: FooterLayout, link: { label: string; href: string
       })),
     })),
   };
+}
+
+function FooterAccordionCard({
+  title,
+  headingStyle,
+  children,
+}: {
+  title: string;
+  headingStyle?: CSSProperties;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="w-full overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.035] shadow-[0_2px_12px_rgba(0,0,0,0.04)] backdrop-blur-md transition-colors dark:border-white/10 dark:bg-white/[0.04] md:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-semibold tracking-tight transition active:scale-[0.99]"
+        style={headingStyle}
+      >
+        <span>{title}</span>
+        <motion.span
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]"
+        >
+          <ChevronDown className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            key="accordion-body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="border-t border-foreground/8 px-4 pb-3.5 pt-2.5">
+              {children}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -343,7 +392,7 @@ export function StoreFooter({
           <Link
             key={item.id}
             href="/"
-            className="flex items-center gap-2"
+            className="flex w-full items-center justify-center gap-2 md:w-auto md:justify-start"
             style={inset}
           >
             {currentLogoUrl ? (
@@ -371,7 +420,7 @@ export function StoreFooter({
                   src={currentLogoUrl}
                   alt={footerLogoAlt || resolvedStoreName}
                   className={cn(
-                    "w-full object-contain object-left footer-responsive-logo-image",
+                    "w-full object-contain object-center md:object-left footer-responsive-logo-image",
                   )}
                   width={Math.round(logoWidths.desktop)}
                   height={Math.round(logoWidths.desktop / 4)}
@@ -396,7 +445,7 @@ export function StoreFooter({
         return (
           <p
             key={item.id}
-            className="max-w-xs text-sm text-muted-foreground"
+            className="mx-auto max-w-xs text-center text-sm text-muted-foreground md:mx-0 md:text-left"
             style={{ ...mutedStyle, ...inset }}
           >
             {item.text.trim() || resolvedFooterDescription}
@@ -433,19 +482,12 @@ export function StoreFooter({
         );
         return (
           <div key={item.id} className="w-full" style={inset}>
-            <details className="group/footer w-full rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3.5 py-2.5 backdrop-blur-md transition-colors open:bg-foreground/[0.05] md:hidden">
-              <summary
-                className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden"
-                style={headingStyle}
-              >
-                <span>{item.title || "Contact"}</span>
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 opacity-65 transition-transform duration-300 group-open/footer:rotate-180"
-                  aria-hidden="true"
-                />
-              </summary>
-              <div className="pt-2">{contactItems}</div>
-            </details>
+            <FooterAccordionCard
+              title={item.title || "Contact"}
+              headingStyle={headingStyle}
+            >
+              {contactItems}
+            </FooterAccordionCard>
             <div className="hidden space-y-2 md:block">
               {item.title ? (
                 <p className="font-semibold" style={headingStyle}>
@@ -498,23 +540,16 @@ export function StoreFooter({
           </ul>
         );
 
-        // Hostinger-style collapsible glass dropdown on mobile (line-by-line, tight spacing); expanded column on desktop
+        // Smooth animated collapsible glass dropdown on mobile; expanded column on desktop
         if (item.direction !== "row" && item.title) {
           return (
             <div key={item.id} style={inset} className="w-full">
-              <details className="group/footer w-full rounded-xl border border-foreground/10 bg-foreground/[0.03] px-3.5 py-2.5 backdrop-blur-md transition-colors open:bg-foreground/[0.05] md:hidden">
-                <summary
-                  className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden"
-                  style={headingStyle}
-                >
-                  <span>{item.title}</span>
-                  <ChevronDown
-                    className="h-4 w-4 shrink-0 opacity-65 transition-transform duration-300 group-open/footer:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <div className="pt-2">{linkList}</div>
-              </details>
+              <FooterAccordionCard
+                title={item.title}
+                headingStyle={headingStyle}
+              >
+                {linkList}
+              </FooterAccordionCard>
 
               <div className="hidden md:block">
                 <h4 className="mb-3 font-semibold" style={headingStyle}>
@@ -805,17 +840,7 @@ export function StoreFooter({
     return (
       <div
         key={row.id}
-        style={
-          row.borderTop
-            ? {
-                borderTopWidth: row.borderTop,
-                borderTopStyle: "solid",
-                borderTopColor:
-                  row.borderColor ||
-                  (activeColors ? "var(--footer-border)" : undefined),
-              }
-            : undefined
-        }
+        style={undefined}
       >
         {/* The page gutter (`px-4`) lives on this box and the row's own
             padding on the one inside it. They used to share one element, and
@@ -861,12 +886,11 @@ export function StoreFooter({
 
   return (
     <footer
-      className="border-t border-foreground/10 bg-transparent text-foreground backdrop-blur-[2px]"
+      className="border-0 bg-transparent text-foreground"
       style={{
         ...footerStyle,
         backgroundColor: "transparent",
         color: activeColors ? "var(--footer-text)" : undefined,
-        borderColor: activeColors ? "var(--footer-border)" : undefined,
       }}
     >
       {layout.rows.map(renderRow)}

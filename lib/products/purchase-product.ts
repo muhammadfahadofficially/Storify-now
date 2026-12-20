@@ -274,6 +274,7 @@ export type PurchaseProduct = {
   media: PurchaseMedia[];
   /** The picture a cart line and the pinned bar show. */
   previewImage: string;
+  rating: number;
   reviewCount: number;
 };
 
@@ -512,6 +513,7 @@ export function toPurchaseProduct(product: ProductPageProduct): PurchaseProduct 
     variants,
     media,
     previewImage: firstImageUrl(media, product.images || []),
-    reviewCount: product.reviewCount,
+    rating: typeof product.rating === "number" ? product.rating : 0,
+    reviewCount: typeof product.reviewCount === "number" ? product.reviewCount : 0,
   });
 }

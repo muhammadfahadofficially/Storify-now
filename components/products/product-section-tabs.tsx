@@ -83,6 +83,13 @@ export function ProductSectionTabs({
     if (!home || !bar) return;
 
     let frame = 0;
+    let lastStuck = false;
+    let lastReleased = false;
+    let lastTop = -1;
+    let lastLeft = -1;
+    let lastWidth = -1;
+    const cachedMarginX = parseFloat(getComputedStyle(bar).marginLeft) || 0;
+
     const update = () => {
       frame = 0;
       const header = document.querySelector<HTMLElement>(
@@ -93,7 +100,6 @@ export function ProductSectionTabs({
       const mobileHeaderHidden =
         isMobileViewport &&
         header?.getAttribute("data-mobile-header-visible") === "false";
-      // Follow the header's REAL visible state: glide right to top-2 (8px) whenever the mobile header hides!
       const offset =
         !mobileHeaderHidden && headerRect && headerRect.bottom > 4
           ? Math.round(headerRect.bottom) + 6
@@ -101,8 +107,6 @@ export function ProductSectionTabs({
       const homeRect = home.getBoundingClientRect();
       const barHeight = bar.offsetHeight;
       const isStuck = homeRect.top <= offset;
-      // The strip rides only as far as the reviews section. A template
-      // without one falls back to the details section — the old boundary.
       const bound =
         document.getElementById("reviews") ?? home.closest("section");
       const isReleased = Boolean(
@@ -112,24 +116,46 @@ export function ProductSectionTabs({
       );
 
       if (isStuck) {
-        // The bar's -mx-4 bleed still applies under position:fixed, so the
-        // measured slot width is widened by both margins to keep the fixed
-        // box exactly where the in-flow box was.
-        const marginX = parseFloat(getComputedStyle(bar).marginLeft) || 0;
-        home.style.height = `${barHeight}px`;
-        bar.style.position = "fixed";
-        bar.style.top = `${offset}px`;
-        bar.style.left = `${homeRect.left}px`;
-        bar.style.width = `${homeRect.width - 2 * marginX}px`;
-      } else {
+        const nextLeft = Math.round(homeRect.left);
+        const nextWidth = Math.round(homeRect.width - 2 * cachedMarginX);
+        if (!lastStuck) {
+          home.style.height = `${barHeight}px`;
+          bar.style.position = "fixed";
+        }
+        if (offset !== lastTop) {
+          bar.style.top = `${offset}px`;
+          lastTop = offset;
+        }
+        if (nextLeft !== lastLeft) {
+          bar.style.left = `${nextLeft}px`;
+          lastLeft = nextLeft;
+        }
+        if (nextWidth !== lastWidth) {
+          bar.style.width = `${nextWidth}px`;
+          lastWidth = nextWidth;
+        }
+      } else if (lastStuck) {
         home.style.height = "";
         bar.style.position = "";
         bar.style.top = "";
         bar.style.left = "";
         bar.style.width = "";
+        lastTop = -1;
+        lastLeft = -1;
+        lastWidth = -1;
       }
-      setStuck(isStuck && !isReleased);
-      setReleased(isReleased);
+
+      const nextStuck = isStuck && !isReleased;
+      if (nextStuck !== lastStuck) {
+        lastStuck = isStuck;
+        setStuck(nextStuck);
+      } else {
+        lastStuck = isStuck;
+      }
+      if (isReleased !== lastReleased) {
+        lastReleased = isReleased;
+        setReleased(isReleased);
+      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);

@@ -30,13 +30,11 @@ interface ProductBlurZoomViewerProps {
 }
 
 /**
- * Flagship Fullscreen Blur-Backdrop Image Viewer (Storify v3.2.9).
+ * Ergonomic Mobile-First Fullscreen Blur-Backdrop Image Viewer (Storify v3.3.4).
  *
- * - Replaces the standard modal popup with a full-viewport frosted blur stage.
- * - Image expands smoothly with spring physics while the page behind stays deeply blurred.
- * - Includes an Auto-Zoom toggle button + automatic 10-second idle Ken-Burns
- *   zoom-in / pan / zoom-out inspection loop.
- * - Any touch/tap on the image immediately stops Auto-Zoom and restores the default view.
+ * - TOP: Clean read-only info only (image counter + product title + Auto Zoom status).
+ * - BOTTOM: All interactive controls (Prev, Play/Pause Auto-Zoom, Zoom In/Out, Next, Close)
+ *   placed within effortless one-thumb reach on mobile.
  */
 export function ProductBlurZoomViewer({
   open,
@@ -73,7 +71,6 @@ export function ProductBlurZoomViewer({
     }, 10000);
   }, [open, autoZoomEnabled, reducedMotion, clearIdleTimer]);
 
-  // Reset zoom states whenever viewer opens/closes or image changes
   useEffect(() => {
     if (!open) {
       clearIdleTimer();
@@ -102,7 +99,6 @@ export function ProductBlurZoomViewer({
 
   const handleStageTouch = () => {
     if (autoZoomActive) {
-      // Touch stops auto-zoom immediately and restores clean default view
       stoppedAutoZoomRef.current = true;
       setAutoZoomActive(false);
       setManualZoom(false);
@@ -125,7 +121,7 @@ export function ProductBlurZoomViewer({
   };
 
   const glassBtnClass =
-    "inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/35 bg-background/75 text-foreground shadow-[0_6px_22px_rgba(0,0,0,0.18)] backdrop-blur-xl transition hover:scale-105 active:scale-90 dark:border-white/15 dark:bg-background/70 dark:shadow-[0_0_20px_rgba(255,255,255,0.12)]";
+    "inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-background/85 text-foreground shadow-[0_6px_20px_rgba(0,0,0,0.18)] backdrop-blur-xl transition hover:scale-105 active:scale-90 dark:border-white/20 dark:bg-zinc-900/80";
 
   return (
     <AnimatePresence>
@@ -137,83 +133,35 @@ export function ProductBlurZoomViewer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           onPointerDown={handleStageTouch}
-          className="fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden touch-none overscroll-none select-none bg-background/55 backdrop-blur-2xl dark:bg-black/65"
+          className="fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden touch-none overscroll-none select-none bg-background/60 backdrop-blur-2xl dark:bg-black/72"
         >
-          {/* Top Glass Controls Bar */}
+          {/* TOP: Information Only (no buttons at top for effortless one-hand mobile use) */}
           <div
-            className="absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 pb-2 pt-[calc(0.85rem+env(safe-area-inset-top))]"
-            onPointerDown={(e) => e.stopPropagation()}
+            className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-center gap-1.5 px-4 pb-2 pt-[calc(0.9rem+env(safe-area-inset-top))]"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-background/75 px-3.5 py-1.5 text-xs font-bold tabular-nums text-foreground shadow-sm backdrop-blur-xl dark:border-white/15">
-              <span>
+            <div className="inline-flex max-w-[90vw] items-center gap-2 rounded-full border border-border/50 bg-background/80 px-3.5 py-1.5 text-xs font-bold text-foreground shadow-sm backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900/80">
+              <span className="shrink-0 tabular-nums">
                 {safeIndex + 1} / {count}
               </span>
+              <span className="h-3 w-px shrink-0 bg-foreground/20" aria-hidden="true" />
+              <span className="truncate font-semibold text-foreground/85">
+                {productName}
+              </span>
               {autoZoomActive ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-500">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                  Auto Zoom
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-emerald-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Auto
                 </span>
               ) : null}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {autoZoomEnabled ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearIdleTimer();
-                    setManualZoom(false);
-                    setAutoZoomActive((prev) => !prev);
-                  }}
-                  aria-label={autoZoomActive ? "Stop auto zoom" : "Start auto zoom"}
-                  title={autoZoomActive ? "Stop auto zoom" : "Auto zoom"}
-                  className={cn(
-                    glassBtnClass,
-                    autoZoomActive && "border-emerald-500/50 text-emerald-500",
-                  )}
-                >
-                  {autoZoomActive ? (
-                    <Pause className="h-4 w-4" />
-                  ) : (
-                    <Play className="h-4 w-4" />
-                  )}
-                </button>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={() => {
-                  clearIdleTimer();
-                  setAutoZoomActive(false);
-                  setManualZoom((prev) => !prev);
-                }}
-                aria-label={manualZoom ? "Zoom out" : "Zoom in"}
-                className={glassBtnClass}
-              >
-                {manualZoom ? (
-                  <ZoomOut className="h-4 w-4" />
-                ) : (
-                  <ZoomIn className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close viewer"
-                className={glassBtnClass}
-              >
-                <X className="h-5 w-5" />
-              </button>
             </div>
           </div>
 
           {/* Fullscreen Zooming Media Stage */}
           <motion.div
             key={activeItem.id}
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.86 }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={
               autoZoomActive && !reducedMotion
                 ? {
@@ -229,7 +177,7 @@ export function ProductBlurZoomViewer({
                     y: 0,
                   }
             }
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.88 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             transition={
               autoZoomActive && !reducedMotion
                 ? {
@@ -261,7 +209,7 @@ export function ProductBlurZoomViewer({
                 scheduleAutoZoom();
               }
             }}
-            className="relative flex h-[76vh] w-[92vw] max-w-3xl cursor-zoom-in touch-none items-center justify-center overflow-hidden rounded-3xl"
+            className="relative flex h-[70vh] w-[92vw] max-w-3xl cursor-zoom-in touch-none items-center justify-center overflow-hidden rounded-3xl"
           >
             <GalleryMediaFrame
               item={activeItem}
@@ -274,52 +222,102 @@ export function ProductBlurZoomViewer({
             />
           </motion.div>
 
-          {/* Left / Right Navigation Arrows */}
-          {count > 1 ? (
-            <>
-              <button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => onSelect((safeIndex - 1 + count) % count)}
-                aria-label="Previous image"
-                className={cn(glassBtnClass, "absolute left-3 top-1/2 z-30 -translate-y-1/2")}
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => onSelect((safeIndex + 1) % count)}
-                aria-label="Next image"
-                className={cn(glassBtnClass, "absolute right-3 top-1/2 z-30 -translate-y-1/2")}
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </>
-          ) : null}
+          {/* BOTTOM: All Thumb-Reachable Action Buttons + Pagination Dots */}
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2.5 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2"
+          >
+            {count > 1 ? (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-border/50 bg-background/75 px-3 py-1.5 backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900/75">
+                {media.slice(0, 10).map((m, idx) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onSelect(idx)}
+                    aria-label={`View image ${idx + 1}`}
+                    className={cn(
+                      "h-1.5 rounded-full transition-all duration-300",
+                      idx === safeIndex
+                        ? "w-6 bg-foreground"
+                        : "w-1.5 bg-foreground/30 hover:bg-foreground/55",
+                    )}
+                  />
+                ))}
+              </div>
+            ) : null}
 
-          {/* Bottom Glassy Indicator Pills */}
-          {count > 1 ? (
-            <div
-              onPointerDown={(e) => e.stopPropagation()}
-              className="absolute bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-background/75 px-3.5 py-2 backdrop-blur-xl dark:border-white/15"
-            >
-              {media.slice(0, 10).map((m, idx) => (
+            <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/82 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl dark:border-white/18 dark:bg-zinc-900/82">
+              {count > 1 ? (
                 <button
-                  key={m.id}
                   type="button"
-                  onClick={() => onSelect(idx)}
-                  aria-label={`View image ${idx + 1}`}
+                  onClick={() => onSelect((safeIndex - 1 + count) % count)}
+                  aria-label="Previous image"
+                  className={glassBtnClass}
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+              ) : null}
+
+              {autoZoomEnabled ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearIdleTimer();
+                    setManualZoom(false);
+                    setAutoZoomActive((prev) => !prev);
+                  }}
+                  aria-label={autoZoomActive ? "Pause auto zoom" : "Play auto zoom"}
                   className={cn(
-                    "h-1.5 rounded-full transition-all duration-300",
-                    idx === safeIndex
-                      ? "w-6 bg-foreground"
-                      : "w-1.5 bg-foreground/30 hover:bg-foreground/55",
+                    glassBtnClass,
+                    autoZoomActive && "border-emerald-500/60 text-emerald-500",
                   )}
-                />
-              ))}
+                >
+                  {autoZoomActive ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => {
+                  clearIdleTimer();
+                  setAutoZoomActive(false);
+                  setManualZoom((prev) => !prev);
+                }}
+                aria-label={manualZoom ? "Zoom out" : "Zoom in"}
+                className={glassBtnClass}
+              >
+                {manualZoom ? (
+                  <ZoomOut className="h-4 w-4" />
+                ) : (
+                  <ZoomIn className="h-4 w-4" />
+                )}
+              </button>
+
+              {count > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => onSelect((safeIndex + 1) % count)}
+                  aria-label="Next image"
+                  className={glassBtnClass}
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close viewer"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition hover:opacity-90 active:scale-90"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
-          ) : null}
+          </div>
         </motion.div>
       ) : null}
     </AnimatePresence>

@@ -755,8 +755,8 @@ export async function ProductDetails({
                   (isFullWidthLayout
                     ? "-mx-[var(--store-content-inset,1rem)]"
                     : "-mx-[var(--store-content-inset,1rem)] lg:mr-0"),
-                // Cancels the page's own top space (product-main.tsx: pt-6 lg:pt-8).
-                bleedTop && "-mt-6 lg:-mt-8",
+                // Tighter mobile gap between Header and Product Images
+                bleedTop ? "-mt-6 lg:-mt-8" : "-mt-3 lg:mt-0",
               )}
             >
               <ProductIsland island="gallery" layout={galleryInternalLayout} />

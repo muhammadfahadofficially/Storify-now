@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { motion, useReducedMotion, type PanInfo } from "motion/react";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import {
   GalleryMediaFrame,
   getMediaKind,
@@ -22,25 +21,94 @@ interface ProductFanCarouselProps {
   onOpenFullscreen: () => void;
   /** Admin-controllable auto-play (default true). */
   autoPlay?: boolean;
-  /** Admin-controllable auto-play interval in seconds (5–15s, default 10s). */
+  /** Admin-controllable auto-play interval in seconds (10–15s, default 13s). */
   autoPlaySeconds?: number;
   /** Pause auto-play while fullscreen blur viewer is open. */
   paused?: boolean;
-  /** Rating & review count shown as a glassy Reviews pill on the front card. */
+  /** Rating & review count shown as a half-in/half-out floating pill on the front card. */
   rating?: number;
   reviewCount?: number;
   ratingColor?: string;
 }
 
 /**
- * 3D Fanned Card Stack Carousel for Product Pages (Storify v3.3.0).
+ * Hanging Cord ("Doori") Discount Tag with crisp typing-reveal effect on top-left of front card.
+ */
+function HangingDiscountTag({
+  percent,
+  active,
+  reducedMotion,
+}: {
+  percent: number;
+  active: boolean;
+  reducedMotion: boolean;
+}) {
+  const fullText = `-${percent}% OFF`;
+  const [typedLen, setTypedLen] = useState(fullText.length);
+
+  useEffect(() => {
+    if (reducedMotion || !active) {
+      setTypedLen(fullText.length);
+      return;
+    }
+    let idx = 0;
+    let pauseTimeout: number | null = null;
+    let stepInterval: number | null = null;
+
+    const runCycle = () => {
+      idx = 0;
+      setTypedLen(0);
+      stepInterval = window.setInterval(() => {
+        idx += 1;
+        setTypedLen(idx);
+        if (idx >= fullText.length) {
+          if (stepInterval !== null) window.clearInterval(stepInterval);
+          pauseTimeout = window.setTimeout(runCycle, 4200);
+        }
+      }, 95);
+    };
+
+    runCycle();
+    return () => {
+      if (stepInterval !== null) window.clearInterval(stepInterval);
+      if (pauseTimeout !== null) window.clearTimeout(pauseTimeout);
+    };
+  }, [fullText, active, reducedMotion]);
+
+  return (
+    <motion.div
+      aria-label={fullText}
+      animate={
+        reducedMotion || !active
+          ? undefined
+          : { rotate: [-2.2, 2.2, -2.2] }
+      }
+      transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+      style={{ transformOrigin: "top center" }}
+      className="pointer-events-none absolute left-3 top-0 z-30 flex flex-col items-center"
+    >
+      {/* Hanging cord ("doori") */}
+      <span className="h-3 w-[2px] rounded-full bg-store-sale/80 shadow-xs" />
+      {/* Tag body with tiny eyelet hole */}
+      <div className="relative -mt-0.5 flex items-center gap-1 rounded-xl rounded-tl-md bg-store-sale px-2.5 py-1 text-[11px] font-extrabold tracking-tight text-store-on-sale shadow-[0_6px_16px_rgba(0,0,0,0.22)] ring-1 ring-white/30">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/85 shadow-inner" />
+        <span className="min-w-[54px] whitespace-nowrap tabular-nums">
+          {fullText.slice(0, Math.max(1, typedLen))}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
+/**
+ * 3D Fanned Card Stack Carousel for Product Pages (Storify v3.3.4).
  *
- * - Zero side clipping: responsive width & compact fan offsets keep all visible
- *   fanned cards cleanly inside the mobile viewport without cutting off.
- * - 10-second default Auto-Play (Admin-configurable 5–15s), pausing immediately
- *   on any screen touch and resuming cleanly after idle.
- * - Displays a sleek frosted-glass Reviews badge on the active photo (replacing
- *   the old Expand icon); tapping the photo opens the fullscreen blur viewer.
+ * - Zero scroll lag / zero white compositor box: removed redundant backdrop-blur from fanned cards.
+ * - Viewport-aware: pauses auto-play & micro-animations automatically when scrolled out of view.
+ * - 13-second default Auto-Play (clamped 10–15s), pauses on touch and resumes cleanly.
+ * - Top-Left: Hanging ("doori") discount tag with typing effect (`-19% OFF`).
+ * - Bottom-Right (half-in / half-out): Floating rounded Rating pill with 5 animated stars,
+ *   average rating, total reviewers count (or classy "New" placeholder), clicking jumps to `#reviews`.
  */
 export function ProductFanCarousel({
   media,
@@ -52,13 +120,15 @@ export function ProductFanCarousel({
   imagePadding = -1,
   onOpenFullscreen,
   autoPlay = true,
-  autoPlaySeconds = 10,
+  autoPlaySeconds = 13,
   paused = false,
-  rating,
-  reviewCount,
+  rating = 0,
+  reviewCount = 0,
   ratingColor,
 }: ProductFanCarouselProps) {
   const reducedMotion = Boolean(useReducedMotion());
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [touchPaused, setTouchPaused] = useState(false);
   const resumeTimerRef = useRef<number | null>(null);
@@ -66,16 +136,34 @@ export function ProductFanCarousel({
   const count = media.length;
   const safeIndex = count > 0 ? ((selectedIndex % count) + count) % count : 0;
 
+  // Pause horizontal auto-play & badge animations automatically when scrolled out of viewport
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const clampedMs = Math.min(
+    15000,
+    Math.max(10000, Math.round((autoPlaySeconds || 13) * 1000)),
+  );
+
   const pauseOnInteraction = useCallback(() => {
     setTouchPaused(true);
     if (resumeTimerRef.current !== null) {
       window.clearTimeout(resumeTimerRef.current);
     }
-    const ms = Math.min(15000, Math.max(5000, Math.round(autoPlaySeconds * 1000)));
     resumeTimerRef.current = window.setTimeout(() => {
       setTouchPaused(false);
-    }, ms);
-  }, [autoPlaySeconds]);
+    }, clampedMs);
+  }, [clampedMs]);
 
   useEffect(() => {
     return () => {
@@ -93,17 +181,35 @@ export function ProductFanCarousel({
     [count, onSelect],
   );
 
-  // Auto-advance every 10s (Admin-configured 5–15s) when idle
+  // Auto-advance every 10–15s ONLY while visible in viewport and idle
   useEffect(() => {
-    if (!autoPlay || paused || touchPaused || isDragging || count <= 1 || reducedMotion) {
+    if (
+      !autoPlay ||
+      !inView ||
+      paused ||
+      touchPaused ||
+      isDragging ||
+      count <= 1 ||
+      reducedMotion
+    ) {
       return;
     }
-    const ms = Math.min(15000, Math.max(5000, Math.round(autoPlaySeconds * 1000)));
     const id = window.setInterval(() => {
       onSelect((safeIndex + 1) % count);
-    }, ms);
+    }, clampedMs);
     return () => window.clearInterval(id);
-  }, [autoPlay, autoPlaySeconds, paused, touchPaused, isDragging, count, reducedMotion, safeIndex, onSelect]);
+  }, [
+    autoPlay,
+    inView,
+    clampedMs,
+    paused,
+    touchPaused,
+    isDragging,
+    count,
+    reducedMotion,
+    safeIndex,
+    onSelect,
+  ]);
 
   const handleDragEnd = (
     _: MouseEvent | TouchEvent | PointerEvent,
@@ -144,17 +250,24 @@ export function ProductFanCarousel({
     return diff;
   };
 
-  const showReviewsBadge = typeof rating === "number";
+  const safeRating = typeof rating === "number" && Number.isFinite(rating) ? rating : 0;
+  const safeReviews = typeof reviewCount === "number" && Number.isFinite(reviewCount) ? reviewCount : 0;
+  const hasRealRating = safeRating > 0 || safeReviews > 0;
+  const filledStars = hasRealRating ? Math.round(safeRating) : 5;
 
   return (
     <div
+      ref={containerRef}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onPointerDown={pauseOnInteraction}
       className="relative mx-auto flex w-full max-w-full flex-col items-center overflow-x-clip px-2 select-none focus-visible:outline-none"
     >
-      {/* Balanced 3D Fanned Card Stage — cards stay cleanly inside mobile viewport with zero side clipping */}
-      <div className="relative flex h-[346px] w-full items-center justify-center overflow-x-clip pb-3 sm:h-[416px] lg:h-[464px]">
+      {/* Balanced 3D Fanned Card Stage — tight top spacing, zero stacked backdrop-blur lag */}
+      <div
+        style={{ transform: "translate3d(0,0,0)" }}
+        className="relative flex h-[318px] w-full items-start justify-center overflow-x-clip pt-1.5 sm:h-[388px] lg:h-[436px]"
+      >
         {media.map((item, index) => {
           const offset = getRelativeOffset(index);
           const absOffset = Math.abs(offset);
@@ -164,7 +277,6 @@ export function ProductFanCarousel({
           if (!isVisible) return null;
 
           const kind = getMediaKind(item);
-          // Tighter fan offsets so side cards never clip off the left/right edges on narrow phones
           const translateX =
             offset === 0
               ? "0%"
@@ -187,7 +299,7 @@ export function ProductFanCarousel({
                     ? 9.5
                     : -9.5;
           const scale = absOffset === 0 ? 1 : absOffset === 1 ? 0.89 : 0.8;
-          const opacity = absOffset === 0 ? 1 : absOffset === 1 ? 0.88 : 0.55;
+          const opacity = absOffset === 0 ? 1 : absOffset === 1 ? 0.9 : 0.6;
           const zIndex = 30 - absOffset * 10;
 
           return (
@@ -233,7 +345,7 @@ export function ProductFanCarousel({
                 }
               }}
               className={cn(
-                "absolute h-[292px] w-[66%] max-w-[266px] overflow-visible rounded-[26px] border border-white/40 bg-background/85 shadow-[0_14px_34px_rgba(0,0,0,0.14)] backdrop-blur-md dark:border-white/15 dark:bg-card/85 dark:shadow-[0_0_24px_rgba(255,255,255,0.09)] sm:h-[360px] sm:max-w-[324px] lg:h-[408px] lg:max-w-[366px]",
+                "absolute h-[288px] w-[68%] max-w-[272px] overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:h-[354px] sm:max-w-[324px] lg:h-[400px] lg:max-w-[366px]",
                 isFront
                   ? "cursor-grab touch-pan-y active:cursor-grabbing"
                   : "cursor-pointer hover:opacity-95",
@@ -254,20 +366,25 @@ export function ProductFanCarousel({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 rounded-[26px] ring-1 ring-inset ring-white/25 dark:ring-white/10"
                 />
-
-                {isFront && discountPercentage > 0 ? (
-                  <Badge className="absolute left-3 top-3 rounded-full bg-store-sale px-2.5 py-1 text-xs font-semibold text-store-on-sale shadow-sm hover:bg-store-sale">
-                    -{discountPercentage}%
-                  </Badge>
-                ) : null}
               </div>
 
-              {/* Half-In / Half-Out Floating Rounded Reviews Pill on Bottom-Right with Gentle Up/Down Motion */}
-              {isFront && showReviewsBadge ? (
+              {/* TOP-LEFT: Hanging ("Doori") Discount Tag with typing reveal */}
+              {isFront && discountPercentage > 0 ? (
+                <HangingDiscountTag
+                  percent={discountPercentage}
+                  active={inView}
+                  reducedMotion={reducedMotion}
+                />
+              ) : null}
+
+              {/* BOTTOM-RIGHT (Half-In / Half-Out): Floating Rounded Rating Pill with 5 Animated Stars */}
+              {isFront ? (
                 <motion.button
                   type="button"
                   aria-label="Open reviews"
-                  animate={reducedMotion ? undefined : { y: [0, -4.5, 0] }}
+                  animate={
+                    reducedMotion || !inView ? undefined : { y: [0, -4, 0] }
+                  }
                   transition={{
                     duration: 3.4,
                     repeat: Infinity,
@@ -281,21 +398,64 @@ export function ProductFanCarousel({
                       el.scrollIntoView({ behavior: "smooth", block: "start" });
                     }
                   }}
-                  style={{ backgroundColor: "rgb(var(--glass-surface-rgb) / 86%)" }}
-                  className="absolute -bottom-4 right-3 z-30 inline-flex items-center gap-1.5 rounded-full border border-border/60 px-3 py-1.5 text-xs font-bold text-foreground shadow-[0_6px_20px_rgba(0,0,0,0.18)] backdrop-blur-xl transition-transform hover:scale-105 dark:border-white/20 dark:shadow-[0_6px_22px_rgba(0,0,0,0.5)]"
+                  className="absolute -bottom-4 right-2.5 z-30 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] transition-transform hover:scale-105 dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
                 >
-                  <Star
-                    className="h-3.5 w-3.5 shrink-0 fill-current text-amber-500"
-                    style={
-                      ratingColor
-                        ? { color: ratingColor, fill: ratingColor }
-                        : undefined
-                    }
-                  />
-                  <span className="tabular-nums">{(rating ?? 0).toFixed(1)}</span>
-                  <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
-                    ({reviewCount ?? 0})
+                  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                    {Array.from({ length: 5 }).map((_, starIdx) => {
+                      const isFilled = hasRealRating && starIdx < filledStars;
+                      return (
+                        <motion.span
+                          key={`fan-star-${starIdx}`}
+                          animate={
+                            reducedMotion || !inView
+                              ? undefined
+                              : {
+                                  scale: [1, 1.18, 1],
+                                  opacity: isFilled ? [0.88, 1, 0.88] : [0.45, 0.72, 0.45],
+                                }
+                          }
+                          transition={{
+                            duration: 2.4,
+                            delay: starIdx * 0.18,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                          className="inline-flex"
+                        >
+                          <Star
+                            className={cn(
+                              "h-3 w-3 shrink-0",
+                              isFilled
+                                ? "fill-amber-400 text-amber-500"
+                                : hasRealRating
+                                  ? "fill-muted-foreground/20 text-muted-foreground/40"
+                                  : "fill-amber-400/20 text-amber-500/75",
+                            )}
+                            style={
+                              isFilled && ratingColor
+                                ? { color: ratingColor, fill: ratingColor }
+                                : undefined
+                            }
+                          />
+                        </motion.span>
+                      );
+                    })}
                   </span>
+
+                  {hasRealRating ? (
+                    <>
+                      <span className="tabular-nums text-foreground">
+                        {safeRating.toFixed(1)}
+                      </span>
+                      <span className="text-[10.5px] font-semibold text-muted-foreground tabular-nums">
+                        ({safeReviews})
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[10.5px] font-semibold text-muted-foreground">
+                      New · (0)
+                    </span>
+                  )}
                 </motion.button>
               ) : null}
             </motion.div>
@@ -311,7 +471,7 @@ export function ProductFanCarousel({
                 goTo(safeIndex - 1);
               }}
               aria-label="Previous image"
-              className="absolute left-2 z-40 hidden h-9 w-9 items-center justify-center rounded-full border border-border/50 bg-background/75 text-foreground shadow-md backdrop-blur-xl transition hover:scale-105 active:scale-90 sm:inline-flex"
+              className="absolute left-2 top-1/2 z-40 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border/50 bg-background/85 text-foreground shadow-md transition hover:scale-105 active:scale-90 sm:inline-flex"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -322,7 +482,7 @@ export function ProductFanCarousel({
                 goTo(safeIndex + 1);
               }}
               aria-label="Next image"
-              className="absolute right-2 z-40 hidden h-9 w-9 items-center justify-center rounded-full border border-border/50 bg-background/75 text-foreground shadow-md backdrop-blur-xl transition hover:scale-105 active:scale-90 sm:inline-flex"
+              className="absolute right-2 top-1/2 z-40 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border/50 bg-background/85 text-foreground shadow-md transition hover:scale-105 active:scale-90 sm:inline-flex"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -331,7 +491,7 @@ export function ProductFanCarousel({
       </div>
 
       {count > 1 ? (
-        <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-border/45 bg-background/65 px-3 py-1.5 backdrop-blur-xl dark:border-white/12 dark:bg-background/50">
+        <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-border/45 bg-background/80 px-3 py-1 dark:border-white/12 dark:bg-zinc-900/80">
           {count <= 8 ? (
             media.map((m, idx) => (
               <button
