@@ -2352,12 +2352,6 @@ body[data-store-theme]
   animation: storify-primary-gradient-shift 4.5s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .storify-primary-gradient-pill {
-    animation: none;
-  }
-}
-
 .store-surface hr,
 .store-surface [data-slot="separator"] {
   border-color: transparent !important;
@@ -2365,6 +2359,7 @@ body[data-store-theme]
   opacity: 0 !important;
   height: 0 !important;
 }
+
 
 .store-surface footer,
 .store-surface footer * {

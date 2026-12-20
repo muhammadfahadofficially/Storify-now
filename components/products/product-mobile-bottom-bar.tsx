@@ -599,7 +599,9 @@ type SpecStep =
   | { kind: "option"; index: number; name: string; values: { value: string; colorCode?: string }[] }
   | { kind: "quantity"; name: string };
 
-/** Inline mobile purchase controls. */
+/**
+ * Inline Mobile Glassy Purchase Block + Separate Floating Dock on Scroll.
+ */
 export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
   const router = useRouter();
@@ -625,7 +627,9 @@ export function ProductMobileBottomBar() {
     selectedImage,
   } = useProductPurchase();
 
+  const inlineAnchorRef = useRef<HTMLDivElement | null>(null);
   const cartBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [showFloatingDock, setShowFloatingDock] = useState(false);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDir, setStepDir] = useState<1 | -1>(1);
@@ -698,6 +702,45 @@ export function ProductMobileBottomBar() {
     }, 14000);
     return () => window.clearInterval(id);
   }, [canShowBoth, reducedMotion, isInteracting, cartStatus, buyStatus]);
+
+  // Show separate floating dock ONLY after scrolling past inline block, hide when Reviews tab/section is active
+  useEffect(() => {
+    let frame = 0;
+    const evaluate = () => {
+      frame = 0;
+      const anchor = inlineAnchorRef.current;
+      if (!anchor) return;
+      const scrolledPastInline = anchor.getBoundingClientRect().bottom < 0;
+
+      const reviewsEl = document.getElementById("reviews");
+      const reviewsVisible =
+        reviewsEl &&
+        reviewsEl.offsetParent !== null &&
+        reviewsEl.getBoundingClientRect().top <= window.innerHeight - 40;
+      const footerEl = document.querySelector("footer");
+      const reachedFooter = footerEl
+        ? footerEl.getBoundingClientRect().top <= window.innerHeight - 40
+        : false;
+
+      const next = scrolledPastInline && !reviewsVisible && !reachedFooter;
+      setShowFloatingDock((prev) => (prev === next ? prev : next));
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(evaluate);
+    };
+
+    evaluate();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("storify:product-tab-change", schedule);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("storify:product-tab-change", schedule);
+    };
+  }, []);
 
   const steps: SpecStep[] = useMemo(() => {
     const list: SpecStep[] = [];
@@ -1009,6 +1052,7 @@ export function ProductMobileBottomBar() {
     <>
       {/* 1. INLINE (Unpinned) Mobile Purchase Block */}
       <div
+        ref={inlineAnchorRef}
         className="flex w-full flex-col gap-1.5 xl:hidden"
       >
         {/* Boxless Color / Size / Attributes Horizontal Scroll Selector */}

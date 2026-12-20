@@ -201,7 +201,6 @@ export function ProductFanCarousel({
   const badgeDraggedRef = useRef(false);
   const [isDraggingRatingPill, setIsDraggingRatingPill] = useState(false);
   const [ratiosById, setRatiosById] = useState<Record<string, number>>({});
-  const [transparentById, setTransparentById] = useState<Record<string, boolean>>({});
 
   const count = media.length;
   const safeIndex = count > 0 ? ((selectedIndex % count) + count) % count : 0;
@@ -432,10 +431,7 @@ export function ProductFanCarousel({
                 }
               }}
               className={cn(
-                "absolute overflow-visible rounded-[26px] transition-[width,height,max-width,background-color,border-color,box-shadow] duration-300 ease-out",
-                transparentById[item.id]
-                  ? "border border-transparent bg-transparent shadow-none"
-                  : "border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]",
+                "absolute overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] transition-[width,height,max-width] duration-300 ease-out dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]",
                 (ratiosById[item.id] ?? frontRatio ?? 1) > 1.12
                   ? "h-[252px] w-[78%] max-w-[308px] sm:h-[312px] sm:max-w-[368px] lg:h-[354px] lg:max-w-[416px]"
                   : (ratiosById[item.id] ?? frontRatio ?? 1) < 0.88
@@ -459,40 +455,9 @@ export function ProductFanCarousel({
                     setRatiosById((prev) =>
                       prev[item.id] === ratio ? prev : { ...prev, [item.id]: ratio },
                     );
-                    // Detect genuine alpha transparency on corners so transparent PNGs float cleanly
-                    // while solid-background images always keep their crisp rounded card box.
-                    try {
-                      const canvas = document.createElement("canvas");
-                      canvas.width = 16;
-                      canvas.height = 16;
-                      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-                      if (ctx) {
-                        ctx.clearRect(0, 0, 16, 16);
-                        ctx.drawImage(target, 0, 0, 16, 16);
-                        const d = ctx.getImageData(0, 0, 16, 16).data;
-                        const cornerAlphas = [
-                          d[(0 * 16 + 0) * 4 + 3],
-                          d[(0 * 16 + 15) * 4 + 3],
-                          d[(15 * 16 + 0) * 4 + 3],
-                          d[(15 * 16 + 15) * 4 + 3],
-                        ];
-                        const transparentCorners = cornerAlphas.filter((a) => a < 235).length;
-                        const isTransparent = transparentCorners >= 3;
-                        setTransparentById((prev) =>
-                          prev[item.id] === isTransparent
-                            ? prev
-                            : { ...prev, [item.id]: isTransparent },
-                        );
-                      }
-                    } catch {
-                      // Cross-origin image without CORS alpha read: keep solid box safely
-                    }
                   }
                 }}
-                className={cn(
-                  "relative h-full w-full overflow-hidden rounded-[26px]",
-                  transparentById[item.id] && "drop-shadow-[0_14px_24px_rgba(0,0,0,0.22)]",
-                )}
+                className="relative h-full w-full overflow-hidden rounded-[26px]"
               >
                 <GalleryMediaFrame
                   item={item}
@@ -504,12 +469,10 @@ export function ProductFanCarousel({
                   hoverZoom={false}
                 />
 
-                {!transparentById[item.id] ? (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[26px] ring-1 ring-inset ring-white/25 dark:ring-white/10"
-                  />
-                ) : null}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-[26px] ring-1 ring-inset ring-white/25 dark:ring-white/10"
+                />
               </div>
 
               {/* TOP-LEFT: Hanging ("Doori") Discount Tag with stretchy cord & boundary snap-back */}
