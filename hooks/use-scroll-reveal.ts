@@ -10,6 +10,10 @@ export interface UseScrollRevealOptions {
   topOffset?: number;
   /** Minimum deliberate vertical scroll delta (px) before toggling visibility. Default: 28. */
   threshold?: number;
+  /** Optional scroll-DOWN delta (px) to hide. Falls back to `threshold`. */
+  hideThreshold?: number;
+  /** Optional scroll-UP delta (px) to reveal. Falls back to `threshold`. */
+  showThreshold?: number;
   /**
    * Optional idle timeout (ms). Only applies when scrolled past topOffset.
    */
@@ -39,6 +43,8 @@ export function useScrollReveal({
   enabled = true,
   topOffset = 84,
   threshold = 28,
+  hideThreshold,
+  showThreshold,
   idleHideMs = 0,
   showDelayMs = 0,
   hideDelayMs = 0,
@@ -156,13 +162,16 @@ export function useScrollReveal({
         }
         accumDeltaRef.current += delta;
 
-        if (accumDeltaRef.current >= threshold) {
-          // Deliberate scroll DOWN past topOffset -> hide smoothly
+        const downThresh = hideThreshold ?? threshold;
+        const upThresh = showThreshold ?? threshold;
+
+        if (accumDeltaRef.current >= downThresh) {
+          // Scroll DOWN past topOffset -> hide
           accumDeltaRef.current = 0;
           clearIdleTimer();
           applyVisibility(false);
-        } else if (accumDeltaRef.current <= -threshold) {
-          // Deliberate scroll UP -> reveal smoothly
+        } else if (accumDeltaRef.current <= -upThresh) {
+          // Scroll UP -> reveal
           accumDeltaRef.current = 0;
           applyVisibility(true);
           scheduleIdleHide();
@@ -201,7 +210,7 @@ export function useScrollReveal({
         rafRef.current = null;
       }
     };
-  }, [enabled, topOffset, threshold, idleHideMs, showDelayMs, hideDelayMs, revealOnEvent]);
+  }, [enabled, topOffset, threshold, hideThreshold, showThreshold, idleHideMs, showDelayMs, hideDelayMs, revealOnEvent]);
 
   return { visible: enabled ? visible : true, isAtTop };
 }

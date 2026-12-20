@@ -616,10 +616,32 @@ function StoreHeaderBar({
   const mobileReducedMotion = Boolean(useReducedMotion());
   const { visible: mobileHeaderVisible } = useScrollReveal({
     enabled: mobileHideOnScroll && !isOpen && !isCartOpen && !mobileSearchOpen,
-    showDelayMs: 160,
+    topOffset: 48,
+    hideThreshold: 20,
+    showThreshold: 88,
+    showDelayMs: 120,
     hideDelayMs: 0,
     revealOnEvent: CART_FLY_EVENT,
   });
+
+  // Prefetch quick header orb destinations so tapping Notifications/Favourites is instant
+  useEffect(() => {
+    const routes = [
+      `/${locale}/account/notifications`,
+      `/${locale}/account/wishlist`,
+      `/${locale}/account`,
+    ];
+    const id = window.setTimeout(() => {
+      for (const r of routes) {
+        try {
+          router.prefetch(r);
+        } catch {
+          // Ignore prefetch errors
+        }
+      }
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [locale, router]);
 
   // Pure neutral frosted glass on header capsules (v3.2.7: adaptive color lives on the full page background, never on the header)
   const mobileCapsuleBgStyle: CSSProperties = {

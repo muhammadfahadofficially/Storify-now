@@ -57,10 +57,9 @@ function formatOrbCount(count: number): string {
  * Box 3 of the 3-box floating mobile header.
  * - Clean circle with ZERO dots/hints inside.
  * - Includes Notifications & Favourites icons alongside Cart, Search, Theme, and Menu.
- * - Cycles automatically every 10s (configurable in Admin).
- * - Swipe UP or DOWN with finger to immediately switch to the next/previous icon.
- * - Count badge (1..999+) only peeks in with a light animation while its matching
- *   icon is on screen, then gently fades away so the header stays calm and uncluttered.
+ * - Lively micro-animations on Bell (ring), Heart (pulse), Cart (tilt), and Theme (rotate).
+ * - Count badge (1..999+) stays visible for as long as its matching icon is on screen,
+ *   and smoothly animates away when the orb switches to another icon.
  */
 export function MobileHeaderActionOrb({
   actions,
@@ -93,7 +92,6 @@ export function MobileHeaderActionOrb({
   const [direction, setDirection] = useState<1 | -1>(1);
   const [forcedCartUntil, setForcedCartUntil] = useState(false);
   const [cartBounceKey, setCartBounceKey] = useState(0);
-  const [badgeVisible, setBadgeVisible] = useState(false);
 
   const pointerStartY = useRef<number | null>(null);
   const didSwipe = useRef(false);
@@ -111,7 +109,7 @@ export function MobileHeaderActionOrb({
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (cancelled || !payload) return;
-        const unread = Number(payload?.data?.unreadCount ?? 0);
+        const unread = Number(payload?.data?.unreadCount ?? payload?.counts?.unread ?? 0);
         if (Number.isFinite(unread) && unread > 0) {
           setNotifCount(Math.floor(unread));
         } else {
@@ -136,7 +134,6 @@ export function MobileHeaderActionOrb({
       if (act.enabled) merged.push(act);
     }
 
-    // Auto-include Notifications & Favourites after Cart if not already configured
     const extras: MobileHeaderOrbAction[] = [];
     if (!hasNotifConfig) {
       extras.push({
@@ -184,7 +181,7 @@ export function MobileHeaderActionOrb({
     ? { id: "__cart_fly__", type: "cart", icon: "cart", label: "Cart", enabled: true }
     : effectiveActions[safeIndex];
 
-  // Count belongs ONLY to the icon currently visible on screen
+  // Count belongs ONLY to the icon currently visible on screen — stays visible until this icon cycles out!
   const activeCount = useMemo(() => {
     if (!activeAction) return 0;
     if (forcedCartUntil || activeAction.type === "cart") return cartCount;
@@ -193,19 +190,7 @@ export function MobileHeaderActionOrb({
     return 0;
   }, [activeAction, forcedCartUntil, cartCount, notifCount, wishlistCount]);
 
-  // Ephemeral badge: animate in gently when this icon appears (or count updates), then fade away
   const activeActionKey = activeAction ? `${activeAction.id}-${activeAction.type}` : "none";
-  useEffect(() => {
-    if (activeCount <= 0) {
-      setBadgeVisible(false);
-      return;
-    }
-    setBadgeVisible(true);
-    const hideTimer = window.setTimeout(() => {
-      setBadgeVisible(false);
-    }, 2600);
-    return () => window.clearTimeout(hideTimer);
-  }, [activeActionKey, activeCount, cartBounceKey]);
 
   // Listen for fly-to-cart events: switch Box 3 immediately to Cart with spring bounce & badge
   useEffect(() => {
@@ -319,21 +304,74 @@ export function MobileHeaderActionOrb({
     runAction(activeAction);
   };
 
-  const renderGlyph = (act: EffectiveAction, iconClass: string) => {
-    if (act.id === "__cart_fly__") {
-      return <ShoppingCart className={iconClass} aria-hidden="true" />;
-    }
-    if (act.type === "share") {
-      return <Share2 className={iconClass} aria-hidden="true" />;
-    }
-    if (act.type === "theme") {
-      return isDark ? (
-        <Sun className={iconClass} aria-hidden="true" />
+  const renderAnimatedGlyph = (act: EffectiveAction, iconClass: string) => {
+    const glyph =
+      act.id === "__cart_fly__" ? (
+        <ShoppingCart className={iconClass} aria-hidden="true" />
+      ) : act.type === "share" ? (
+        <Share2 className={iconClass} aria-hidden="true" />
+      ) : act.type === "theme" ? (
+        isDark ? (
+          <Sun className={iconClass} aria-hidden="true" />
+        ) : (
+          <Moon className={iconClass} aria-hidden="true" />
+        )
       ) : (
-        <Moon className={iconClass} aria-hidden="true" />
+        <IconLibraryGlyph name={act.icon} className={iconClass} />
+      );
+
+    if (reducedMotion) return glyph;
+
+    if (act.type === "notifications") {
+      return (
+        <motion.span
+          className="inline-flex origin-top items-center justify-center"
+          animate={{ rotate: [0, -14, 12, -8, 6, 0] }}
+          transition={{ duration: 0.9, repeat: notifCount > 0 ? Infinity : 0, repeatDelay: 2.2, ease: "easeInOut" }}
+        >
+          {glyph}
+        </motion.span>
       );
     }
-    return <IconLibraryGlyph name={act.icon} className={iconClass} />;
+
+    if (act.type === "wishlist") {
+      return (
+        <motion.span
+          className="inline-flex items-center justify-center"
+          animate={{ scale: [1, 1.18, 0.96, 1.12, 1] }}
+          transition={{ duration: 0.95, repeat: wishlistCount > 0 ? Infinity : 0, repeatDelay: 2.0, ease: "easeInOut" }}
+        >
+          {glyph}
+        </motion.span>
+      );
+    }
+
+    if (act.type === "cart" || act.id === "__cart_fly__") {
+      return (
+        <motion.span
+          className="inline-flex items-center justify-center"
+          animate={{ x: [0, 2, -1.5, 1, 0], rotate: [0, -6, 4, 0] }}
+          transition={{ duration: 0.8, repeat: cartCount > 0 ? Infinity : 0, repeatDelay: 2.6, ease: "easeInOut" }}
+        >
+          {glyph}
+        </motion.span>
+      );
+    }
+
+    if (act.type === "theme") {
+      return (
+        <motion.span
+          className="inline-flex items-center justify-center"
+          initial={{ rotate: -45, scale: 0.8 }}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 360, damping: 22 }}
+        >
+          {glyph}
+        </motion.span>
+      );
+    }
+
+    return glyph;
   };
 
   const badgeAriaLabel =
@@ -352,8 +390,8 @@ export function MobileHeaderActionOrb({
           ? { scale: [1, 1.16, 0.95, 1] }
           : undefined
       }
-      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-      whileTap={reducedMotion ? undefined : { scale: 0.88 }}
+      transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+      whileTap={reducedMotion ? undefined : { scale: 0.9 }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -386,16 +424,16 @@ export function MobileHeaderActionOrb({
             transition={{ type: "spring", stiffness: 460, damping: 30 }}
             className="inline-flex items-center justify-center"
           >
-            {renderGlyph(activeAction, ORB_ICON_CLASS[size])}
+            {renderAnimatedGlyph(activeAction, ORB_ICON_CLASS[size])}
           </motion.span>
         ) : null}
       </AnimatePresence>
 
-      {/* Ephemeral Animated Count Badge (appears gently only while its icon is on screen, then fades out) */}
-      <AnimatePresence>
-        {badgeVisible && activeCount > 0 ? (
+      {/* Persistent-while-active Count Badge (stays visible until this icon switches out) */}
+      <AnimatePresence mode="wait">
+        {activeCount > 0 ? (
           <motion.span
-            key={`badge-${activeActionKey}-${activeCount}`}
+            key={`badge-${activeActionKey}`}
             aria-label={badgeAriaLabel}
             initial={
               reducedMotion
@@ -412,7 +450,7 @@ export function MobileHeaderActionOrb({
                 ? { opacity: 0 }
                 : { opacity: 0, scale: 0.65, y: -3 }
             }
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="pointer-events-none absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold leading-none text-background shadow-sm ring-2 ring-background/90"
           >
             {formatOrbCount(activeCount)}

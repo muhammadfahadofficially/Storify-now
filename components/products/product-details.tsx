@@ -779,7 +779,7 @@ export async function ProductDetails({
                     (accordionsOnly ||
                       keys[0] === "variants" ||
                       keys[0] === "quantity-cart") &&
-                      "border-border lg:not-first:border-t",
+                      "border-0",
                   );
                   const groupStyle = {
                     rowGap: accordionsOnly ? 0 : Math.min(sty.itemGap, 10),
@@ -831,7 +831,7 @@ export async function ProductDetails({
             </div>
           </div>
 
-          <section className="py-8">
+          <section className="pb-6 pt-1 lg:py-6">
             {vis.sectionTabs ? (
               <ProductIsland island="tabs" sectionTargets={sectionTargets} />
             ) : null}

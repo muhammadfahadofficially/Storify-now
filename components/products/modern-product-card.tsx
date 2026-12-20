@@ -15,7 +15,7 @@ import {
   MapPin,
   Store,
 } from "lucide-react";
-import { memo, useRef, useState, useCallback } from "react";
+import { memo, useRef, useState, useCallback, useEffect } from "react";
 import { useSponsoredTracking } from "@/components/store/sponsored-tracker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppImage } from "@/components/ui/app-image";
@@ -133,6 +133,43 @@ interface ModernProductCardProps {
  */
 const CARD_IMAGE_SIZES_BELOW_LG = "(max-width: 640px) 46vw, (max-width: 1024px) 32vw";
 const CARD_IMAGE_SIZES = `${CARD_IMAGE_SIZES_BELOW_LG}, 25vw`;
+
+function TypingBadgeText({ text }: { text: string }) {
+  const [len, setLen] = useState(text.length);
+
+  useEffect(() => {
+    if (!text) return;
+    let idx = 0;
+    let stepTimer: number | null = null;
+    let pauseTimer: number | null = null;
+
+    const run = () => {
+      idx = 0;
+      setLen(1);
+      stepTimer = window.setInterval(() => {
+        idx += 1;
+        setLen(idx);
+        if (idx >= text.length) {
+          if (stepTimer !== null) window.clearInterval(stepTimer);
+          pauseTimer = window.setTimeout(run, 4200);
+        }
+      }, 95);
+    };
+
+    const startTimer = window.setTimeout(run, 350);
+    return () => {
+      window.clearTimeout(startTimer);
+      if (stepTimer !== null) window.clearInterval(stepTimer);
+      if (pauseTimer !== null) window.clearTimeout(pauseTimer);
+    };
+  }, [text]);
+
+  return (
+    <span className="inline-block whitespace-nowrap tabular-nums">
+      {text.slice(0, Math.max(1, len))}
+    </span>
+  );
+}
 
 function getPreorderRemaining(preorder?: ProductPreorder) {
   const limit = Number(preorder?.limit || 0);
@@ -583,14 +620,19 @@ export const ModernProductCard = memo(function ModernProductCard({
 
       if (quoteOnly || isUnavailable || isAddingToCart) return;
 
-      if (needsVariantSelection) {
-        if (openQuickView) {
-          openQuickView(product);
-        } else {
-          router.push(`/products/${product.slug}`);
-        }
-        return;
-      }
+      // Pick the first available variant directly (no Quick View popup needed)
+      const chosenVariant =
+        onlyVariant ??
+        product.variants?.find(
+          (v) =>
+            v.isActive !== false &&
+            getPurchasableQuantity(product, v.stock) >= quantityPolicy.minOrderQuantity,
+        ) ??
+        product.variants?.find(
+          (v) => v.isActive !== false && isPreorderOpen(v.preorder ?? product.preorder, now),
+        ) ??
+        product.variants?.find((v) => v.isActive !== false) ??
+        product.variants?.[0];
 
       // Capture tap origin before async call so fly-to-header launches from exact button center
       const originRect = (e.currentTarget as HTMLElement | null)?.getBoundingClientRect();
@@ -598,28 +640,29 @@ export const ModernProductCard = memo(function ModernProductCard({
       // A product sold in a minimum or in packs goes in as its minimum — the
       // card has no stepper, and one unit would only be refused.
       const quantity = quantityPolicy.minOrderQuantity;
+      const chosenPrice = chosenVariant?.price ?? priceRange.min;
       setIsAddingToCart(true);
       try {
         await addItem({
           productId: product._id,
-          variantId: onlyVariant?._id,
-          name: onlyVariant
-            ? `${product.name} - ${onlyVariant.name}`
+          variantId: chosenVariant?._id,
+          name: chosenVariant
+            ? `${product.name} - ${chosenVariant.name}`
             : product.name,
-          price: onlyVariant?.price ?? priceRange.min,
+          price: chosenPrice,
           image: cartImage,
           quantity,
         });
         trackAddToCart({
           currency: currency.code,
-          value: (onlyVariant?.price ?? priceRange.min) * quantity,
+          value: chosenPrice * quantity,
           items: [
             {
               item_id: String(product._id),
-              meta_id: metaContentId(product._id, onlyVariant?._id),
+              meta_id: metaContentId(product._id, chosenVariant?._id),
               item_name: product.name,
-              item_variant: onlyVariant?._id,
-              price: onlyVariant?.price ?? priceRange.min,
+              item_variant: chosenVariant?._id,
+              price: chosenPrice,
               quantity,
             },
           ],
@@ -806,6 +849,7 @@ export const ModernProductCard = memo(function ModernProductCard({
             style={{
               ...cardPreviewStageCss(cardStyle),
               ...cardPreviewBorderCss(cardStyle),
+              borderRadius: Math.max(Number(cardStyle.previewRadius) || 0, 20),
             }}
           >
             {stageMedia ? (
@@ -864,13 +908,13 @@ export const ModernProductCard = memo(function ModernProductCard({
                   </span>
                 )}
                 {vis.discountChipOnImage && discountPercentage > 0 && (
-                    <span className="inline-flex items-center rounded-full bg-white px-2 py-1 text-xs font-semibold text-store-sale-text shadow-sm ring-1 ring-black/5 dark:bg-muted dark:font-bold dark:ring-white/10">
-                      -{discountPercentage}%
+                    <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-store-sale-text shadow-sm ring-1 ring-black/5 dark:bg-muted dark:font-bold dark:ring-white/10">
+                      <TypingBadgeText text={`-${discountPercentage}%`} />
                     </span>
                   )}
                 {preorderAvailable ? (
                   <span className="inline-flex items-center rounded-full bg-status-info px-2.5 py-1 text-xs font-medium text-status-on-info shadow-sm">
-                    {preorderLabel}
+                    <TypingBadgeText text={preorderLabel} />
                   </span>
                 ) : null}
                 {/* Always shown on touch — "out of stock" in particular is
@@ -887,7 +931,7 @@ export const ModernProductCard = memo(function ModernProductCard({
                       !product.sponsored &&
                       discountPercentage <= 0 && (
                         <span className="inline-flex items-center rounded-full bg-highlight px-2.5 py-1 text-xs font-medium text-highlight-foreground shadow-sm">
-                          {t("common.featured")}
+                          <TypingBadgeText text={t("common.featured")} />
                         </span>
                       )}
                     {isUnavailable && (
@@ -974,28 +1018,23 @@ export const ModernProductCard = memo(function ModernProductCard({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                {...(needsVariantSelection ? quickViewIntent : {})}
                 disabled={isAddingToCart}
                 aria-label={
-                  needsVariantSelection
-                    ? chooseOptionsLabel
-                    : preorderPurchaseAvailable
-                      ? preorderNowLabel
-                      : t("common.addToCart")
+                  preorderPurchaseAvailable
+                    ? preorderNowLabel
+                    : t("common.addToCart")
                 }
                 className={cn(
-                  "absolute bottom-2 right-2 z-10 grid h-9 w-9 place-items-center rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.22)] transition-all duration-300 before:absolute before:-inset-1.5 before:content-[''] hover:scale-105 active:scale-90",
+                  "absolute bottom-1.5 right-1.5 z-10 grid h-9 w-9 place-items-center rounded-full transition-all duration-300 before:absolute before:-inset-1.5 before:content-[''] hover:scale-105 active:scale-90",
                   justAddedToCart
-                    ? "bg-emerald-500 text-white scale-105 shadow-[0_6px_18px_rgba(16,185,129,0.45)]"
-                    : "border border-white/45 bg-background/85 text-foreground backdrop-blur-xl hover:bg-background dark:border-white/15",
+                    ? "scale-105 border border-emerald-400/60 bg-emerald-500 text-white shadow-[0_0_14px_rgba(16,185,129,0.5)]"
+                    : "border border-black/20 bg-background/90 text-foreground shadow-[0_0_12px_rgba(0,0,0,0.28),0_4px_12px_rgba(0,0,0,0.2)] backdrop-blur-xl hover:bg-background dark:border-white/25 dark:shadow-[0_0_14px_rgba(0,0,0,0.7)]",
                 )}
               >
                 {isAddingToCart ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : justAddedToCart ? (
                   <Check className="h-4 w-4" strokeWidth={3} />
-                ) : needsVariantSelection ? (
-                  <ChevronRight className="h-4 w-4" />
                 ) : (
                   <ShoppingCart className="h-4 w-4" />
                 )}
@@ -1414,7 +1453,7 @@ export const ModernProductCard = memo(function ModernProductCard({
           "lg:border-b lg:border-border/70 lg:pb-5 lg:last:border-b-0 lg:last:pb-0",
         className,
       )}
-      style={{ gap: cardStyle.groupGap, ...cardChromeCss(cardStyle) }}
+      style={{ gap: cardStyle.groupGap, ...cardChromeCss(cardStyle), borderRadius: Math.max(Number(cardStyle.cardRadius) || 0, 20) }}
     >
       {listView ? (
         // List view: the group holding the picture becomes a fixed column

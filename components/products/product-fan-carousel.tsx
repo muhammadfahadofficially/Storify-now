@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { motion, useReducedMotion, type PanInfo } from "motion/react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "motion/react";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -38,13 +38,30 @@ function HangingDiscountTag({
   percent,
   active,
   reducedMotion,
+  boundsRef,
 }: {
   percent: number;
   active: boolean;
   reducedMotion: boolean;
+  boundsRef: RefObject<HTMLDivElement | null>;
 }) {
   const fullText = `-${percent}% OFF`;
   const [typedLen, setTypedLen] = useState(fullText.length);
+  const [dragging, setDragging] = useState(false);
+
+  const tagX = useMotionValue(0);
+  const tagY = useMotionValue(0);
+  const baseCordLen = 14;
+
+  // Dynamic stretchy cord anchored strictly at the top edge of the carousel card
+  const cordLength = useTransform([tagX, tagY], ([xVal, yVal]: number[]) => {
+    const clampedY = Math.max(0, yVal);
+    return Math.hypot(xVal, baseCordLen + clampedY);
+  });
+  const cordAngle = useTransform([tagX, tagY], ([xVal, yVal]: number[]) => {
+    const clampedY = Math.max(0, yVal);
+    return -(Math.atan2(xVal, baseCordLen + clampedY) * 180) / Math.PI;
+  });
 
   useEffect(() => {
     if (reducedMotion || !active) {
@@ -75,34 +92,77 @@ function HangingDiscountTag({
     };
   }, [fullText, active, reducedMotion]);
 
+  const snapBack = useCallback(() => {
+    setDragging(false);
+    animate(tagX, 0, { type: "spring", stiffness: 520, damping: 24 });
+    animate(tagY, 0, { type: "spring", stiffness: 520, damping: 24 });
+  }, [tagX, tagY]);
+
   return (
-    <motion.div
+    <div
       aria-label={fullText}
-      drag={!reducedMotion}
-      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
-      dragElastic={0.68}
-      dragTransition={{ bounceStiffness: 420, bounceDamping: 18 }}
-      whileDrag={reducedMotion ? undefined : { scale: 1.08, cursor: "grabbing" }}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      animate={
-        reducedMotion || !active
-          ? undefined
-          : { rotate: [-2.2, 2.2, -2.2] }
-      }
-      transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
-      style={{ transformOrigin: "top center" }}
-      className="pointer-events-auto absolute left-3 top-0 z-30 flex cursor-grab touch-none flex-col items-center active:cursor-grabbing"
+      className="pointer-events-none absolute left-3 top-0 z-30 flex flex-col items-center"
     >
-      {/* Hanging cord ("doori") */}
-      <span className="h-3 w-[2px] rounded-full bg-store-sale/80 shadow-xs" />
-      {/* Clean tag body without dot */}
-      <div className="relative -mt-0.5 flex items-center justify-center rounded-xl rounded-tl-md bg-store-sale px-2.5 py-1 text-[11px] font-extrabold tracking-tight text-store-on-sale shadow-[0_6px_16px_rgba(0,0,0,0.22)] ring-1 ring-white/30">
+      {/* Anchored top stretchy cord ("doori") — stretches longer as you pull, never moves upward */}
+      <motion.span
+        aria-hidden="true"
+        style={{
+          height: cordLength,
+          rotate: cordAngle,
+          transformOrigin: "top center",
+        }}
+        className="pointer-events-none absolute left-1/2 top-0 w-[2px] -translate-x-1/2 rounded-full bg-store-sale/85 shadow-xs"
+      />
+
+      {/* Draggable tag body (never goes above top, snaps straight back if pulled outside carousel) */}
+      <motion.div
+        drag={!reducedMotion}
+        dragConstraints={{ left: -12, right: 180, top: 0, bottom: 180 }}
+        dragElastic={0.18}
+        dragMomentum={false}
+        onDragStart={() => setDragging(true)}
+        onDrag={(event) => {
+          if (tagY.get() < 0) tagY.set(0);
+          const rect = boundsRef.current?.getBoundingClientRect();
+          if (rect) {
+            const pt =
+              "touches" in event && (event as TouchEvent).touches.length > 0
+                ? (event as TouchEvent).touches[0]
+                : (event as PointerEvent | MouseEvent);
+            if (
+              pt &&
+              (pt.clientX < rect.left + 4 ||
+                pt.clientX > rect.right - 4 ||
+                pt.clientY < rect.top + 4 ||
+                pt.clientY > rect.bottom - 4)
+            ) {
+              snapBack();
+            }
+          }
+        }}
+        onDragEnd={snapBack}
+        animate={
+          reducedMotion || !active || dragging
+            ? undefined
+            : { rotate: [-2, 2, -2] }
+        }
+        transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+        style={{
+          x: tagX,
+          y: tagY,
+          marginTop: baseCordLen - 2,
+          transformOrigin: "top center",
+          willChange: "transform",
+        }}
+        className="pointer-events-auto relative flex cursor-grab touch-none select-none items-center justify-center rounded-xl rounded-tl-md bg-store-sale px-2.5 py-1 text-[11px] font-extrabold tracking-tight text-store-on-sale shadow-[0_6px_16px_rgba(0,0,0,0.22)] ring-1 ring-white/30 active:cursor-grabbing"
+      >
         <span className="min-w-[54px] text-center whitespace-nowrap tabular-nums">
           {fullText.slice(0, Math.max(1, typedLen))}
         </span>
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
@@ -139,6 +199,7 @@ export function ProductFanCarousel({
   const [touchPaused, setTouchPaused] = useState(false);
   const resumeTimerRef = useRef<number | null>(null);
   const badgeDraggedRef = useRef(false);
+  const [isDraggingRatingPill, setIsDraggingRatingPill] = useState(false);
 
   const count = media.length;
   const safeIndex = count > 0 ? ((selectedIndex % count) + count) % count : 0;
@@ -375,46 +436,50 @@ export function ProductFanCarousel({
                 />
               </div>
 
-              {/* TOP-LEFT: Hanging ("Doori") Discount Tag with typing reveal */}
+              {/* TOP-LEFT: Hanging ("Doori") Discount Tag with stretchy cord & boundary snap-back */}
               {isFront && discountPercentage > 0 ? (
                 <HangingDiscountTag
                   percent={discountPercentage}
                   active={inView}
                   reducedMotion={reducedMotion}
+                  boundsRef={containerRef}
                 />
               ) : null}
 
-              {/* BOTTOM-RIGHT (Half-In / Half-Out): Floating Rounded Rating Pill with 5 Animated Stars */}
+              {/* BOTTOM-RIGHT (Half-In / Half-Out): Floating Rounded Rating Pill (smooth zero-flicker drag) */}
               {isFront ? (
                 <motion.button
                   type="button"
                   aria-label="Open reviews"
                   drag={!reducedMotion}
-                  dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
-                  dragElastic={0.65}
-                  dragTransition={{ bounceStiffness: 420, bounceDamping: 18 }}
+                  dragSnapToOrigin
+                  dragElastic={0.45}
+                  dragMomentum={false}
+                  dragTransition={{ bounceStiffness: 460, bounceDamping: 22 }}
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     badgeDraggedRef.current = false;
                   }}
                   onDragStart={() => {
                     badgeDraggedRef.current = true;
+                    setIsDraggingRatingPill(true);
                   }}
                   onDragEnd={() => {
+                    setIsDraggingRatingPill(false);
                     window.setTimeout(() => {
                       badgeDraggedRef.current = false;
                     }, 120);
                   }}
-                  whileDrag={reducedMotion ? undefined : { scale: 1.07, cursor: "grabbing" }}
                   animate={
-                    reducedMotion || !inView ? undefined : { y: [0, -4, 0] }
+                    reducedMotion || !inView || isDraggingRatingPill
+                      ? undefined
+                      : { y: [0, -3, 0] }
                   }
                   transition={{
                     duration: 3.4,
                     repeat: Infinity,
                     ease: "easeInOut",
                   }}
-                  whileTap={reducedMotion ? undefined : { scale: 0.94 }}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (badgeDraggedRef.current) return;
@@ -430,7 +495,8 @@ export function ProductFanCarousel({
                       }
                     }, 60);
                   }}
-                  className="absolute -bottom-4 right-2.5 z-30 inline-flex cursor-grab touch-none items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] transition-transform hover:scale-105 active:cursor-grabbing dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
+                  style={{ willChange: "transform", touchAction: "none" }}
+                  className="absolute -bottom-4 right-2.5 z-30 inline-flex cursor-grab select-none items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] active:cursor-grabbing dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
                 >
                   <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                     {Array.from({ length: 5 }).map((_, starIdx) => {

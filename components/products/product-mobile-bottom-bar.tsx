@@ -145,24 +145,22 @@ function SwipeToBuyControl({
     }
   };
 
-  const travelPx = `calc(${progress} * (100% - 52px))`;
+  const travelPx = Math.round(progress * maxTravelRef.current);
 
   const thumbStyle: CSSProperties = {
     position: "absolute",
     left: 5,
-    transform: `translateX(${travelPx})`,
+    transform: `translate3d(${travelPx}px, 0, 0)`,
     transition: dragging
       ? "none"
-      : "transform 280ms cubic-bezier(0.22,1,0.36,1)",
+      : "transform 260ms cubic-bezier(0.22,1,0.36,1)",
     ...(isPreorder
       ? {
           backgroundColor: accentBg || "#2563eb",
-          color: accentColor || "#ffffff",
         }
       : accentBg
         ? {
             backgroundColor: accentBg,
-            color: accentColor || "#ffffff",
           }
         : {}),
   };
@@ -296,15 +294,18 @@ function SwipeToBuyControl({
         </span>
       </div>
 
-      {/* Physical swipe thumb circle with Lightning (Zap) icon */}
+      {/* Physical swipe thumb circle with Lightning (Zap) icon: white in light mode, dark in dark mode */}
       <div
         className={cn(
           "pointer-events-none relative z-20 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full shadow-[0_3px_10px_rgba(0,0,0,0.22)]",
-          !isPreorder && !accentBg && "bg-primary text-primary-foreground",
+          !isPreorder && !accentBg && "bg-primary",
         )}
         style={thumbStyle}
       >
-        <Zap className="h-[18px] w-[18px] fill-current" strokeWidth={2.2} />
+        <Zap
+          className="h-[18px] w-[18px] fill-current text-white dark:text-neutral-950"
+          strokeWidth={2.2}
+        />
       </div>
     </div>
   );
@@ -368,7 +369,7 @@ function RotatingInfoLine({
   const active = slides[slideIdx % slides.length];
 
   const pillClass = floating
-    ? "inline-flex min-w-0 max-w-full items-center justify-center gap-1.5 rounded-full border border-black/15 bg-background/75 px-3 py-1 text-center text-[clamp(11px,3.1vw,12.5px)] font-semibold leading-tight text-foreground shadow-[0_2px_12px_rgba(0,0,0,0.18)] backdrop-blur-md transition hover:opacity-90 active:scale-[0.98] dark:border-white/15 dark:bg-zinc-950/75 dark:shadow-[0_2px_14px_rgba(0,0,0,0.55)]"
+    ? "inline-flex min-w-0 max-w-full items-center justify-center gap-1.5 bg-transparent px-1 py-0.5 text-center text-[clamp(11.5px,3.1vw,12.5px)] font-semibold leading-tight text-foreground [text-shadow:0_0_8px_rgba(0,0,0,0.85),0_1px_2px_rgba(0,0,0,0.95)] dark:[text-shadow:0_0_10px_rgba(0,0,0,0.95),0_1px_3px_rgba(0,0,0,1)] transition hover:opacity-90 active:scale-[0.98]"
     : "flex min-w-0 max-w-full items-center justify-center gap-1.5 text-center text-[clamp(11.5px,3.2vw,13px)] font-semibold leading-tight text-foreground drop-shadow-[0_1px_6px_rgba(0,0,0,0.22)] transition hover:opacity-85 active:scale-[0.98]";
 
   return (

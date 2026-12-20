@@ -17,7 +17,6 @@ import {
   Youtube,
 } from "lucide-react";
 import Link from "@/components/language/link";
-import { usePathname } from "@/hooks/use-locale-navigation";
 import { useTranslations } from "next-intl";
 import { appConfig } from "@/config/app.config";
 import { type Locale } from "@/config/i18n.config";
@@ -187,7 +186,6 @@ export function StoreFooter({
   riderLink,
 }: StoreFooterProps) {
   const t = useTranslations();
-  const pathname = usePathname() || "/";
   const {
     storeName,
     storeDescription,
@@ -860,15 +858,6 @@ export function StoreFooter({
       </div>
     );
   };
-
-  // Show footer strictly on the Home page only
-  const normalizedPath = pathname.replace(/\/+$/, "") || "/";
-  const isHomePage =
-    normalizedPath === "/" ||
-    normalizedPath === `/${locale}` ||
-    /^\/[a-z]{2}(?:-[a-z]{2})?$/i.test(normalizedPath);
-
-  if (!isHomePage) return null;
 
   return (
     <motion.footer
