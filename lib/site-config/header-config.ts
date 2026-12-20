@@ -543,6 +543,8 @@ const DEFAULT_HEADER_SETTINGS: HeaderSettings = {
     actionTapMode: "direct",
     actions: [
       { id: "cart", type: "cart", icon: "cart", label: "Cart", enabled: true },
+      { id: "notifications", type: "notifications", icon: "bell", label: "Notifications", enabled: true },
+      { id: "wishlist", type: "wishlist", icon: "heart", label: "Favourites", enabled: true },
       { id: "search", type: "search", icon: "search", label: "Search", enabled: true },
       { id: "theme", type: "theme", icon: "sun", label: "Theme", enabled: true },
       { id: "menu", type: "menu", icon: "menu", label: "Menu", enabled: true },
@@ -1014,7 +1016,7 @@ export function normalizeHeaderSettings(value: unknown): HeaderSettings {
         ]);
         if (!Array.isArray(mobile.actions)) return defaults.mobile.actions;
         const parsed = mobile.actions
-          .slice(0, 6)
+          .slice(0, 8)
           .flatMap((entry, idx) => {
             if (!isRecord(entry)) return [];
             const type =

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Moon, Share2, ShoppingCart, Sun } from "lucide-react";
 import { CART_FLY_EVENT } from "@/components/layout/cart-fly-animator";
 import { useCart } from "@/hooks/use-cart";
+import { useWishlist } from "@/hooks/use-wishlist";
 import { IconLibraryGlyph } from "@/lib/site-config/icon-library";
 import type { HeaderSettings } from "@/lib/site-config/header-config";
 import { cn } from "@/lib/utils";
@@ -47,12 +48,19 @@ const ORB_ICON_CLASS: Record<"compact" | "normal" | "large", string> = {
   large: "h-[24px] w-[24px]",
 };
 
+function formatOrbCount(count: number): string {
+  if (count > 999) return "999+";
+  return String(count);
+}
+
 /**
  * Box 3 of the 3-box floating mobile header.
  * - Clean circle with ZERO dots/hints inside.
+ * - Includes Notifications & Favourites icons alongside Cart, Search, Theme, and Menu.
  * - Cycles automatically every 10s (configurable in Admin).
  * - Swipe UP or DOWN with finger to immediately switch to the next/previous icon.
- * - Tapping Search opens the centered search popup inside Box 2 instead of navigating to `/products`.
+ * - Count badge (1..999+) only peeks in with a light animation while its matching
+ *   icon is on screen, then gently fades away so the header stays calm and uncluttered.
  */
 export function MobileHeaderActionOrb({
   actions,
@@ -75,27 +83,97 @@ export function MobileHeaderActionOrb({
 }: MobileHeaderActionOrbProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const { totalItems } = useCart();
+  const { items: wishlistItems } = useWishlist();
+
   const cartCount = typeof totalItems === "number" && totalItems > 0 ? totalItems : 0;
+  const wishlistCount = Array.isArray(wishlistItems) ? wishlistItems.length : 0;
+  const [notifCount, setNotifCount] = useState(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [forcedCartUntil, setForcedCartUntil] = useState(false);
   const [cartBounceKey, setCartBounceKey] = useState(0);
+  const [badgeVisible, setBadgeVisible] = useState(false);
+
   const pointerStartY = useRef<number | null>(null);
   const didSwipe = useRef(false);
   const timerResetKey = useRef(0);
   const [cycleTick, setCycleTick] = useState(0);
 
-  const effectiveActions: EffectiveAction[] = (() => {
-    const base = actions.filter((a) => a.enabled);
+  // Lightweight unread notifications count (guests receive 401 -> stays 0 silently)
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    fetch("/api/notifications?limit=1", {
+      credentials: "same-origin",
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled || !payload) return;
+        const unread = Number(payload?.data?.unreadCount ?? 0);
+        if (Number.isFinite(unread) && unread > 0) {
+          setNotifCount(Math.floor(unread));
+        } else {
+          setNotifCount(0);
+        }
+      })
+      .catch(() => {
+        // Ignore network/abort/guest errors silently
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  const effectiveActions: EffectiveAction[] = useMemo(() => {
+    const hasNotifConfig = actions.some((a) => a.type === "notifications");
+    const hasWishlistConfig = actions.some((a) => a.type === "wishlist");
+
+    const merged: MobileHeaderOrbAction[] = [];
+    for (const act of actions) {
+      if (act.enabled) merged.push(act);
+    }
+
+    // Auto-include Notifications & Favourites after Cart if not already configured
+    const extras: MobileHeaderOrbAction[] = [];
+    if (!hasNotifConfig) {
+      extras.push({
+        id: "notifications",
+        type: "notifications",
+        icon: "bell",
+        label: "Notifications",
+        enabled: true,
+      });
+    }
+    if (!hasWishlistConfig) {
+      extras.push({
+        id: "wishlist",
+        type: "wishlist",
+        icon: "heart",
+        label: "Favourites",
+        enabled: true,
+      });
+    }
+
+    if (extras.length > 0) {
+      const cartIdx = merged.findIndex((a) => a.type === "cart");
+      if (cartIdx >= 0) {
+        merged.splice(cartIdx + 1, 0, ...extras);
+      } else {
+        merged.unshift(...extras);
+      }
+    }
+
     if (isProductPage && showShareButton) {
       return [
         { id: "__share__", type: "share", icon: "share", label: "Share", enabled: true },
-        ...base,
+        ...merged,
       ];
     }
-    return base;
-  })();
+    return merged;
+  }, [actions, isProductPage, showShareButton]);
 
   const safeIndex =
     effectiveActions.length > 0
@@ -105,6 +183,29 @@ export function MobileHeaderActionOrb({
   const activeAction: EffectiveAction | undefined = forcedCartUntil
     ? { id: "__cart_fly__", type: "cart", icon: "cart", label: "Cart", enabled: true }
     : effectiveActions[safeIndex];
+
+  // Count belongs ONLY to the icon currently visible on screen
+  const activeCount = useMemo(() => {
+    if (!activeAction) return 0;
+    if (forcedCartUntil || activeAction.type === "cart") return cartCount;
+    if (activeAction.type === "notifications") return notifCount;
+    if (activeAction.type === "wishlist") return wishlistCount;
+    return 0;
+  }, [activeAction, forcedCartUntil, cartCount, notifCount, wishlistCount]);
+
+  // Ephemeral badge: animate in gently when this icon appears (or count updates), then fade away
+  const activeActionKey = activeAction ? `${activeAction.id}-${activeAction.type}` : "none";
+  useEffect(() => {
+    if (activeCount <= 0) {
+      setBadgeVisible(false);
+      return;
+    }
+    setBadgeVisible(true);
+    const hideTimer = window.setTimeout(() => {
+      setBadgeVisible(false);
+    }, 2600);
+    return () => window.clearTimeout(hideTimer);
+  }, [activeActionKey, activeCount, cartBounceKey]);
 
   // Listen for fly-to-cart events: switch Box 3 immediately to Cart with spring bounce & badge
   useEffect(() => {
@@ -235,9 +336,12 @@ export function MobileHeaderActionOrb({
     return <IconLibraryGlyph name={act.icon} className={iconClass} />;
   };
 
-  const showLiveCartBadge =
-    cartCount > 0 &&
-    (forcedCartUntil || activeAction?.type === "cart" || effectiveActions.some((a) => a.type === "cart"));
+  const badgeAriaLabel =
+    activeAction?.type === "notifications"
+      ? `${activeCount} unread notifications`
+      : activeAction?.type === "wishlist"
+        ? `${activeCount} favourites`
+        : `${activeCount} items in cart`;
 
   return (
     <motion.button
@@ -245,7 +349,7 @@ export function MobileHeaderActionOrb({
       data-header-cart-orb=""
       animate={
         cartBounceKey > 0 && !reducedMotion
-          ? { scale: [1, 1.18, 0.94, 1] }
+          ? { scale: [1, 1.16, 0.95, 1] }
           : undefined
       }
       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
@@ -287,15 +391,34 @@ export function MobileHeaderActionOrb({
         ) : null}
       </AnimatePresence>
 
-      {/* Live Cart Count Badge (> 0 only) */}
-      {showLiveCartBadge ? (
-        <span
-          aria-label={`${cartCount} items in cart`}
-          className="pointer-events-none absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#d64545] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:ring-[#18181b]"
-        >
-          {cartCount > 99 ? "99+" : cartCount}
-        </span>
-      ) : null}
+      {/* Ephemeral Animated Count Badge (appears gently only while its icon is on screen, then fades out) */}
+      <AnimatePresence>
+        {badgeVisible && activeCount > 0 ? (
+          <motion.span
+            key={`badge-${activeActionKey}-${activeCount}`}
+            aria-label={badgeAriaLabel}
+            initial={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.6, y: 4 }
+            }
+            animate={
+              reducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, scale: 1, y: 0 }
+            }
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.65, y: -3 }
+            }
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-semibold leading-none text-background shadow-sm ring-2 ring-background/90"
+          >
+            {formatOrbCount(activeCount)}
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
     </motion.button>
   );
 }

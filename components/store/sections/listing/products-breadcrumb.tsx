@@ -2,7 +2,7 @@ import { type Locale } from "@/config/i18n.config";
 import { useTranslations } from "next-intl";
 import { StoreBreadcrumb } from "@/components/store/store-breadcrumb";
 
-type ProductsBreadcrumbCrumb = { label: string; href?: string };
+type ProductsBreadcrumbCrumb = { label: string; href?: string; logoUrl?: string };
 
 /**
  * The products listing's trail. Rendered by the page route above the

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -8,52 +8,19 @@ import { purchaseButtonCss } from "@/lib/storefront/sections/product-detail-css"
 import { useProductPurchase } from "./product-purchase";
 import { QuantityStepper, QuoteButton, QuotePrice } from "./product-purchase-rows";
 
-type ProductDetailsSection = "description" | "specifications" | "reviews";
+export type ProductDetailsSection =
+  | "description"
+  | "reviews"
+  | "overview"
+  | "product-details";
 
 /**
- * Where a tab leads, looked up from the strip's own home. The specification
- * table sits in the strip's section, or in its own `product-specification`
- * section when the template carries one — so it falls back to the id that
- * section publishes.
- */
-function findSection(
-  home: HTMLElement | null,
-  target: ProductDetailsSection,
-): HTMLElement | null {
-  if (target === "reviews") return document.getElementById("reviews");
-  const page = home?.closest("section");
-  return (
-    page?.querySelector<HTMLElement>(`[data-section="${target}"]`) ??
-    (target === "specifications"
-      ? document.getElementById("specifications")
-      : null)
-  );
-}
-
-/**
- * The Description / Specifications / Reviews strip under the buy box.
- *
- * It pins under the storefront header when its home slot scrolls past it —
- * and the product/name (left) and price/CTA (right) only exist while pinned.
- * Its pinned life is decoupled from its DOM parent on purpose: reviews render
- * as their own section further down the page and the strip must ride until
- * THAT section's end, which CSS sticky cannot do across section boundaries.
- * So while pinned the strip is position:fixed at its home slot's measured
- * left/width (the slot keeps its height so nothing jumps), and once the
- * reviews section's bottom passes the strip it slides away. Band changes go
- * through state; per-frame geometry writes go straight to the element.
- *
- * The sections it names are drawn on the server around it, so it finds them
- * in the page: the description and the inline specification table by their
- * `data-section`, a standalone specification section and the reviews by id.
+ * Horizontal 4-tab selector: Description (default) -> Reviews -> Overview -> Product Details.
+ * Selecting a tab reveals ONLY that section (by default Description is shown).
  */
 export function ProductSectionTabs({
   sectionTargets,
 }: {
-  /**
-   * Which sections the strip may send the shopper to, besides the
-   * description. A section the page does not draw gets no tab.
-   */
   sectionTargets: { specifications: boolean; reviews: boolean };
 }) {
   const {
@@ -77,6 +44,78 @@ export function ProductSectionTabs({
   const [activeSection, setActiveSection] =
     useState<ProductDetailsSection>("description");
 
+  const applyTabVisibility = useCallback((tab: ProductDetailsSection) => {
+    const page = homeRef.current?.closest("section");
+    const descEl = page?.querySelector<HTMLElement>('[data-section="description"]');
+    const overviewEl = page?.querySelector<HTMLElement>('[data-section="overview"]');
+    const detailsEl = page?.querySelector<HTMLElement>(
+      '[data-section="product-details"]',
+    );
+    const inlineSpecEl = page?.querySelector<HTMLElement>(
+      '[data-section="specifications"]',
+    );
+    const standaloneSpecEl = document.getElementById("specifications");
+    const reviewsEl = document.getElementById("reviews");
+
+    const setShown = (el: HTMLElement | null | undefined, show: boolean) => {
+      if (!el) return;
+      if (show) {
+        el.classList.remove("hidden");
+        el.style.display = "";
+      } else {
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }
+    };
+
+    setShown(descEl, tab === "description");
+    setShown(reviewsEl, tab === "reviews");
+    setShown(overviewEl, tab === "overview");
+    setShown(detailsEl, tab === "product-details");
+    setShown(inlineSpecEl, tab === "product-details");
+    setShown(standaloneSpecEl, tab === "product-details");
+
+    window.dispatchEvent(
+      new CustomEvent("storify:product-tab-change", { detail: { tab } }),
+    );
+  }, []);
+
+  // Sync DOM panel visibility whenever activeSection changes (and on initial mount -> Description)
+  useEffect(() => {
+    applyTabVisibility(activeSection);
+    // Re-apply once after hydration/suspense settles in case #reviews mounts slightly later
+    const t1 = window.setTimeout(() => applyTabVisibility(activeSection), 180);
+    const t2 = window.setTimeout(() => applyTabVisibility(activeSection), 650);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [activeSection, applyTabVisibility]);
+
+  // Support deep-links (#reviews) and external tab-select events (e.g. clicking carousel rating pill)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash === "#reviews" && sectionTargets.reviews) {
+      setActiveSection("reviews");
+    }
+    const onSelectTab = (e: Event) => {
+      const detailObj = (e as CustomEvent<{ tab?: ProductDetailsSection }>).detail;
+      if (
+        detailObj?.tab === "description" ||
+        detailObj?.tab === "reviews" ||
+        detailObj?.tab === "overview" ||
+        detailObj?.tab === "product-details"
+      ) {
+        setActiveSection(detailObj.tab);
+      }
+    };
+    window.addEventListener("storify:select-product-tab", onSelectTab);
+    return () => {
+      window.removeEventListener("storify:select-product-tab", onSelectTab);
+    };
+  }, [sectionTargets.reviews]);
+
+  // Sticky pinning synced with storefront header
   useEffect(() => {
     const home = homeRef.current;
     const bar = barRef.current;
@@ -92,9 +131,7 @@ export function ProductSectionTabs({
 
     const update = () => {
       frame = 0;
-      const header = document.querySelector<HTMLElement>(
-        "[data-sticky-header]",
-      );
+      const header = document.querySelector<HTMLElement>("[data-sticky-header]");
       const headerRect = header?.getBoundingClientRect();
       const isMobileViewport = window.innerWidth < 1024;
       const mobileHeaderHidden =
@@ -107,12 +144,15 @@ export function ProductSectionTabs({
       const homeRect = home.getBoundingClientRect();
       const barHeight = bar.offsetHeight;
       const isStuck = homeRect.top <= offset;
+      const reviewsEl = document.getElementById("reviews");
       const bound =
-        document.getElementById("reviews") ?? home.closest("section");
+        reviewsEl && reviewsEl.offsetParent !== null
+          ? reviewsEl
+          : home.closest("section");
       const isReleased = Boolean(
         isStuck &&
-        bound &&
-        bound.getBoundingClientRect().bottom <= offset + barHeight,
+          bound &&
+          bound.getBoundingClientRect().bottom <= offset + barHeight,
       );
 
       if (isStuck) {
@@ -157,6 +197,7 @@ export function ProductSectionTabs({
         setReleased(isReleased);
       }
     };
+
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
@@ -180,75 +221,25 @@ export function ProductSectionTabs({
     };
   }, []);
 
-  const scrollToSection = (target: ProductDetailsSection) => {
-    const el = findSection(homeRef.current, target);
-    if (!el) return;
+  const selectTab = (target: ProductDetailsSection) => {
     setActiveSection(target);
-    const header = document.querySelector<HTMLElement>("[data-sticky-header]");
-    const offset = (header?.offsetHeight ?? 64) + 24;
-    const top = el.getBoundingClientRect().top + window.scrollY - offset;
-    window.scrollTo({ top, behavior: "smooth" });
+    applyTabVisibility(target);
   };
 
-  useEffect(() => {
-    const home = homeRef.current;
-    const desc = findSection(home, "description");
-    if (!desc) return;
-
-    const targets: Element[] = [desc];
-    const spec = findSection(home, "specifications");
-    const reviews = findSection(home, "reviews");
-    if (spec) targets.push(spec);
-    if (reviews) targets.push(reviews);
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!visible) return;
-        const target = visible.target as HTMLElement;
-        const id = target.dataset.section ?? target.id;
-        if (
-          id === "description" ||
-          id === "specifications" ||
-          id === "reviews"
-        ) {
-          setActiveSection(id);
-        }
-      },
-      { rootMargin: "-30% 0px -60% 0px", threshold: [0, 0.25, 0.5, 0.75, 1] },
-    );
-
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
-    // The sections are drawn with the page, so the observer subscribes once.
-  }, []);
-
-  // One tab per section the page draws. The description always renders;
-  // the spec table and the reviews thread only when the template keeps them
-  // (see `sectionTargets`), so a tab never scrolls to nothing.
+  // Requested order: 1. Description (default), 2. Reviews, 3. Overview, 4. Product Details
   const sectionTabs: { id: ProductDetailsSection; label: string }[] = [
     { id: "description", label: tf("product.description", "Description") },
-    ...(sectionTargets.specifications
-      ? [
-          {
-            id: "specifications" as const,
-            label: tf("product.specifications", "Specifications"),
-          },
-        ]
-      : []),
     ...(sectionTargets.reviews
       ? [{ id: "reviews" as const, label: tf("product.reviews", "Reviews") }]
       : []),
+    { id: "overview", label: tf("product.overview", "Overview") },
+    {
+      id: "product-details",
+      label: tf("product.productDetails", "Product Details"),
+    },
   ];
 
   return (
-    // The home slot: where the strip lives un-pinned, and the height
-    // placeholder while the strip rides fixed. The pinned strip shrinks a
-    // step and the product (left) and price/CTA (right) slide in; scrolling
-    // back up reverses it. It slides away once the reviews section ends
-    // (see the effect above).
     <div ref={homeRef} className="mb-4">
       <div
         ref={barRef}
@@ -260,7 +251,7 @@ export function ProductSectionTabs({
         <div
           className={cn(
             "flex items-center gap-3 transition-[padding] duration-300",
-            stuck ? "py-2" : "py-4",
+            stuck ? "py-2" : "py-3",
           )}
         >
           <div
@@ -287,29 +278,36 @@ export function ProductSectionTabs({
           </div>
 
           <nav
+            role="tablist"
+            aria-label="Product sections"
             className={cn(
-              "flex w-full shrink-0 items-center justify-center gap-2 font-semibold transition-all duration-300 sm:w-auto sm:gap-2.5",
+              "flex w-full shrink-0 flex-nowrap items-center justify-start gap-2 overflow-x-auto px-1 py-0.5 font-semibold [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-all duration-300 sm:w-auto sm:justify-center sm:gap-2.5",
               stuck ? "text-xs" : "text-[13px]",
             )}
           >
-            {sectionTabs.map(({ id, label }) => (
-              <button
-                key={`minimal-tab-${id}`}
-                type="button"
-                onClick={() => scrollToSection(id)}
-                className={cn(
-                  "inline-flex h-9 items-center justify-center rounded-full border px-3.5 backdrop-blur-xl transition-all active:scale-95",
-                  activeSection === id
-                    ? "border-foreground/15 bg-foreground text-background shadow-sm"
-                    : "border-black/10 bg-white/75 text-foreground/80 shadow-xs hover:bg-white/95 dark:border-white/15 dark:bg-black/55 dark:text-foreground/85 dark:hover:bg-black/75",
-                )}
-              >
-                {label}
-                {id === "reviews" && (product.reviewCount ?? 0) > 0
-                  ? ` (${product.reviewCount})`
-                  : ""}
-              </button>
-            ))}
+            {sectionTabs.map(({ id, label }) => {
+              const isActive = activeSection === id;
+              return (
+                <button
+                  key={`minimal-tab-${id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectTab(id)}
+                  className={cn(
+                    "inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border px-3.5 backdrop-blur-xl transition-all active:scale-95",
+                    isActive
+                      ? "border-foreground/15 bg-foreground text-background shadow-sm"
+                      : "border-black/10 bg-white/75 text-foreground/80 shadow-xs hover:bg-white/95 dark:border-white/15 dark:bg-black/55 dark:text-foreground/85 dark:hover:bg-black/75",
+                  )}
+                >
+                  {label}
+                  {id === "reviews" && (product.reviewCount ?? 0) > 0
+                    ? ` (${product.reviewCount})`
+                    : ""}
+                </button>
+              );
+            })}
           </nav>
 
           <div
@@ -328,10 +326,6 @@ export function ProductSectionTabs({
                 {formatDisplayPrice(displayedPrice)}
               </span>
             )}
-            {/* The buy box's own controls at the bar's size: the same
-                Buttons settings decide which button shows, what it says and
-                how it looks, and the stepper rides along only where the buy
-                box has one. */}
             {quoteOnly ? (
               <QuoteButton
                 className="hidden h-9 px-4 text-xs font-bold sm:inline-flex"

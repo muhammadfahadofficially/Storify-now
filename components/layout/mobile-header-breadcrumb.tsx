@@ -169,13 +169,13 @@ export function MobileHeaderBreadcrumb({
             className="h-9 w-auto max-w-[148px] rounded-md object-contain"
           />
         ) : (
-          <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-foreground/[0.06]">
+          <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md">
             <AppImage
               src={current.logoUrl}
               alt=""
-              width={24}
-              height={24}
-              className="h-6 w-6 object-cover"
+              width={28}
+              height={28}
+              className="h-7 w-7 object-contain"
             />
           </span>
         )

@@ -59,18 +59,19 @@ export async function resolveListingCategory(
 export function listingCategoryTrail(
   context: ListingCategoryContext,
   options: { searchQuery?: string } = {},
-): { label: string; href?: string }[] {
+): { label: string; href?: string; logoUrl?: string }[] {
   const href = (slug: string) => `/products?category=${encodeURIComponent(slug)}`;
-  const trail: { label: string; href?: string }[] = context.ancestors.map((crumb) => ({
+  const trail: { label: string; href?: string; logoUrl?: string }[] = context.ancestors.map((crumb) => ({
     label: crumb.name,
     href: href(crumb.slug),
   }));
+  const categoryLogo = context.category.image || context.category.icon || undefined;
   // With a search on top, the category is one more link and the search is
   // where the shopper is.
   trail.push(
     options.searchQuery
-      ? { label: context.category.name, href: href(context.category.slug) }
-      : { label: context.category.name },
+      ? { label: context.category.name, href: href(context.category.slug), logoUrl: categoryLogo }
+      : { label: context.category.name, logoUrl: categoryLogo },
   );
   return trail;
 }

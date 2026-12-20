@@ -147,7 +147,10 @@ export default async function CategoryDetailPage({
           storeDefault={storeDefault}
           items={[
             { label: t("common.categories"), href: "/categories" },
-            { label: category.name },
+            {
+              label: category.name,
+              logoUrl: category.image || category.icon || undefined,
+            },
           ]}
         />
       </div>

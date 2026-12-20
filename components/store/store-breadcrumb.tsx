@@ -25,6 +25,8 @@ interface StoreBreadcrumbItem {
    * link, and an unset href renders the crumb as the current page.
    */
   href?: string;
+  /** Optional category/entity image to show next to the label in the mobile header. */
+  logoUrl?: string;
 }
 
 interface StoreBreadcrumbProps {
@@ -123,6 +125,7 @@ export function StoreBreadcrumb({
             index === lastIndex || !item.href
               ? undefined
               : toLocalePath(locale, storeDefault, item.href),
+          logoUrl: item.logoUrl,
         }))}
       />
 

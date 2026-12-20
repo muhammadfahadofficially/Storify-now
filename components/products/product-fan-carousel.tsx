@@ -78,6 +78,13 @@ function HangingDiscountTag({
   return (
     <motion.div
       aria-label={fullText}
+      drag={!reducedMotion}
+      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+      dragElastic={0.68}
+      dragTransition={{ bounceStiffness: 420, bounceDamping: 18 }}
+      whileDrag={reducedMotion ? undefined : { scale: 1.08, cursor: "grabbing" }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
       animate={
         reducedMotion || !active
           ? undefined
@@ -85,14 +92,13 @@ function HangingDiscountTag({
       }
       transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
       style={{ transformOrigin: "top center" }}
-      className="pointer-events-none absolute left-3 top-0 z-30 flex flex-col items-center"
+      className="pointer-events-auto absolute left-3 top-0 z-30 flex cursor-grab touch-none flex-col items-center active:cursor-grabbing"
     >
       {/* Hanging cord ("doori") */}
       <span className="h-3 w-[2px] rounded-full bg-store-sale/80 shadow-xs" />
-      {/* Tag body with tiny eyelet hole */}
-      <div className="relative -mt-0.5 flex items-center gap-1 rounded-xl rounded-tl-md bg-store-sale px-2.5 py-1 text-[11px] font-extrabold tracking-tight text-store-on-sale shadow-[0_6px_16px_rgba(0,0,0,0.22)] ring-1 ring-white/30">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white/85 shadow-inner" />
-        <span className="min-w-[54px] whitespace-nowrap tabular-nums">
+      {/* Clean tag body without dot */}
+      <div className="relative -mt-0.5 flex items-center justify-center rounded-xl rounded-tl-md bg-store-sale px-2.5 py-1 text-[11px] font-extrabold tracking-tight text-store-on-sale shadow-[0_6px_16px_rgba(0,0,0,0.22)] ring-1 ring-white/30">
+        <span className="min-w-[54px] text-center whitespace-nowrap tabular-nums">
           {fullText.slice(0, Math.max(1, typedLen))}
         </span>
       </div>
@@ -132,6 +138,7 @@ export function ProductFanCarousel({
   const [isDragging, setIsDragging] = useState(false);
   const [touchPaused, setTouchPaused] = useState(false);
   const resumeTimerRef = useRef<number | null>(null);
+  const badgeDraggedRef = useRef(false);
 
   const count = media.length;
   const safeIndex = count > 0 ? ((selectedIndex % count) + count) % count : 0;
@@ -382,6 +389,23 @@ export function ProductFanCarousel({
                 <motion.button
                   type="button"
                   aria-label="Open reviews"
+                  drag={!reducedMotion}
+                  dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+                  dragElastic={0.65}
+                  dragTransition={{ bounceStiffness: 420, bounceDamping: 18 }}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    badgeDraggedRef.current = false;
+                  }}
+                  onDragStart={() => {
+                    badgeDraggedRef.current = true;
+                  }}
+                  onDragEnd={() => {
+                    window.setTimeout(() => {
+                      badgeDraggedRef.current = false;
+                    }, 120);
+                  }}
+                  whileDrag={reducedMotion ? undefined : { scale: 1.07, cursor: "grabbing" }}
                   animate={
                     reducedMotion || !inView ? undefined : { y: [0, -4, 0] }
                   }
@@ -393,12 +417,20 @@ export function ProductFanCarousel({
                   whileTap={reducedMotion ? undefined : { scale: 0.94 }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    const el = document.getElementById("reviews");
-                    if (el) {
-                      el.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }
+                    if (badgeDraggedRef.current) return;
+                    window.dispatchEvent(
+                      new CustomEvent("storify:select-product-tab", {
+                        detail: { tab: "reviews" },
+                      }),
+                    );
+                    window.setTimeout(() => {
+                      const el = document.getElementById("reviews");
+                      if (el) {
+                        el.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }
+                    }, 60);
                   }}
-                  className="absolute -bottom-4 right-2.5 z-30 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] transition-transform hover:scale-105 dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
+                  className="absolute -bottom-4 right-2.5 z-30 inline-flex cursor-grab touch-none items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] transition-transform hover:scale-105 active:cursor-grabbing dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
                 >
                   <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                     {Array.from({ length: 5 }).map((_, starIdx) => {

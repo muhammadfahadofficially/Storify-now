@@ -216,14 +216,23 @@ export function ProtectionDetails({
   facts,
   scope,
   children,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: {
   facts: PaymentProtectionFacts;
   scope: ProtectionScope;
   /** One focusable element: the button that opens it. */
   children: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const isMobile = useIsMobile();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    controlledOnOpenChange?.(next);
+  };
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={setOpen}>

@@ -597,26 +597,9 @@ export async function ProductDetails({
       case "quantity-cart":
         return <ProductIsland island="cart" />;
       case "description":
-        // This row only holds the short summary — the full rich-text
-        // description keeps its own "Description" section further down, so the
-        // label here has to differ or the page reads two of the same heading.
-        return minimalAccordion(
-          "description",
-          tf("product.overview", "Overview"),
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {descriptionSummary ||
-              tf("product.noDescription", "No description available.")}
-          </p>,
-        );
       case "details":
-        return minimalAccordion(
-          "details",
-          productInfoSectionTitle,
-          <ProductIsland
-            island="details"
-            sectionKind={productInfoSectionKindValue}
-          />,
-        );
+        // Consolidated into the horizontal Description / Reviews / Overview / Product Details tab bar below.
+        return null;
       case "info-card":
         return infoCardAlways || infoCardForPreorder ? (
           <ProductIsland island="infoCard" />
@@ -755,8 +738,8 @@ export async function ProductDetails({
                   (isFullWidthLayout
                     ? "-mx-[var(--store-content-inset,1rem)]"
                     : "-mx-[var(--store-content-inset,1rem)] lg:mr-0"),
-                // Tighter mobile gap between Header and Product Images
-                bleedTop ? "-mt-6 lg:-mt-8" : "-mt-3 lg:mt-0",
+                // Subtle breathing gap between Header and Product Images
+                bleedTop ? "-mt-2 lg:-mt-4" : "mt-2 lg:mt-0",
               )}
             >
               <ProductIsland island="gallery" layout={galleryInternalLayout} />
@@ -854,9 +837,8 @@ export async function ProductDetails({
             ) : null}
 
             <div className="max-w-4xl space-y-8 text-sm leading-7 text-muted-foreground">
+              {/* Tab 1 (Default): Description */}
               <div data-section="description" className="scroll-mt-24">
-                {/* Same two-tone heading as the Specifications and Reviews
-                    sections below, so the page's three titles read as one set. */}
                 <ElectronicsSectionHeading
                   title={tf("product.description", "Description")}
                   className="mb-5 text-left text-xl sm:text-2xl"
@@ -873,45 +855,68 @@ export async function ProductDetails({
                 )}
               </div>
 
-              {/* A template carrying the standalone `product-specification`
-                  section (the Electronics preset does) makes this copy stand
-                  down. */}
-              {standaloneSpecs ? null : (
-                <div data-section="specifications" className="scroll-mt-24">
+              {/* Tab 3: Overview */}
+              <div data-section="overview" className="hidden scroll-mt-24">
+                <ElectronicsSectionHeading
+                  title={tf("product.overview", "Overview")}
+                  className="mb-5 text-left text-xl sm:text-2xl"
+                />
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {descriptionSummary ||
+                    tf("product.noDescription", "No description available.")}
+                </p>
+              </div>
+
+              {/* Tab 4: Product Details (+ inline specifications if not standalone) */}
+              <div data-section="product-details" className="hidden space-y-6 scroll-mt-24">
+                <div>
                   <ElectronicsSectionHeading
-                    title={tf("product.specifications", "Specifications")}
+                    title={productInfoSectionTitle}
                     className="mb-5 text-left text-xl sm:text-2xl"
                   />
-                  {hasSpecifications ? (
-                    <div className="overflow-hidden rounded-lg border border-border">
-                      <table className="w-full text-sm">
-                        <tbody className="divide-y divide-border">
-                          {product.attributes.map((attr, index) => (
-                            <tr key={`${attr.name}-${index}`}>
-                              <th
-                                scope="row"
-                                className="w-1/3 bg-muted/30 px-4 py-3 text-left align-top font-medium text-foreground"
-                              >
-                                {attr.name}
-                              </th>
-                              <td className="px-4 py-3 align-top text-foreground/90">
-                                {attr.value}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p>
-                      {tf(
-                        "product.noSpecifications",
-                        "No specifications available for this product.",
-                      )}
-                    </p>
-                  )}
+                  <ProductIsland
+                    island="details"
+                    sectionKind={productInfoSectionKindValue}
+                  />
                 </div>
-              )}
+
+                {standaloneSpecs ? null : (
+                  <div data-section="specifications" className="scroll-mt-24">
+                    <ElectronicsSectionHeading
+                      title={tf("product.specifications", "Specifications")}
+                      className="mb-4 text-left text-lg sm:text-xl"
+                    />
+                    {hasSpecifications ? (
+                      <div className="overflow-hidden rounded-lg border border-border">
+                        <table className="w-full text-sm">
+                          <tbody className="divide-y divide-border">
+                            {product.attributes.map((attr, index) => (
+                              <tr key={`${attr.name}-${index}`}>
+                                <th
+                                  scope="row"
+                                  className="w-1/3 bg-muted/30 px-4 py-3 text-left align-top font-medium text-foreground"
+                                >
+                                  {attr.name}
+                                </th>
+                                <td className="px-4 py-3 align-top text-foreground/90">
+                                  {attr.value}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p>
+                        {tf(
+                          "product.noSpecifications",
+                          "No specifications available for this product.",
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {product.tags?.length > 0 && (

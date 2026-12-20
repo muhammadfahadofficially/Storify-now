@@ -17,6 +17,7 @@ import {
   Youtube,
 } from "lucide-react";
 import Link from "@/components/language/link";
+import { usePathname } from "@/hooks/use-locale-navigation";
 import { useTranslations } from "next-intl";
 import { appConfig } from "@/config/app.config";
 import { type Locale } from "@/config/i18n.config";
@@ -103,21 +104,21 @@ function FooterAccordionCard({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/[0.035] shadow-[0_2px_12px_rgba(0,0,0,0.04)] backdrop-blur-md transition-colors dark:border-white/10 dark:bg-white/[0.04] md:hidden">
+    <div className="mx-auto w-full max-w-md border-b border-foreground/[0.08] transition-colors dark:border-white/[0.08]">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-semibold tracking-tight transition active:scale-[0.99]"
+        className="flex w-full items-center justify-center gap-2 px-3 py-3.5 text-center text-[13.5px] font-medium tracking-tight text-foreground/85 transition-colors hover:text-foreground active:opacity-80"
         style={headingStyle}
       >
         <span>{title}</span>
         <motion.span
           animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06]"
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-60"
         >
-          <ChevronDown className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
         </motion.span>
       </button>
       <AnimatePresence initial={false}>
@@ -127,12 +128,18 @@ function FooterAccordionCard({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="border-t border-foreground/8 px-4 pb-3.5 pt-2.5">
+            <motion.div
+              initial={{ y: -4, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -4, opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center px-3 pb-4 pt-1 text-center"
+            >
               {children}
-            </div>
+            </motion.div>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -180,6 +187,7 @@ export function StoreFooter({
   riderLink,
 }: StoreFooterProps) {
   const t = useTranslations();
+  const pathname = usePathname() || "/";
   const {
     storeName,
     storeDescription,
@@ -372,14 +380,20 @@ export function StoreFooter({
    * carries a line of links (Privacy, Returns…) gets it at the end of that
    * line, as one more of them; any other footer, on a line of its own below.
    */
-  const cookieHostId = layout.rows.at(-1)?.columns
-    .flatMap((column) => column.items)
-    .find(
-      (item) =>
-        item.type === "links" &&
-        item.direction === "row" &&
-        shownLinks(item.links).length > 0,
-    )?.id;
+  const allLinkItems = layout.rows.flatMap((row) =>
+    row.columns.flatMap((column) =>
+      column.items.filter(
+        (item): item is FooterLinksItem =>
+          item.type === "links" && shownLinks(item.links).length > 0,
+      ),
+    ),
+  );
+  const dropdownLinkItems = allLinkItems.filter(
+    (item) => item.direction !== "row" && Boolean(item.title),
+  );
+  const cookieHostId = (
+    dropdownLinkItems.at(-1) ?? allLinkItems.at(-1)
+  )?.id;
   const openCookieSettings = () =>
     window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT));
 
@@ -392,7 +406,7 @@ export function StoreFooter({
           <Link
             key={item.id}
             href="/"
-            className="flex w-full items-center justify-center gap-2 md:w-auto md:justify-start"
+            className="mx-auto flex w-full items-center justify-center gap-2"
             style={inset}
           >
             {currentLogoUrl ? (
@@ -420,7 +434,7 @@ export function StoreFooter({
                   src={currentLogoUrl}
                   alt={footerLogoAlt || resolvedStoreName}
                   className={cn(
-                    "w-full object-contain object-center md:object-left footer-responsive-logo-image",
+                    "w-full object-contain object-center footer-responsive-logo-image",
                   )}
                   width={Math.round(logoWidths.desktop)}
                   height={Math.round(logoWidths.desktop / 4)}
@@ -445,7 +459,7 @@ export function StoreFooter({
         return (
           <p
             key={item.id}
-            className="mx-auto max-w-xs text-center text-sm text-muted-foreground md:mx-0 md:text-left"
+            className="mx-auto max-w-sm text-center text-xs leading-relaxed text-muted-foreground/85 sm:text-sm"
             style={{ ...mutedStyle, ...inset }}
           >
             {item.text.trim() || resolvedFooterDescription}
@@ -453,28 +467,28 @@ export function StoreFooter({
         );
       case "contact": {
         const contactItems = (
-          <div className="space-y-1.5 text-sm text-muted-foreground" style={mutedStyle}>
+          <div className="flex flex-col items-center space-y-2 text-center text-xs text-muted-foreground sm:text-sm" style={mutedStyle}>
             {resolvedContact.phone && item.showPhone ? (
               <a
                 href={`tel:${resolvedContact.phone.replace(/\s+/g, "")}`}
-                className="flex items-center gap-2 transition-colors hover:text-store-link"
+                className="inline-flex items-center justify-center gap-1.5 transition-colors hover:text-foreground"
               >
-                <Phone className="h-4 w-4 shrink-0" />
+                <Phone className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 <span>{resolvedContact.phone}</span>
               </a>
             ) : null}
             {resolvedContact.email && item.showEmail ? (
               <a
                 href={`mailto:${resolvedContact.email}`}
-                className="flex items-center gap-2 transition-colors hover:text-store-link"
+                className="inline-flex items-center justify-center gap-1.5 transition-colors hover:text-foreground"
               >
-                <Mail className="h-4 w-4 shrink-0" />
+                <Mail className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 <span>{resolvedContact.email}</span>
               </a>
             ) : null}
             {resolvedContact.address && item.showAddress ? (
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 shrink-0" />
+              <div className="inline-flex items-center justify-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 shrink-0 opacity-70" />
                 <span>{resolvedContact.address}</span>
               </div>
             ) : null}
@@ -488,14 +502,6 @@ export function StoreFooter({
             >
               {contactItems}
             </FooterAccordionCard>
-            <div className="hidden space-y-2 md:block">
-              {item.title ? (
-                <p className="font-semibold" style={headingStyle}>
-                  {item.title}
-                </p>
-              ) : null}
-              {contactItems}
-            </div>
           </div>
         );
       }
@@ -509,8 +515,8 @@ export function StoreFooter({
           <ul
             className={
               item.direction === "row"
-                ? "flex flex-wrap items-center justify-center gap-x-6 gap-y-2 md:justify-start md:gap-x-10"
-                : "space-y-2.5"
+                ? "flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center"
+                : "flex flex-col items-center space-y-2 text-center"
             }
           >
             {links.map((link, linkIdx) => (
@@ -518,7 +524,7 @@ export function StoreFooter({
                 <Link
                   href={resolveHref(link.url)}
                   prefetch={false}
-                  className="text-sm text-muted-foreground transition-colors hover:text-store-link"
+                  className="text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
                   style={mutedStyle}
                 >
                   {link.label}
@@ -530,7 +536,7 @@ export function StoreFooter({
                 <button
                   type="button"
                   onClick={openCookieSettings}
-                  className="text-sm text-muted-foreground transition-colors hover:text-store-link"
+                  className="text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
                   style={mutedStyle}
                 >
                   {t("consent.footerLink")}
@@ -540,7 +546,6 @@ export function StoreFooter({
           </ul>
         );
 
-        // Smooth animated collapsible glass dropdown on mobile; expanded column on desktop
         if (item.direction !== "row" && item.title) {
           return (
             <div key={item.id} style={inset} className="w-full">
@@ -550,21 +555,14 @@ export function StoreFooter({
               >
                 {linkList}
               </FooterAccordionCard>
-
-              <div className="hidden md:block">
-                <h4 className="mb-3 font-semibold" style={headingStyle}>
-                  {item.title}
-                </h4>
-                {linkList}
-              </div>
             </div>
           );
         }
 
         return (
-          <div key={item.id} style={inset}>
+          <div key={item.id} style={inset} className="w-full text-center">
             {item.title ? (
-              <h4 className="mb-4 font-semibold" style={headingStyle}>
+              <h4 className="mb-3 text-center text-sm font-medium" style={headingStyle}>
                 {item.title}
               </h4>
             ) : null}
@@ -580,21 +578,11 @@ export function StoreFooter({
         return (
           <div
             key={item.id}
-            className="flex flex-col items-center gap-1.5 md:items-start"
+            className="flex w-full flex-col items-center justify-center gap-1.5 text-center"
             style={inset}
           >
-            {!cookieHostId ? (
-              <button
-                type="button"
-                onClick={openCookieSettings}
-                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-                style={mutedStyle}
-              >
-                {t("consent.footerLink")}
-              </button>
-            ) : null}
             <p
-              className="text-center text-xs text-muted-foreground sm:text-sm md:text-left"
+              className="text-center text-xs text-muted-foreground/80"
               style={mutedStyle}
             >
               {"\u00a9"} {parts.join(" ")}
@@ -789,11 +777,8 @@ export function StoreFooter({
             `--footer-span-${device}`, device === "desktop" || device === "mobile" ? "auto" : `span ${column.width > 1 ? 2 : 1}`,
           ])),
           gap: headingGap ?? column.gap,
-          justifyContent: FLOW_JUSTIFY[column.justify],
-          alignItems:
-            column.flow === "row"
-              ? ALIGN_ITEMS[column.align.vertical]
-              : ALIGN_ITEMS[column.align.horizontal],
+          justifyContent: "center",
+          alignItems: "center",
         }}
       >
         {headingGap !== undefined && column.items[0]?.type === "brand" ? (
@@ -854,9 +839,7 @@ export function StoreFooter({
                 "footer-row grid max-md:!gap-2",
                 alignHeadings && "footer-row--aligned",
                 // Mobile-first: every section stacks cleanly line-by-line (1 column) with tight gaps.
-                strip
-                  ? "footer-row--strip grid-cols-1 justify-items-center md:justify-items-stretch"
-                  : "grid-cols-1 md:grid-cols-4",
+                "grid-cols-1 justify-items-center",
               )}
               style={
                 {
@@ -865,13 +848,7 @@ export function StoreFooter({
                     `--footer-row-span-${device}`, strip || drawnColumns.some((column) => column.responsive?.[device]?.width !== undefined) ? "auto" : undefined,
                   ])),
                   ...Object.fromEntries(DEVICES.map((device) => [
-                    `--footer-cols-${device}`, device === "mobile"
-                      ? "minmax(0, 1fr)"
-                      : device === "desktop" ||
-                          (device === "tablet" && strip) ||
-                          drawnColumns.some((column) => column.responsive?.[device]?.width !== undefined)
-                        ? drawnColumns.map((column) => `minmax(0, ${resolveDimensions(column, device).width}fr)`).join(" ")
-                        : `repeat(${strip ? 1 : 4}, minmax(0, 1fr))`,
+                    `--footer-cols-${device}`, "minmax(0, 1fr)",
                   ])),
                 } as CSSProperties
               }
@@ -884,9 +861,22 @@ export function StoreFooter({
     );
   };
 
+  // Show footer strictly on the Home page only
+  const normalizedPath = pathname.replace(/\/+$/, "") || "/";
+  const isHomePage =
+    normalizedPath === "/" ||
+    normalizedPath === `/${locale}` ||
+    /^\/[a-z]{2}(?:-[a-z]{2})?$/i.test(normalizedPath);
+
+  if (!isHomePage) return null;
+
   return (
-    <footer
-      className="border-0 bg-transparent text-foreground"
+    <motion.footer
+      initial={{ opacity: 0, y: 10 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+      className="border-t border-foreground/[0.06] bg-transparent pb-6 pt-4 text-center text-foreground dark:border-white/[0.06]"
       style={{
         ...footerStyle,
         backgroundColor: "transparent",
@@ -894,25 +884,7 @@ export function StoreFooter({
       }}
     >
       {layout.rows.map(renderRow)}
-      {/* Fallback cookie button only if the footer has neither a horizontal link strip nor a copyright block */}
-      {cookieHostId ||
-      layout.rows.some((r) =>
-        r.columns.some((c) => c.items.some((i) => i.type === "copyright")),
-      ) ? null : (
-        <div className={contentClass}>
-          <div className="flex justify-center py-2.5 md:justify-start">
-            <button
-              type="button"
-              onClick={openCookieSettings}
-              className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-              style={mutedStyle}
-            >
-              {t("consent.footerLink")}
-            </button>
-          </div>
-        </div>
-      )}
-    </footer>
+    </motion.footer>
   );
 }
 
