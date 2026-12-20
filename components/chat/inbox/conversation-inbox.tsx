@@ -84,6 +84,7 @@ interface ConversationInboxProps {
   locale: string;
   initialConversations: ConversationDTO[];
   initialSelectedConversationId?: string;
+  initialDraftBody?: string;
   viewerMode: "customer" | "store";
   title?: string;
   emptyTitle?: string;
@@ -221,6 +222,7 @@ export function ConversationInbox({
   locale,
   initialConversations,
   initialSelectedConversationId,
+  initialDraftBody,
   viewerMode,
   title,
   emptyTitle,
@@ -289,7 +291,11 @@ export function ConversationInbox({
   const [nextCursor, setNextCursor] = useState<string>();
   // One draft per conversation: what was typed for one customer never goes
   // to the next one opened.
-  const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>({});
+  const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>(() =>
+    initialDraftBody && initialSelectedConversationId
+      ? { [initialSelectedConversationId]: { text: initialDraftBody } }
+      : {},
+  );
   const [sending, setSending] = useState(false);
   const [draftOpen, setDraftOpen] = useState(
     Boolean(draftContext) && !draftConversationId,
@@ -298,7 +304,7 @@ export function ConversationInbox({
   const [stagedProduct, setStagedProduct] = useState(
     draftConversationId && draftContext?.productId ? draftContext : undefined,
   );
-  const [draftBody, setDraftBody] = useState("");
+  const [draftBody, setDraftBody] = useState(initialDraftBody ?? "");
   const stagedProductHere =
     Boolean(stagedProduct) && selectedId === draftConversationId;
   const [uploading, setUploading] = useState(false);

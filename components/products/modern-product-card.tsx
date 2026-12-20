@@ -396,6 +396,7 @@ export const ModernProductCard = memo(function ModernProductCard({
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [justAddedToCart, setJustAddedToCart] = useState(false);
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
+  const [adaptiveRatio, setAdaptiveRatio] = useState<number | null>(null);
   const now = useRenderNow();
 
   // Paid placements report impressions (≥50% visible for 1s, deduped per
@@ -840,6 +841,20 @@ export const ModernProductCard = memo(function ModernProductCard({
         return (
           <div
             key={key}
+            onLoadCapture={(event) => {
+              const target = event.target as HTMLImageElement | null;
+              if (
+                target &&
+                target.tagName === "IMG" &&
+                target.naturalWidth > 0 &&
+                target.naturalHeight > 0
+              ) {
+                const raw = target.naturalWidth / target.naturalHeight;
+                const clamped = Math.min(1.24, Math.max(0.84, raw));
+                const rounded = Math.round(clamped * 100) / 100;
+                setAdaptiveRatio((prev) => (prev === rounded ? prev : rounded));
+              }
+            }}
             className={cn(
               "relative overflow-hidden",
               !cardStyle.previewBorder && PRODUCT_CARD_PREVIEW_BORDER_CLASS,
@@ -848,6 +863,12 @@ export const ModernProductCard = memo(function ModernProductCard({
             )}
             style={{
               ...cardPreviewStageCss(cardStyle),
+              ...(adaptiveRatio !== null && !cardStyle.previewHeight
+                ? {
+                    aspectRatio: String(adaptiveRatio),
+                    transition: "aspect-ratio 240ms ease",
+                  }
+                : {}),
               ...cardPreviewBorderCss(cardStyle),
               borderRadius: Math.max(Number(cardStyle.previewRadius) || 0, 20),
             }}

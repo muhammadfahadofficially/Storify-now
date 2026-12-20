@@ -2,51 +2,84 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { FileText, SlidersHorizontal, Sparkles, Star } from "lucide-react";
-import { AppImage } from "@/components/ui/app-image";
-import { Button } from "@/components/ui/button";
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Layers,
+  SlidersHorizontal,
+  Star,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { purchaseButtonCss } from "@/lib/storefront/sections/product-detail-css";
 import { useProductPurchase } from "./product-purchase";
-import { QuantityStepper, QuoteButton, QuotePrice } from "./product-purchase-rows";
 
 export type ProductDetailsSection =
-  | "description"
-  | "reviews"
   | "overview"
-  | "product-details";
+  | "product-details"
+  | "description"
+  | "reviews";
 
 /**
- * 2x2 Bento Card Switcher (replaces horizontal scroll tabs):
- * Description (default), Reviews, Overview, Product Details.
- * Clean rounded cards with smooth Motion active highlight, zero top divider line,
- * and tight spacing under the points/protection line.
+ * Center-focused horizontal carousel switcher (Overview -> Product Details -> Description -> Reviews)
+ * with website primary-color animated gradient on the active tab, zero divider lines,
+ * and instant zero-gap panel alignment (including Reviews).
  */
 export function ProductSectionTabs({
   sectionTargets,
 }: {
   sectionTargets: { specifications: boolean; reviews: boolean };
 }) {
-  const {
-    product,
-    detail,
-    tf,
-    formatDisplayPrice,
-    displayedPrice,
-    quoteOnly,
-    cartButtonText,
-    buyButtonText,
-    purchaseShut,
-    handleAddToCart,
-    handleBuyNow,
-  } = useProductPurchase();
-  const { visibility: vis, style: sty } = detail;
+  const { product, tf } = useProductPurchase();
   const homeRef = useRef<HTMLDivElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
-  const [stuck, setStuck] = useState(false);
-  const [released, setReleased] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Partial<Record<ProductDetailsSection, HTMLButtonElement | null>>>({});
+
   const [activeSection, setActiveSection] =
-    useState<ProductDetailsSection>("description");
+    useState<ProductDetailsSection>("overview");
+
+  // Requested order: Overview -> Product Details -> Description -> Reviews
+  const sectionTabs: {
+    id: ProductDetailsSection;
+    label: string;
+    icon: typeof Layers;
+  }[] = [
+    {
+      id: "overview",
+      label: tf("product.overview", "Overview"),
+      icon: Layers,
+    },
+    {
+      id: "product-details",
+      label: tf("product.productDetails", "Product Details"),
+      icon: SlidersHorizontal,
+    },
+    {
+      id: "description",
+      label: tf("product.description", "Description"),
+      icon: FileText,
+    },
+    ...(sectionTargets.reviews
+      ? [
+          {
+            id: "reviews" as const,
+            label: tf("product.reviews", "Reviews"),
+            icon: Star,
+          },
+        ]
+      : []),
+  ];
+
+  const centerTabInView = useCallback((tab: ProductDetailsSection) => {
+    const scroller = scrollerRef.current;
+    const btn = tabRefs.current[tab];
+    if (!scroller || !btn) return;
+    const targetLeft =
+      btn.offsetLeft - scroller.clientWidth / 2 + btn.clientWidth / 2;
+    scroller.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: "smooth",
+    });
+  }, []);
 
   const applyTabVisibility = useCallback((tab: ProductDetailsSection) => {
     const page = homeRef.current?.closest("section");
@@ -72,28 +105,37 @@ export function ProductSectionTabs({
       }
     };
 
-    setShown(descEl, tab === "description");
-    setShown(reviewsEl, tab === "reviews");
     setShown(overviewEl, tab === "overview");
     setShown(detailsEl, tab === "product-details");
     setShown(inlineSpecEl, tab === "product-details");
     setShown(standaloneSpecEl, tab === "product-details");
+    setShown(descEl, tab === "description");
+    setShown(reviewsEl, tab === "reviews");
+
+    // Eliminate extra vertical gap above Reviews so it starts immediately just like Description
+    if (page) {
+      page.style.paddingBottom = tab === "reviews" ? "0px" : "";
+    }
+    if (reviewsEl) {
+      reviewsEl.style.paddingTop = "0px";
+      reviewsEl.style.marginTop = "0px";
+    }
 
     window.dispatchEvent(
       new CustomEvent("storify:product-tab-change", { detail: { tab } }),
     );
   }, []);
 
-  // Sync DOM panel visibility whenever activeSection changes (and on initial mount -> Description)
   useEffect(() => {
     applyTabVisibility(activeSection);
+    centerTabInView(activeSection);
     const t1 = window.setTimeout(() => applyTabVisibility(activeSection), 180);
     const t2 = window.setTimeout(() => applyTabVisibility(activeSection), 650);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, [activeSection, applyTabVisibility]);
+  }, [activeSection, applyTabVisibility, centerTabInView]);
 
   // Support deep-links (#reviews) and external tab-select events (e.g. clicking carousel rating pill)
   useEffect(() => {
@@ -104,10 +146,10 @@ export function ProductSectionTabs({
     const onSelectTab = (e: Event) => {
       const detailObj = (e as CustomEvent<{ tab?: ProductDetailsSection }>).detail;
       if (
-        detailObj?.tab === "description" ||
-        detailObj?.tab === "reviews" ||
         detailObj?.tab === "overview" ||
-        detailObj?.tab === "product-details"
+        detailObj?.tab === "product-details" ||
+        detailObj?.tab === "description" ||
+        detailObj?.tab === "reviews"
       ) {
         setActiveSection(detailObj.tab);
       }
@@ -118,288 +160,91 @@ export function ProductSectionTabs({
     };
   }, [sectionTargets.reviews]);
 
-  // Sticky pinning on desktop only (on mobile keep the 2x2 Bento switcher clean inline without clutter)
-  useEffect(() => {
-    const home = homeRef.current;
-    const bar = barRef.current;
-    if (!home || !bar) return;
-
-    let frame = 0;
-    let lastStuck = false;
-    let lastReleased = false;
-    let lastTop = -1;
-    let lastLeft = -1;
-    let lastWidth = -1;
-    const cachedMarginX = parseFloat(getComputedStyle(bar).marginLeft) || 0;
-
-    const update = () => {
-      frame = 0;
-      const isMobileViewport = window.innerWidth < 1024;
-      if (isMobileViewport) {
-        if (lastStuck) {
-          home.style.height = "";
-          bar.style.position = "";
-          bar.style.top = "";
-          bar.style.left = "";
-          bar.style.width = "";
-          lastStuck = false;
-          setStuck(false);
-        }
-        if (lastReleased) {
-          lastReleased = false;
-          setReleased(false);
-        }
-        return;
-      }
-
-      const header = document.querySelector<HTMLElement>("[data-sticky-header]");
-      const headerRect = header?.getBoundingClientRect();
-      const offset =
-        headerRect && headerRect.bottom > 4
-          ? Math.round(headerRect.bottom) + 6
-          : 8;
-      const homeRect = home.getBoundingClientRect();
-      const barHeight = bar.offsetHeight;
-      const isStuck = homeRect.top <= offset;
-      const reviewsEl = document.getElementById("reviews");
-      const bound =
-        reviewsEl && reviewsEl.offsetParent !== null
-          ? reviewsEl
-          : home.closest("section");
-      const isReleased = Boolean(
-        isStuck &&
-          bound &&
-          bound.getBoundingClientRect().bottom <= offset + barHeight,
-      );
-
-      if (isStuck) {
-        const nextLeft = Math.round(homeRect.left);
-        const nextWidth = Math.round(homeRect.width - 2 * cachedMarginX);
-        if (!lastStuck) {
-          home.style.height = `${barHeight}px`;
-          bar.style.position = "fixed";
-        }
-        if (offset !== lastTop) {
-          bar.style.top = `${offset}px`;
-          lastTop = offset;
-        }
-        if (nextLeft !== lastLeft) {
-          bar.style.left = `${nextLeft}px`;
-          lastLeft = nextLeft;
-        }
-        if (nextWidth !== lastWidth) {
-          bar.style.width = `${nextWidth}px`;
-          lastWidth = nextWidth;
-        }
-      } else if (lastStuck) {
-        home.style.height = "";
-        bar.style.position = "";
-        bar.style.top = "";
-        bar.style.left = "";
-        bar.style.width = "";
-        lastTop = -1;
-        lastLeft = -1;
-        lastWidth = -1;
-      }
-
-      const nextStuck = isStuck && !isReleased;
-      if (nextStuck !== lastStuck) {
-        lastStuck = isStuck;
-        setStuck(nextStuck);
-      } else {
-        lastStuck = isStuck;
-      }
-      if (isReleased !== lastReleased) {
-        lastReleased = isReleased;
-        setReleased(isReleased);
-      }
-    };
-
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, []);
-
   const selectTab = (target: ProductDetailsSection) => {
     setActiveSection(target);
     applyTabVisibility(target);
+    centerTabInView(target);
   };
 
-  const sectionTabs: {
-    id: ProductDetailsSection;
-    label: string;
-    icon: typeof FileText;
-  }[] = [
-    {
-      id: "description",
-      label: tf("product.description", "Description"),
-      icon: FileText,
-    },
-    ...(sectionTargets.reviews
-      ? [
-          {
-            id: "reviews" as const,
-            label: tf("product.reviews", "Reviews"),
-            icon: Star,
-          },
-        ]
-      : []),
-    {
-      id: "overview",
-      label: tf("product.overview", "Overview"),
-      icon: Sparkles,
-    },
-    {
-      id: "product-details",
-      label: tf("product.productDetails", "Product Details"),
-      icon: SlidersHorizontal,
-    },
-  ];
+  const stepTab = (dir: -1 | 1) => {
+    const idx = sectionTabs.findIndex((t) => t.id === activeSection);
+    if (idx < 0 || sectionTabs.length <= 1) return;
+    const nextIdx = (idx + dir + sectionTabs.length) % sectionTabs.length;
+    selectTab(sectionTabs[nextIdx].id);
+  };
 
   return (
-    <div ref={homeRef} className="mb-3">
-      <div
-        ref={barRef}
-        className={cn(
-          "z-30 border-0 bg-transparent shadow-none transition-[top,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          released && "pointer-events-none -translate-y-full opacity-0",
-        )}
-      >
-        <div
-          className={cn(
-            "flex items-center gap-3 transition-[padding] duration-300",
-            stuck ? "py-2" : "py-1",
-          )}
+    <div ref={homeRef} className="mb-2.5 border-0">
+      <div className="flex w-full items-center gap-1 py-1">
+        <button
+          type="button"
+          onClick={() => stepTab(-1)}
+          aria-label="Previous section"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground/70 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
         >
-          <div
-            inert={!stuck}
-            className={cn(
-              "hidden min-w-0 flex-1 items-center gap-3 transition-all duration-300 lg:flex",
-              stuck
-                ? "translate-x-0 opacity-100"
-                : "pointer-events-none -translate-x-3 opacity-0",
-            )}
-          >
-            <span className="relative hidden h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-muted lg:block">
-              <AppImage
-                src={product.previewImage}
-                alt=""
-                fill
-                sizes="40px"
-                className="object-contain"
-              />
-            </span>
-            <span className="hidden min-w-0 truncate text-sm font-semibold text-foreground lg:block">
-              {product.name}
-            </span>
-          </div>
+          <ChevronLeft className="h-4 w-4" />
+        </button>
 
-          {/* 2x2 Bento Card Grid Switcher (zero horizontal scroll, zero top line) */}
-          <nav
-            role="tablist"
-            aria-label="Product sections"
-            className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4 lg:w-auto"
-          >
-            {sectionTabs.map(({ id, label, icon: Icon }) => {
-              const isActive = activeSection === id;
-              const badgeCount =
-                id === "reviews" && (product.reviewCount ?? 0) > 0
-                  ? product.reviewCount
-                  : null;
-              return (
-                <button
-                  key={`bento-tab-${id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => selectTab(id)}
-                  className={cn(
-                    "relative flex items-center justify-center gap-2 overflow-hidden rounded-2xl px-3.5 py-2.5 text-[12.5px] font-semibold tracking-tight transition-colors active:scale-[0.97]",
-                    isActive
-                      ? "text-background"
-                      : "bg-foreground/[0.045] text-foreground/80 hover:bg-foreground/[0.08] dark:bg-white/[0.05] dark:text-foreground/85 dark:hover:bg-white/[0.09]",
-                  )}
-                >
-                  {isActive ? (
-                    <motion.span
-                      layoutId="pdp-section-bento-active"
-                      transition={{ type: "spring", stiffness: 440, damping: 32 }}
-                      className="absolute inset-0 rounded-2xl bg-foreground shadow-sm"
-                    />
-                  ) : null}
-                  <Icon
-                    className={cn(
-                      "relative z-10 h-3.5 w-3.5 shrink-0",
-                      isActive ? "opacity-95" : "opacity-65",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="relative z-10 truncate">
-                    {label}
-                    {badgeCount ? ` (${badgeCount})` : ""}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div
-            inert={!stuck}
-            className={cn(
-              "hidden min-w-0 flex-1 items-center justify-end gap-2.5 transition-all duration-300 lg:flex",
-              stuck
-                ? "translate-x-0 opacity-100"
-                : "pointer-events-none translate-x-3 opacity-0",
-            )}
-          >
-            {quoteOnly ? (
-              <QuotePrice className="hidden text-base font-bold text-foreground lg:block" />
-            ) : (
-              <span className="hidden text-base font-bold text-foreground lg:block">
-                {formatDisplayPrice(displayedPrice)}
-              </span>
-            )}
-            {quoteOnly ? (
-              <QuoteButton
-                className="hidden h-9 px-4 text-xs font-bold lg:inline-flex"
-                style={{ borderRadius: sty.cartRadius }}
-              />
-            ) : (
-              <>
-                {vis.quantity ? <QuantityStepper compact /> : null}
-                {sty.actions === "buy" ? (
-                  <Button
-                    size="sm"
-                    className="hidden h-9 px-4 text-xs font-bold lg:inline-flex"
-                    style={purchaseButtonCss(sty, "buy", "compact")}
-                    onClick={handleBuyNow}
-                    disabled={purchaseShut}
-                  >
-                    {buyButtonText}
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    className="hidden h-9 bg-store-secondary px-4 text-xs font-bold text-store-on-secondary hover:bg-store-secondary/90 lg:inline-flex"
-                    style={purchaseButtonCss(sty, "cart", "compact")}
-                    onClick={handleAddToCart}
-                    disabled={purchaseShut}
-                  >
-                    {cartButtonText}
-                  </Button>
+        <div
+          ref={scrollerRef}
+          role="tablist"
+          aria-label="Product sections"
+          className="flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-2 overflow-x-auto px-6 py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center sm:px-2"
+        >
+          {sectionTabs.map(({ id, label, icon: Icon }) => {
+            const isActive = activeSection === id;
+            const badgeCount =
+              id === "reviews" && (product.reviewCount ?? 0) > 0
+                ? product.reviewCount
+                : null;
+            return (
+              <button
+                key={`pdp-center-tab-${id}`}
+                ref={(el) => {
+                  tabRefs.current[id] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => selectTab(id)}
+                className={cn(
+                  "relative inline-flex h-9 shrink-0 snap-center items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full px-4 text-[12.5px] font-semibold tracking-tight transition-all duration-300 active:scale-95",
+                  isActive
+                    ? "scale-[1.03] text-white dark:text-neutral-950"
+                    : "bg-foreground/[0.055] text-foreground/75 hover:bg-foreground/[0.1] hover:text-foreground dark:bg-white/[0.06]",
                 )}
-              </>
-            )}
-          </div>
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="pdp-primary-gradient-tab"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="storify-primary-gradient-pill absolute inset-0 rounded-full shadow-[0_6px_18px_-4px_color-mix(in_srgb,var(--primary)_55%,transparent)]"
+                  />
+                ) : null}
+                <Icon
+                  className={cn(
+                    "relative z-10 h-3.5 w-3.5 shrink-0",
+                    isActive ? "opacity-100" : "opacity-70",
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="relative z-10">
+                  {label}
+                  {badgeCount ? ` (${badgeCount})` : ""}
+                </span>
+              </button>
+            );
+          })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => stepTab(1)}
+          aria-label="Next section"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground/70 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );

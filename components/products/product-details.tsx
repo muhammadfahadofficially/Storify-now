@@ -805,7 +805,7 @@ export async function ProductDetails({
                     >
                       {accordionsOnly ? (
                         <div
-                          className="divide-y divide-border/50 lg:divide-border"
+                          className="space-y-2"
                           // The hairline colour, scoped to this list.
                           style={
                             sty.accordionDivider
@@ -887,9 +887,9 @@ export async function ProductDetails({
                       className="mb-4 text-left text-lg sm:text-xl"
                     />
                     {hasSpecifications ? (
-                      <div className="overflow-hidden rounded-lg border border-border">
+                      <div className="overflow-hidden rounded-2xl bg-foreground/[0.03]">
                         <table className="w-full text-sm">
-                          <tbody className="divide-y divide-border">
+                          <tbody>
                             {product.attributes.map((attr, index) => (
                               <tr key={`${attr.name}-${index}`}>
                                 <th

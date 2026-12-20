@@ -300,14 +300,7 @@ export default async function StoreLayout({ children, params }: LayoutProps) {
             />
           ) : null}
           <div data-store-chrome="extras" className="shrink-0">
-            {/* Reserves the space the fixed bottom nav occupies so it never
-                covers the end of the footer. */}
-            {bottomBarSettings.enabled ? (
-              <div
-                aria-hidden="true"
-                className="h-[calc(5.25rem+env(safe-area-inset-bottom))] xl:hidden"
-              />
-            ) : null}
+
             <CompareBar locale={locale as Locale} />
             <ScrollToTop />
             {/* Mounted only when the assistant is on: an idle widget still

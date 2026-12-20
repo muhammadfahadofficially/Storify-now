@@ -323,11 +323,12 @@ export function MobileHeaderActionOrb({
     if (reducedMotion) return glyph;
 
     if (act.type === "notifications") {
+      if (notifCount <= 0) return glyph;
       return (
         <motion.span
           className="inline-flex origin-top items-center justify-center"
           animate={{ rotate: [0, -14, 12, -8, 6, 0] }}
-          transition={{ duration: 0.9, repeat: notifCount > 0 ? Infinity : 0, repeatDelay: 2.2, ease: "easeInOut" }}
+          transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 2.2, ease: "easeInOut" }}
         >
           {glyph}
         </motion.span>
@@ -335,11 +336,12 @@ export function MobileHeaderActionOrb({
     }
 
     if (act.type === "wishlist") {
+      if (wishlistCount <= 0) return glyph;
       return (
         <motion.span
           className="inline-flex items-center justify-center"
           animate={{ scale: [1, 1.18, 0.96, 1.12, 1] }}
-          transition={{ duration: 0.95, repeat: wishlistCount > 0 ? Infinity : 0, repeatDelay: 2.0, ease: "easeInOut" }}
+          transition={{ duration: 0.95, repeat: Infinity, repeatDelay: 2.0, ease: "easeInOut" }}
         >
           {glyph}
         </motion.span>
@@ -347,11 +349,12 @@ export function MobileHeaderActionOrb({
     }
 
     if (act.type === "cart" || act.id === "__cart_fly__") {
+      if (cartCount <= 0) return glyph;
       return (
         <motion.span
           className="inline-flex items-center justify-center"
           animate={{ x: [0, 2, -1.5, 1, 0], rotate: [0, -6, 4, 0] }}
-          transition={{ duration: 0.8, repeat: cartCount > 0 ? Infinity : 0, repeatDelay: 2.6, ease: "easeInOut" }}
+          transition={{ duration: 0.8, repeat: Infinity, repeatDelay: 2.6, ease: "easeInOut" }}
         >
           {glyph}
         </motion.span>

@@ -103,7 +103,7 @@ function FooterAccordionCard({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mx-auto w-full max-w-md border-b border-foreground/[0.08] transition-colors dark:border-white/[0.08]">
+    <div className="mx-auto w-full max-w-md border-0 transition-colors">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
@@ -865,7 +865,7 @@ export function StoreFooter({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.08 }}
       transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-      className="border-t border-foreground/[0.06] bg-transparent pb-6 pt-4 text-center text-foreground dark:border-white/[0.06]"
+      className="border-0 bg-transparent pb-6 pt-4 text-center text-foreground"
       style={{
         ...footerStyle,
         backgroundColor: "transparent",

@@ -2,6 +2,7 @@
 
 import {
   BadgeCheck,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +11,12 @@ import {
   MoreVertical,
   Star,
 } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
@@ -128,6 +135,8 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
   const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false);
+  const [ratingSheetOpen, setRatingSheetOpen] = useState(false);
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
   // Mounted on the first open and kept, so later opens and closes animate.
   const [hasOpenedWriteReview, setHasOpenedWriteReview] = useState(false);
   const [isCheckingEligibility, setIsCheckingEligibility] = useState(false);
@@ -271,21 +280,16 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
   const to = Math.min(page * REVIEWS_PER_PAGE, filteredTotal);
 
   return (
-    <section className="py-8">
+    <section className="pb-6 pt-0">
       <ElectronicsSectionHeading
         title={tf("common.reviews", "Reviews")}
-        className="mb-5 text-left text-xl sm:text-2xl"
+        className="mb-3 text-left text-xl sm:text-2xl"
       />
 
-      {/* Summary bar: average + count + write CTA on the start edge, the
-          Rating filter and Sort on the end edge — one row from md, where the
-          English row needs ~710px. Below md the same markup stacks: the
-          summary keeps its own row and the two controls split the width in
-          half with their labels above them, so neither control wraps onto
-          its own line or lands half-off a phone screen. */}
-      <div className="flex flex-col gap-4 border-t border-border pt-4 md:flex-row md:flex-wrap md:items-center md:gap-x-5 md:gap-y-3">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <span className="flex items-center gap-2">
+      {/* Clean borderless summary bar with mobile-friendly bottom-sheet popups for Rating & Sort */}
+      <div className="flex flex-col gap-3 pt-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5 md:gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <span className="flex items-center gap-1.5">
             <Star className="h-5 w-5 fill-current text-(--store-rating,#a86500)" aria-hidden />
             <span className="text-2xl font-bold tracking-tight text-foreground">
               {average.toFixed(2)}
@@ -297,7 +301,7 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
           <Button
             variant="outline"
             size="sm"
-            className="rounded-sm border-foreground font-semibold"
+            className="rounded-full border-foreground/25 font-semibold"
             onClick={() => void openWriteReview()}
             onPointerEnter={preloadWriteReviewDialog}
             onFocus={preloadWriteReviewDialog}
@@ -306,67 +310,116 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-sm md:ms-auto md:flex md:flex-wrap md:items-center md:gap-x-6 md:gap-y-3">
-          <span className="flex min-w-0 flex-col gap-1.5 md:flex-row md:items-center md:gap-3">
-            <span className="text-muted-foreground">
-              {tf("reviews.rating", "Rating")}
+        <div className="grid grid-cols-2 gap-2.5 text-sm md:ms-auto md:flex md:flex-wrap md:items-center md:gap-x-4">
+          <button
+            type="button"
+            onClick={() => setRatingSheetOpen(true)}
+            className="flex min-w-0 items-center justify-between gap-2 rounded-2xl bg-foreground/[0.05] px-3.5 py-2.5 text-left transition hover:bg-foreground/[0.09] active:scale-[0.98] dark:bg-white/[0.06]"
+          >
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="text-[10.5px] font-medium text-muted-foreground">
+                {tf("reviews.rating", "Rating")}
+              </span>
+              <span className="truncate text-[13px] font-semibold text-foreground">
+                {selectedRating === null ? allLabel : `${selectedRating} ★`}
+              </span>
             </span>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex w-full items-center justify-between gap-2 rounded-input border border-border px-3 py-1.5 font-medium text-foreground md:w-auto md:min-w-20"
-                >
-                  <span className="truncate">
-                    {selectedRating === null ? allLabel : `${selectedRating} ★`}
-                  </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-28">
-                <DropdownMenuItem onClick={() => setSelectedRating(null)}>
-                  {allLabel}
-                </DropdownMenuItem>
-                {[5, 4, 3, 2, 1].map((value) => (
-                  <DropdownMenuItem
-                    key={value}
-                    onClick={() => setSelectedRating(value)}
-                  >
-                    {value} ★
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>
 
-          <span className="flex min-w-0 flex-col gap-1.5 md:flex-row md:items-center md:gap-3">
-            <span className="text-muted-foreground">
-              {tf("product.sortBy", "Sort by")}
+          <button
+            type="button"
+            onClick={() => setSortSheetOpen(true)}
+            className="flex min-w-0 items-center justify-between gap-2 rounded-2xl bg-foreground/[0.05] px-3.5 py-2.5 text-left transition hover:bg-foreground/[0.09] active:scale-[0.98] dark:bg-white/[0.06]"
+          >
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="text-[10.5px] font-medium text-muted-foreground">
+                {tf("product.sortBy", "Sort by")}
+              </span>
+              <span className="truncate text-[13px] font-semibold text-foreground">
+                {sortLabels[sortBy]}
+              </span>
             </span>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex w-full items-center justify-between gap-2 rounded-input border border-border px-3 py-1.5 font-medium text-foreground md:w-auto md:min-w-28"
-                >
-                  <span className="truncate">{sortLabels[sortBy]}</span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                {(Object.keys(sortLabels) as SortOption[]).map((option) => (
-                  <DropdownMenuItem
-                    key={option}
-                    onClick={() => setSortBy(option)}
-                  >
-                    {sortLabels[option]}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>
         </div>
       </div>
+
+      {/* Rating Filter Popup Sheet */}
+      <Sheet open={ratingSheetOpen} onOpenChange={setRatingSheetOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl border-0 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2"
+        >
+          <SheetHeader className="pb-2 text-center">
+            <SheetTitle className="text-center text-base font-bold">
+              {tf("reviews.rating", "Rating")}
+            </SheetTitle>
+          </SheetHeader>
+          <div className="flex flex-col gap-1.5 py-1">
+            {[null, 5, 4, 3, 2, 1].map((value) => {
+              const active = selectedRating === value;
+              return (
+                <button
+                  key={value === null ? "all" : `star-${value}`}
+                  type="button"
+                  onClick={() => {
+                    setSelectedRating(value);
+                    setRatingSheetOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-[0.99]",
+                    active
+                      ? "bg-primary/15 text-primary"
+                      : "bg-foreground/[0.04] text-foreground hover:bg-foreground/[0.08]",
+                  )}
+                >
+                  <span>{value === null ? allLabel : `${value} ★`}</span>
+                  {active ? <Check className="h-4 w-4 text-primary" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Sort By Popup Sheet */}
+      <Sheet open={sortSheetOpen} onOpenChange={setSortSheetOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl border-0 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2"
+        >
+          <SheetHeader className="pb-2 text-center">
+            <SheetTitle className="text-center text-base font-bold">
+              {tf("product.sortBy", "Sort by")}
+            </SheetTitle>
+          </SheetHeader>
+          <div className="flex flex-col gap-1.5 py-1">
+            {(Object.keys(sortLabels) as SortOption[]).map((option) => {
+              const active = sortBy === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    setSortBy(option);
+                    setSortSheetOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-[0.99]",
+                    active
+                      ? "bg-primary/15 text-primary"
+                      : "bg-foreground/[0.04] text-foreground hover:bg-foreground/[0.08]",
+                  )}
+                >
+                  <span>{sortLabels[option]}</span>
+                  {active ? <Check className="h-4 w-4 text-primary" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {hasOpenedWriteReview ? (
         <WriteReviewDialog

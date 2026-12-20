@@ -18,8 +18,10 @@ import {
   Coins,
   HelpCircle,
   Loader2,
+  MessageCircle,
   Minus,
   Plus,
+  Send,
   ShieldCheck,
   ShoppingCart,
   Zap,
@@ -332,10 +334,13 @@ function RotatingInfoLine({
   const tr = useFallbackTranslator(t);
   const rule = useLoyaltyEarnRule();
   const points = estimateEarnedPoints(rule, amount, 0);
+  const router = useRouter();
   const { facts: protection, say } = usePaymentProtection();
-  const { fulfillment, finalSale, selectedVariant } = useProductPurchase();
+  const { product, locale, fulfillment, finalSale, selectedVariant } = useProductPurchase();
   const [pointsSheetOpen, setPointsSheetOpen] = useState(false);
   const [protectionSheetOpen, setProtectionSheetOpen] = useState(false);
+  const [chatSheetOpen, setChatSheetOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState("");
 
   const returns = fulfillment?.returns ?? null;
   const isFinalSaleChoice = Boolean(
@@ -347,22 +352,43 @@ function RotatingInfoLine({
   const hasProtection = Boolean(protection?.places.product);
 
   const slides = useMemo(() => {
-    const items: Array<"points" | "protection"> = [];
+    const items: Array<"points" | "protection" | "chat"> = [];
     if (hasPoints) items.push("points");
     if (hasProtection) items.push("protection");
+    items.push("chat");
     return items;
   }, [hasPoints, hasProtection]);
 
   const [slideIdx, setSlideIdx] = useState(0);
 
-  // Pause rotation while either popup is open so nothing shifts or closes unexpectedly
+  // Pause rotation while any popup sheet is open so nothing shifts or closes unexpectedly
   useEffect(() => {
-    if (slides.length <= 1 || pointsSheetOpen || protectionSheetOpen) return;
+    if (slides.length <= 1 || pointsSheetOpen || protectionSheetOpen || chatSheetOpen) return;
     const id = window.setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % slides.length);
-    }, 10000);
+    }, 9000);
     return () => window.clearInterval(id);
-  }, [slides.length, pointsSheetOpen, protectionSheetOpen]);
+  }, [slides.length, pointsSheetOpen, protectionSheetOpen, chatSheetOpen]);
+
+  const openSellerChat = (prefill?: string) => {
+    const params = new URLSearchParams();
+    if (product?._id) params.set("product", String(product._id));
+    const vendorRef = (product as { vendor?: unknown })?.vendor;
+    const vendorId =
+      typeof vendorRef === "string"
+        ? vendorRef
+        : vendorRef && typeof vendorRef === "object" && "_id" in vendorRef
+          ? String((vendorRef as { _id?: string })._id || "")
+          : "";
+    if (vendorId) params.set("vendor", vendorId);
+    if (selectedVariant?._id) params.set("variant", String(selectedVariant._id));
+    if (selectedVariant?.name) params.set("variantName", selectedVariant.name);
+    const msg = (prefill ?? chatDraft).trim();
+    if (msg) params.set("draft", msg);
+    const query = params.toString();
+    setChatSheetOpen(false);
+    router.push(`/${locale}/account/inbox${query ? `?${query}` : ""}`);
+  };
 
   if (slides.length === 0) return null;
 
@@ -404,7 +430,7 @@ function RotatingInfoLine({
                 />
               </button>
             </motion.div>
-          ) : protection ? (
+          ) : active === "protection" && protection ? (
             <motion.div
               key="ticker-protection"
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
@@ -431,7 +457,34 @@ function RotatingInfoLine({
                 />
               </button>
             </motion.div>
-          ) : null}
+          ) : (
+            <motion.div
+              key="ticker-chat"
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="flex w-full min-w-0 items-center justify-center"
+            >
+              <button
+                type="button"
+                onClick={() => setChatSheetOpen(true)}
+                className={pillClass}
+              >
+                <MessageCircle
+                  className="h-3.5 w-3.5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {tr("chat.askAboutProduct", "Ask about this product?")}
+                </span>
+                <HelpCircle
+                  className="h-3.5 w-3.5 shrink-0 text-foreground/75"
+                  aria-hidden="true"
+                />
+              </button>
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
 
@@ -479,6 +532,65 @@ function RotatingInfoLine({
           </div>
         </SheetContent>
       </Sheet>
+
+      {/* Bottom Sheet for Chat with Store Owner */}
+      <Sheet open={chatSheetOpen} onOpenChange={setChatSheetOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl border-0 px-5 pb-[calc(1.4rem+env(safe-area-inset-bottom))] pt-2"
+        >
+          <SheetHeader className="pb-2 text-center">
+            <SheetTitle className="flex items-center justify-center gap-2 text-base font-bold">
+              <MessageCircle className="h-5 w-5 text-primary" />
+              <span>Chat with Store Owner</span>
+            </SheetTitle>
+          </SheetHeader>
+          <div className="space-y-3.5 pt-1">
+            <p className="text-center text-xs leading-relaxed text-muted-foreground">
+              Have a question about <span className="font-semibold text-foreground">{product?.name}</span>? Pick a quick question or type your own message below.
+            </p>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {[
+                "Is this item currently in stock?",
+                "How long does delivery take?",
+                "Can you share more product details?",
+              ].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => openSellerChat(q)}
+                  className="rounded-full bg-foreground/[0.06] px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-primary/15 hover:text-primary active:scale-95"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={chatDraft}
+                onChange={(e) => setChatDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    openSellerChat();
+                  }
+                }}
+                placeholder="Ask the store owner anything..."
+                className="h-11 min-w-0 flex-1 rounded-full bg-foreground/[0.06] px-4 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/40"
+              />
+              <button
+                type="button"
+                onClick={() => openSellerChat()}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-xs font-bold text-white shadow-sm transition active:scale-95 dark:text-neutral-950"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>Chat</span>
+              </button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
@@ -487,9 +599,7 @@ type SpecStep =
   | { kind: "option"; index: number; name: string; values: { value: string; colorCode?: string }[] }
   | { kind: "quantity"; name: string };
 
-/**
- * Inline Mobile Glassy Purchase Block + Separate Floating Dock on Scroll.
- */
+/** Inline mobile purchase controls. */
 export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
   const router = useRouter();
@@ -515,9 +625,7 @@ export function ProductMobileBottomBar() {
     selectedImage,
   } = useProductPurchase();
 
-  const inlineAnchorRef = useRef<HTMLDivElement | null>(null);
   const cartBtnRef = useRef<HTMLButtonElement | null>(null);
-  const [showFloatingDock, setShowFloatingDock] = useState(false);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDir, setStepDir] = useState<1 | -1>(1);
@@ -590,45 +698,6 @@ export function ProductMobileBottomBar() {
     }, 14000);
     return () => window.clearInterval(id);
   }, [canShowBoth, reducedMotion, isInteracting, cartStatus, buyStatus]);
-
-  // Show separate floating dock ONLY after scrolling past inline block, hide when Reviews tab/section is active
-  useEffect(() => {
-    let frame = 0;
-    const evaluate = () => {
-      frame = 0;
-      const anchor = inlineAnchorRef.current;
-      if (!anchor) return;
-      const scrolledPastInline = anchor.getBoundingClientRect().bottom < 0;
-
-      const reviewsEl = document.getElementById("reviews");
-      const reviewsVisible =
-        reviewsEl &&
-        reviewsEl.offsetParent !== null &&
-        reviewsEl.getBoundingClientRect().top <= window.innerHeight - 40;
-      const footerEl = document.querySelector("footer");
-      const reachedFooter = footerEl
-        ? footerEl.getBoundingClientRect().top <= window.innerHeight - 40
-        : false;
-
-      const next = scrolledPastInline && !reviewsVisible && !reachedFooter;
-      setShowFloatingDock((prev) => (prev === next ? prev : next));
-    };
-
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(evaluate);
-    };
-
-    evaluate();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    window.addEventListener("storify:product-tab-change", schedule);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("storify:product-tab-change", schedule);
-    };
-  }, []);
 
   const steps: SpecStep[] = useMemo(() => {
     const list: SpecStep[] = [];
@@ -733,195 +802,88 @@ export function ProductMobileBottomBar() {
       );
     }
 
+    const cartExpanded = spotlight === "cart" && canShowBoth;
+    const showCartSlot = sty.actions !== "buy" && !preorderPurchase;
+    const showBuySlot = sty.actions !== "cart" || preorderPurchase;
+
     return (
       <div
         className="w-full overflow-visible px-0.5 py-1"
         onPointerDown={() => markInteracting(true)}
         onPointerUp={() => markInteracting(false)}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {spotlight === "cart" && canShowBoth ? (
-            isInCart ? (
-              /* Item already in Cart: Go to Cart (no count badge cutting text!) + Add More! + Collapsed Buy Now circle (tap to expand first) */
-              <motion.div
-                key="in-cart-wide"
-                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="flex w-full items-center gap-2"
-              >
-                <motion.button
-                  type="button"
-                  whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    router.push("/cart");
-                  }}
-                  style={HEADER_GLASS_STYLE}
-                  className={cn(
-                    "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-bold tracking-tight text-foreground transition",
-                    HEADER_GLASS_CLASS,
-                  )}
-                >
-                  <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="whitespace-nowrap">Go to Cart</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                </motion.button>
+        <div className="flex w-full items-center gap-2">
+          {/* LEFT SLOT: Cart — smoothly morphs between 52px icon circle and expanded Cart pill, keeping the Cart icon in place */}
+          {showCartSlot ? (
+            <motion.div
+              layout
+              transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                "flex h-[52px] items-center gap-1.5",
+                cartExpanded || !showBuySlot ? "min-w-0 flex-1" : "w-[52px] shrink-0",
+              )}
+            >
+              {cartExpanded && isInCart ? (
+                <>
+                  <motion.button
+                    layout
+                    type="button"
+                    whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push("/cart");
+                    }}
+                    style={HEADER_GLASS_STYLE}
+                    className={cn(
+                      "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold tracking-tight text-foreground transition",
+                      HEADER_GLASS_CLASS,
+                    )}
+                  >
+                    <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="whitespace-nowrap">Go to Cart</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                  </motion.button>
 
+                  <motion.button
+                    layout
+                    ref={attachCartRef ? cartBtnRef : undefined}
+                    type="button"
+                    whileTap={reducedMotion ? undefined : { scale: 0.94 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void triggerCartAction();
+                    }}
+                    disabled={purchaseShut || isAddingToCart || cartStatus !== "idle"}
+                    style={cartStatus === "done" ? undefined : HEADER_GLASS_STYLE}
+                    className={cn(
+                      "relative flex h-[52px] shrink-0 items-center justify-center gap-1 rounded-full px-3 text-xs font-bold tracking-tight transition disabled:opacity-60",
+                      cartStatus === "done"
+                        ? "border border-emerald-400/50 bg-emerald-500 text-white"
+                        : cn(HEADER_GLASS_CLASS, "text-foreground"),
+                    )}
+                  >
+                    {cartStatus === "loading" ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    ) : cartStatus === "done" ? (
+                      <Check className="h-4 w-4 text-white" strokeWidth={3} />
+                    ) : (
+                      <>
+                        <Plus className="h-3.5 w-3.5 shrink-0 text-primary" />
+                        <span className="whitespace-nowrap">Add More!</span>
+                      </>
+                    )}
+                  </motion.button>
+                </>
+              ) : (
                 <motion.button
+                  layout
                   ref={attachCartRef ? cartBtnRef : undefined}
                   type="button"
                   whileTap={reducedMotion ? undefined : { scale: 0.94 }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    void triggerCartAction();
-                  }}
-                  disabled={purchaseShut || isAddingToCart || cartStatus !== "idle"}
-                  style={cartStatus === "done" ? undefined : HEADER_GLASS_STYLE}
-                  className={cn(
-                    "relative flex h-[52px] shrink-0 items-center justify-center gap-1 rounded-full px-3.5 text-xs font-bold tracking-tight transition disabled:opacity-60",
-                    cartStatus === "done"
-                      ? "border border-emerald-400/50 bg-emerald-500 text-white"
-                      : cn(HEADER_GLASS_CLASS, "text-foreground"),
-                  )}
-                >
-                  {cartStatus === "loading" ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                  ) : cartStatus === "done" ? (
-                    <Check className="h-4 w-4 text-white" strokeWidth={3} />
-                  ) : (
-                    <>
-                      <Plus className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      <span className="whitespace-nowrap">Add More!</span>
-                    </>
-                  )}
-                </motion.button>
-
-                {/* Small Buy Now circle: FIRST tap expands Buy Now so user can swipe */}
-                <motion.button
-                  type="button"
-                  whileTap={reducedMotion ? undefined : { scale: 0.9 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
                     markInteracting(true);
-                    setSpotlight("buy");
-                    markInteracting(false);
-                  }}
-                  disabled={purchaseShut || buyStatus !== "idle"}
-                  aria-label="Expand Buy Now"
-                  style={buyStatus === "done" ? undefined : HEADER_GLASS_STYLE}
-                  className={cn(
-                    "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition disabled:opacity-60",
-                    buyStatus === "done"
-                      ? "border border-emerald-400/50 bg-emerald-500 text-white"
-                      : cn(HEADER_GLASS_CLASS, "text-primary"),
-                  )}
-                >
-                  {buyStatus === "loading" ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : buyStatus === "done" ? (
-                    <Check className="h-5 w-5 text-white" strokeWidth={3} />
-                  ) : (
-                    <Zap className="h-5 w-5 fill-current" />
-                  )}
-                </motion.button>
-              </motion.div>
-            ) : (
-              /* Expanded Full-Width "Add to Cart" + Small Buy Now circle (tap to expand first) */
-              <motion.div
-                key="cart-wide"
-                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="flex w-full items-center gap-2"
-              >
-                <motion.button
-                  ref={attachCartRef ? cartBtnRef : undefined}
-                  type="button"
-                  whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void triggerCartAction();
-                  }}
-                  disabled={purchaseShut || isAddingToCart || cartStatus !== "idle"}
-                  style={cartStatus === "done" ? undefined : HEADER_GLASS_STYLE}
-                  className={cn(
-                    "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-[13.5px] font-bold tracking-tight transition disabled:opacity-60",
-                    cartStatus === "done"
-                      ? "border border-emerald-400/50 bg-emerald-500 text-white shadow-[0_6px_22px_rgba(16,185,129,0.35)]"
-                      : cn(HEADER_GLASS_CLASS, "text-foreground"),
-                  )}
-                >
-                  {cartStatus === "loading" ? (
-                    <>
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
-                      <span className="truncate">Adding to Cart...</span>
-                    </>
-                  ) : cartStatus === "done" ? (
-                    <>
-                      <Check className="h-4 w-4 shrink-0 text-white" strokeWidth={3} />
-                      <span className="truncate">Added to Cart!</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
-                      <span className="truncate">Add to Cart</span>
-                    </>
-                  )}
-                </motion.button>
-
-                {/* Small Buy Now circle: FIRST tap expands Buy Now */}
-                <motion.button
-                  type="button"
-                  whileTap={reducedMotion ? undefined : { scale: 0.9 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    markInteracting(true);
-                    setSpotlight("buy");
-                    markInteracting(false);
-                  }}
-                  disabled={purchaseShut || buyStatus !== "idle"}
-                  aria-label="Expand Buy Now"
-                  style={buyStatus === "done" ? undefined : HEADER_GLASS_STYLE}
-                  className={cn(
-                    "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition disabled:opacity-60",
-                    buyStatus === "done"
-                      ? "border border-emerald-400/50 bg-emerald-500 text-white"
-                      : cn(HEADER_GLASS_CLASS, "text-primary"),
-                  )}
-                >
-                  {buyStatus === "loading" ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : buyStatus === "done" ? (
-                    <Check className="h-5 w-5 text-white" strokeWidth={3} />
-                  ) : (
-                    <Zap className="h-5 w-5 fill-current" />
-                  )}
-                </motion.button>
-              </motion.div>
-            )
-          ) : (
-            /* Small Cart circle (FIRST tap expands Cart!) + Full-Width "Swipe to Buy Now" */
-            <motion.div
-              key="buy-wide"
-              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="flex w-full items-center gap-2"
-            >
-              {sty.actions !== "buy" && !preorderPurchase ? (
-                <motion.button
-                  ref={attachCartRef ? cartBtnRef : undefined}
-                  type="button"
-                  whileTap={reducedMotion ? undefined : { scale: 0.9 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    markInteracting(true);
-                    // Small icon: FIRST tap expands Add to Cart / Go to Cart
-                    if (canShowBoth) {
+                    if (!cartExpanded && canShowBoth) {
                       setSpotlight("cart");
                       markInteracting(false);
                     } else {
@@ -929,31 +891,62 @@ export function ProductMobileBottomBar() {
                     }
                   }}
                   disabled={purchaseShut || isAddingToCart || cartStatus !== "idle"}
-                  aria-label={isInCart ? "Expand cart options" : "Expand Add to Cart"}
+                  aria-label={
+                    !cartExpanded && canShowBoth
+                      ? "Expand Add to Cart"
+                      : "Add to Cart"
+                  }
                   style={cartStatus === "done" ? undefined : HEADER_GLASS_STYLE}
                   className={cn(
-                    "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-transform disabled:opacity-60",
+                    "relative flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-bold tracking-tight transition disabled:opacity-60",
+                    cartExpanded || !showBuySlot ? "px-4" : "px-0",
                     cartStatus === "done"
-                      ? "border border-emerald-400/50 bg-emerald-500 text-white"
+                      ? "border border-emerald-400/50 bg-emerald-500 text-white shadow-[0_6px_22px_rgba(16,185,129,0.35)]"
                       : cn(HEADER_GLASS_CLASS, "text-foreground"),
                   )}
                 >
                   {cartStatus === "loading" ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
                   ) : cartStatus === "done" ? (
-                    <Check className="h-5 w-5 text-white" strokeWidth={3} />
+                    <Check className="h-4 w-4 shrink-0 text-white" strokeWidth={3} />
                   ) : (
-                    <ShoppingCart className="h-5 w-5" />
+                    <ShoppingCart
+                      className={cn(
+                        "h-[18px] w-[18px] shrink-0",
+                        cartExpanded ? "text-primary" : "text-foreground",
+                      )}
+                    />
                   )}
-                  {isInCart && cartStatus === "idle" ? (
-                    <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground shadow-sm tabular-nums">
+                  {(cartExpanded || !showBuySlot) ? (
+                    <span className="truncate whitespace-nowrap">
+                      {cartStatus === "loading"
+                        ? "Adding..."
+                        : cartStatus === "done"
+                          ? "Added!"
+                          : "Add to Cart"}
+                    </span>
+                  ) : null}
+                  {!cartExpanded && isInCart && cartStatus === "idle" ? (
+                    <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white shadow-sm tabular-nums dark:text-neutral-950">
                       {inCartQuantity > 999 ? "999+" : inCartQuantity}
                     </span>
                   ) : null}
                 </motion.button>
-              ) : null}
+              )}
+            </motion.div>
+          ) : null}
 
-              {sty.actions !== "cart" || preorderPurchase ? (
+          {/* RIGHT SLOT: Buy Now — smoothly morphs between expanded Swipe-to-Buy track and 52px Zap circle, keeping the Zap icon in place */}
+          {showBuySlot ? (
+            <motion.div
+              layout
+              transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                "flex h-[52px] items-center",
+                !cartExpanded ? "min-w-0 flex-1" : "w-[52px] shrink-0",
+              )}
+            >
+              {!cartExpanded ? (
                 <SwipeToBuyControl
                   label={swipeLabel}
                   disabled={purchaseShut}
@@ -970,10 +963,44 @@ export function ProductMobileBottomBar() {
                   onInteractionChange={markInteracting}
                   onConfirm={triggerBuyAction}
                 />
-              ) : null}
+              ) : (
+                <motion.button
+                  layout
+                  type="button"
+                  whileTap={reducedMotion ? undefined : { scale: 0.92 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    markInteracting(true);
+                    setSpotlight("buy");
+                    markInteracting(false);
+                  }}
+                  disabled={purchaseShut || buyStatus !== "idle"}
+                  aria-label="Expand Buy Now"
+                  style={buyStatus === "done" ? undefined : HEADER_GLASS_STYLE}
+                  className={cn(
+                    "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition disabled:opacity-60",
+                    buyStatus === "done"
+                      ? "border border-emerald-400/50 bg-emerald-500 text-white"
+                      : cn(HEADER_GLASS_CLASS),
+                  )}
+                >
+                  {buyStatus === "loading" ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  ) : buyStatus === "done" ? (
+                    <Check className="h-5 w-5 text-white" strokeWidth={3} />
+                  ) : (
+                    <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-primary shadow-[0_3px_10px_rgba(0,0,0,0.2)]">
+                      <Zap
+                        className="h-[18px] w-[18px] fill-current text-white dark:text-neutral-950"
+                        strokeWidth={2.2}
+                      />
+                    </span>
+                  )}
+                </motion.button>
+              )}
             </motion.div>
-          )}
-        </AnimatePresence>
+          ) : null}
+        </div>
       </div>
     );
   };
@@ -982,7 +1009,6 @@ export function ProductMobileBottomBar() {
     <>
       {/* 1. INLINE (Unpinned) Mobile Purchase Block */}
       <div
-        ref={inlineAnchorRef}
         className="flex w-full flex-col gap-1.5 xl:hidden"
       >
         {/* Boxless Color / Size / Attributes Horizontal Scroll Selector */}
@@ -1037,11 +1063,21 @@ export function ProductMobileBottomBar() {
                                 window.setTimeout(() => goStep(1), 240);
                               }
                             }}
+                            style={
+                              selected && swatch
+                                ? {
+                                    backgroundColor: `color-mix(in srgb, ${swatch} 20%, transparent)`,
+                                    borderColor: swatch,
+                                  }
+                                : undefined
+                            }
                             className={cn(
-                              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all active:scale-95",
+                              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all active:scale-95",
                               selected
-                                ? "bg-foreground text-background shadow-xs"
-                                : "bg-foreground/[0.08] text-foreground hover:bg-foreground/15",
+                                ? swatch
+                                  ? "text-foreground shadow-xs"
+                                  : "border-primary/50 bg-primary/15 text-primary shadow-xs"
+                                : "border-transparent bg-foreground/[0.07] text-foreground/85 hover:bg-foreground/12",
                             )}
                           >
                             {swatch ? (
@@ -1124,30 +1160,7 @@ export function ProductMobileBottomBar() {
         ) : null}
       </div>
 
-      {/* 2. SEPARATE FLOATING BOTTOM DOCK — positioned lower, closer to bottom edge */}
-      <AnimatePresence>
-        {showFloatingDock ? (
-          <motion.div
-            key="floating-checkout-dock"
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 40 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.2rem+env(safe-area-inset-bottom))] pt-0 xl:hidden"
-          >
-            <div className="pointer-events-auto flex w-full flex-col gap-1">
-              {renderActionRow(false)}
-              {!quoteOnly ? (
-                <RotatingInfoLine
-                  amount={displayedPrice * quantity}
-                  preorderPurchase={preorderPurchase}
-                  floating
-                />
-              ) : null}
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {/* Pinned floating dock disabled per user preference */}
     </>
   );
 }

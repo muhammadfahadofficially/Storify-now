@@ -364,6 +364,10 @@ export function StoreBottomNav({
   return (
     <>
       <div
+        aria-hidden="true"
+        className="h-[calc(4.75rem+env(safe-area-inset-bottom))] xl:hidden"
+      />
+      <div
         className={cn(
           "pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3",
           "pb-[calc(0.65rem+env(safe-area-inset-bottom))] xl:hidden",

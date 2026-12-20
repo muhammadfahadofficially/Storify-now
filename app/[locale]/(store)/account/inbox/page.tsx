@@ -35,7 +35,7 @@ export default async function CustomerInboxPage({
     // Preserve the product context a storefront chat button may have attached,
     // so signing in lands the shopper back on the exact thread they wanted.
     const returnTo = new URLSearchParams();
-    for (const key of ["product", "vendor", "variant", "variantName"]) {
+    for (const key of ["product", "vendor", "variant", "variantName", "draft"]) {
       const value = search[key];
       if (typeof value === "string") returnTo.set(key, value);
     }
@@ -90,6 +90,8 @@ export default async function CustomerInboxPage({
       : undefined;
   const requestedVariantId =
     typeof search.variant === "string" ? search.variant : undefined;
+  const requestedDraft =
+    typeof search.draft === "string" ? search.draft : undefined;
   const draftContext =
     requestedProductId || (requestedVendorId && !existingContextConversation)
       ? {
@@ -144,6 +146,7 @@ export default async function CustomerInboxPage({
           initialSelectedConversationId={
             existingContextConversation?._id || selectedConversationId
           }
+          initialDraftBody={requestedDraft}
           draftContext={draftContext}
           draftConversationId={
             draftContext ? existingContextConversation?._id : undefined

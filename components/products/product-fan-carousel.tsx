@@ -200,6 +200,7 @@ export function ProductFanCarousel({
   const resumeTimerRef = useRef<number | null>(null);
   const badgeDraggedRef = useRef(false);
   const [isDraggingRatingPill, setIsDraggingRatingPill] = useState(false);
+  const [ratiosById, setRatiosById] = useState<Record<string, number>>({});
 
   const count = media.length;
   const safeIndex = count > 0 ? ((selectedIndex % count) + count) % count : 0;
@@ -322,6 +323,16 @@ export function ProductFanCarousel({
   const safeReviews = typeof reviewCount === "number" && Number.isFinite(reviewCount) ? reviewCount : 0;
   const hasRealRating = safeRating > 0 || safeReviews > 0;
   const filledStars = hasRealRating ? Math.round(safeRating) : 5;
+  const frontItem = media[safeIndex];
+  const frontRatio = frontItem ? ratiosById[frontItem.id] : undefined;
+  const frontShape: "landscape" | "portrait" | "balanced" =
+    typeof frontRatio === "number"
+      ? frontRatio > 1.12
+        ? "landscape"
+        : frontRatio < 0.88
+          ? "portrait"
+          : "balanced"
+      : "balanced";
 
   return (
     <div
@@ -331,10 +342,17 @@ export function ProductFanCarousel({
       onPointerDown={pauseOnInteraction}
       className="relative mx-auto flex w-full max-w-full flex-col items-center overflow-x-clip px-2 select-none focus-visible:outline-none"
     >
-      {/* Balanced 3D Fanned Card Stage — tight top spacing, zero stacked backdrop-blur lag */}
+      {/* Balanced 3D Fanned Card Stage — subtle adaptive height for wide vs tall products */}
       <div
         style={{ transform: "translate3d(0,0,0)" }}
-        className="relative flex h-[318px] w-full items-start justify-center overflow-x-clip pt-1.5 sm:h-[388px] lg:h-[436px]"
+        className={cn(
+          "relative flex w-full items-start justify-center overflow-x-clip pt-1.5 transition-[height] duration-300 ease-out",
+          frontShape === "landscape"
+            ? "h-[284px] sm:h-[346px] lg:h-[390px]"
+            : frontShape === "portrait"
+              ? "h-[326px] sm:h-[398px] lg:h-[448px]"
+              : "h-[318px] sm:h-[388px] lg:h-[436px]",
+        )}
       >
         {media.map((item, index) => {
           const offset = getRelativeOffset(index);
@@ -413,13 +431,34 @@ export function ProductFanCarousel({
                 }
               }}
               className={cn(
-                "absolute h-[288px] w-[68%] max-w-[272px] overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:h-[354px] sm:max-w-[324px] lg:h-[400px] lg:max-w-[366px]",
+                "absolute overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] transition-[width,height,max-width] duration-300 ease-out dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]",
+                (ratiosById[item.id] ?? frontRatio ?? 1) > 1.12
+                  ? "h-[252px] w-[78%] max-w-[308px] sm:h-[312px] sm:max-w-[368px] lg:h-[354px] lg:max-w-[416px]"
+                  : (ratiosById[item.id] ?? frontRatio ?? 1) < 0.88
+                    ? "h-[296px] w-[61%] max-w-[244px] sm:h-[364px] sm:max-w-[290px] lg:h-[412px] lg:max-w-[328px]"
+                    : "h-[288px] w-[68%] max-w-[272px] sm:h-[354px] sm:max-w-[324px] lg:h-[400px] lg:max-w-[366px]",
                 isFront
                   ? "cursor-grab touch-pan-y active:cursor-grabbing"
                   : "cursor-pointer hover:opacity-95",
               )}
             >
-              <div className="relative h-full w-full overflow-hidden rounded-[26px]">
+              <div
+                onLoadCapture={(event) => {
+                  const target = event.target as HTMLImageElement | null;
+                  if (
+                    target &&
+                    target.tagName === "IMG" &&
+                    target.naturalWidth > 0 &&
+                    target.naturalHeight > 0
+                  ) {
+                    const ratio = Math.round((target.naturalWidth / target.naturalHeight) * 100) / 100;
+                    setRatiosById((prev) =>
+                      prev[item.id] === ratio ? prev : { ...prev, [item.id]: ratio },
+                    );
+                  }
+                }}
+                className="relative h-full w-full overflow-hidden rounded-[26px]"
+              >
                 <GalleryMediaFrame
                   item={item}
                   kind={kind}
