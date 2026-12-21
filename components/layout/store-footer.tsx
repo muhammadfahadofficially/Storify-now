@@ -1,7 +1,7 @@
 "use client";
 
 import { DEVICES, resolveDimensions, responsivePaddingStyle, viewportStyle } from "@/lib/site-config/responsive-dimensions";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Facebook,
@@ -11,12 +11,11 @@ import {
   Mail,
   MapPin,
   Phone,
-  Minus,
-  Plus,
   Store,
   Twitter,
   Youtube,
 } from "lucide-react";
+import { StylishAccordionIcon } from "@/components/ui/stylish-accordion-icon";
 import Link from "@/components/language/link";
 import { useTranslations } from "next-intl";
 import { appConfig } from "@/config/app.config";
@@ -116,16 +115,7 @@ function FooterAccordionCard({
         style={headingStyle}
       >
         <span className="truncate">{title}</span>
-        <span
-          className="inline-flex shrink-0 items-center justify-center text-foreground/75 transition-transform duration-200"
-          aria-hidden="true"
-        >
-          {open ? (
-            <Minus className="h-4 w-4" strokeWidth={2.2} />
-          ) : (
-            <Plus className="h-4 w-4" strokeWidth={2.2} />
-          )}
-        </span>
+        <StylishAccordionIcon open={open} />
       </button>
       <AnimatePresence initial={false}>
         {open ? (
@@ -366,10 +356,13 @@ export function StoreFooter({
    * one renderer either way: a second "legacy" path would be a second
    * footer to keep in step, and the two would drift.
    */
-  const baseLayout = footerSettings
-    ? resolveFooterLayout(footerSettings.builder, footerSettings)
-    : fallbackLayout(finalColumns);
-  const layout = riderLink ? withRiderLink(baseLayout, riderLink) : baseLayout;
+  const layout = useMemo(() => {
+    const baseLayout = footerSettings
+      ? resolveFooterLayout(footerSettings.builder, footerSettings)
+      : fallbackLayout(finalColumns);
+    return riderLink ? withRiderLink(baseLayout, riderLink) : baseLayout;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [footerSettings, columns, riderLink, resolvedStoreName]);
 
   const shownLinks = (links: FooterLinksItem["links"]) =>
     links.filter(
@@ -496,12 +489,13 @@ export function StoreFooter({
             ) : null}
           </div>
         );
+        const contactAccordionKey = `contact:${(item.title || "contact").trim().toLowerCase()}`;
         return (
-          <div key={item.id} className="w-full" style={inset}>
+          <div key={contactAccordionKey} className="w-full" style={inset}>
             <FooterAccordionCard
               title={item.title || "Contact"}
-              open={openAccordionId === item.id}
-              onToggle={() => toggleAccordion(item.id)}
+              open={openAccordionId === contactAccordionKey}
+              onToggle={() => toggleAccordion(contactAccordionKey)}
               headingStyle={headingStyle}
             >
               {contactItems}
@@ -551,12 +545,13 @@ export function StoreFooter({
         );
 
         if (item.direction !== "row" && item.title) {
+          const linksAccordionKey = `links:${item.title.trim().toLowerCase()}:${links.map((l) => l.url).join("|")}`;
           return (
-            <div key={item.id} style={inset} className="w-full">
+            <div key={linksAccordionKey} style={inset} className="w-full">
               <FooterAccordionCard
                 title={item.title}
-                open={openAccordionId === item.id}
-                onToggle={() => toggleAccordion(item.id)}
+                open={openAccordionId === linksAccordionKey}
+                onToggle={() => toggleAccordion(linksAccordionKey)}
                 headingStyle={headingStyle}
               >
                 {linkList}

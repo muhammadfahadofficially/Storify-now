@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { StylishAccordionIcon } from "@/components/ui/stylish-accordion-icon";
+import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
 
 type SectionTabId = "overview" | "product-details" | "description" | "reviews";
 
@@ -215,26 +216,21 @@ export function ProductSectionTabs({
               type="button"
               aria-expanded={isOpen}
               onClick={() => toggleSection(id)}
-              className="flex w-full items-center justify-between gap-3 border-0 px-4 py-3 text-left text-[14px] font-semibold tracking-tight text-foreground transition-colors active:opacity-80"
+              className="flex w-full items-center justify-between gap-3 border-0 px-4 py-3.5 text-left text-foreground transition-colors active:opacity-80"
             >
-              <span>{label}</span>
-              <span
-                className={cn(
-                  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                  isOpen
-                    ? "rotate-45 bg-primary text-primary-foreground"
-                    : "bg-foreground/[0.07] text-foreground/80 dark:bg-white/[0.1]",
-                )}
-                aria-hidden="true"
-              >
-                <Plus className="h-4 w-4" strokeWidth={2.4} />
-              </span>
+              <ElectronicsSectionHeading
+                title={label}
+                as="span"
+                className="text-left text-[17px] leading-snug sm:text-[19px]"
+              />
+              <StylishAccordionIcon open={isOpen} />
             </button>
 
             <div
               ref={(el) => {
                 slotRefs.current[id] = el;
               }}
+              data-section-tabs-slot={id}
               className={cn(
                 "border-0 px-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 isOpen ? "pb-4 pt-1 opacity-100" : "max-h-0 overflow-hidden py-0 opacity-0",

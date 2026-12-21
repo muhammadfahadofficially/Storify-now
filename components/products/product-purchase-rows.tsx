@@ -1189,18 +1189,17 @@ export function PurchaseInfoCard({
     paddingLeft: sty.cardPadding,
     paddingRight: sty.cardPadding,
   };
+  const hasMobileInfoLines = Boolean(deliveryText || policyText);
   const card = (
     <div
-      className="overflow-hidden rounded-2xl border-0 bg-foreground/[0.04] backdrop-blur-md"
+      className={cn(
+        "overflow-hidden rounded-2xl border-0 bg-foreground/[0.04] backdrop-blur-md",
+        !hasMobileInfoLines && "hidden xl:block",
+      )}
       style={{
         borderRadius: sty.cardRadius,
         ...(sty.cardBackground ? { backgroundColor: sty.cardBackground } : {}),
-        // Through the variable, so the hairline between the two lines
-        // takes the card's border colour too.
-        ...(sty.cardBorder
-          ? ({ "--border": sty.cardBorder } as CSSProperties)
-          : {}),
-        borderWidth: sty.cardBorderWidth,
+        borderWidth: 0,
       }}
     >
       {deliveryText ? (

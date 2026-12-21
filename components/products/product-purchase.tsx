@@ -483,6 +483,7 @@ function useProductPurchaseState({
   // bought now" — the buy box shuts and says why.
   const minimumOutOfReach =
     hasOrderQuantityRule(quantityPolicy) && maxPurchasableQuantity > 0 && !quantityRange;
+  const inStock = availableStock > 0 && !minimumOutOfReach;
   // Out of reach, the stepper rests on the minimum it cannot sell rather than
   // offering fewer.
   const quantityMin = quantityRange?.min ?? quantityPolicy.minOrderQuantity;
@@ -785,6 +786,7 @@ function useProductPurchaseState({
     collectionAtBranch,
     currentStock,
     availableStock,
+    inStock,
     preorderPurchase,
     preorderFull,
     preorderRemaining,

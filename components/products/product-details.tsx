@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import Link from "@/components/language/link";
 import { AppImage } from "@/components/ui/app-image";
-import { Badge } from "@/components/ui/badge";
 import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
 import { AutoMarqueeLine } from "@/components/products/auto-marquee-line";
 import { VendorExternalChannels } from "@/components/chat/vendor-external-channels";
@@ -733,8 +732,8 @@ export async function ProductDetails({
                   (isFullWidthLayout
                     ? "-mx-[var(--store-content-inset,1rem)]"
                     : "-mx-[var(--store-content-inset,1rem)] lg:mr-0"),
-                // Subtle breathing gap between Header and Product Images
-                bleedTop ? "-mt-2 lg:-mt-4" : "mt-2 lg:mt-0",
+                // Larger top hero banner presence with minimal dead gap above gallery
+                bleedTop ? "-mt-3 lg:-mt-5" : "mt-0 lg:mt-0",
               )}
             >
               <ProductIsland island="gallery" layout={galleryInternalLayout} />
@@ -834,14 +833,16 @@ export async function ProductDetails({
             <div className="max-w-4xl space-y-8 text-sm leading-7 text-muted-foreground">
               {/* Tab 1 (Default): Description */}
               <div data-section="description" className="scroll-mt-24">
-                <ElectronicsSectionHeading
-                  title={tf("product.description", "Description")}
-                  className="mb-5 text-left text-xl sm:text-2xl"
-                />
+                {!vis.sectionTabs ? (
+                  <ElectronicsSectionHeading
+                    title={tf("product.description", "Description")}
+                    className="mb-5 text-left text-xl sm:text-2xl"
+                  />
+                ) : null}
                 {hasDescription ? (
-                  <div className="storify-description-fade-wrap relative -mx-2 px-2">
+                  <div className="relative">
                     <div
-                      className="rich-text-content storify-description-scroll max-w-none overflow-x-auto px-2 text-muted-foreground [&_img]:h-auto [&_img]:max-h-[640px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_img]:border-0 [&_img]:object-contain"
+                      className="rich-text-content storify-description-scroll max-w-none overflow-x-auto text-muted-foreground [&_img]:h-auto [&_img]:max-h-[640px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_img]:border-0 [&_img]:object-contain"
                       // Already sanitized by getStorefrontProductBySlug on the
                       // server — see lib/products/storefront-product-detail.ts.
                       dangerouslySetInnerHTML={{ __html: product.description }}
@@ -854,10 +855,12 @@ export async function ProductDetails({
 
               {/* Tab 3: Overview */}
               <div data-section="overview" className="hidden scroll-mt-24">
-                <ElectronicsSectionHeading
-                  title={tf("product.overview", "Overview")}
-                  className="mb-5 text-left text-xl sm:text-2xl"
-                />
+                {!vis.sectionTabs ? (
+                  <ElectronicsSectionHeading
+                    title={tf("product.overview", "Overview")}
+                    className="mb-5 text-left text-xl sm:text-2xl"
+                  />
+                ) : null}
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {descriptionSummary ||
                     tf("product.noDescription", "No description available.")}
@@ -867,10 +870,12 @@ export async function ProductDetails({
               {/* Tab 4: Product Details (+ inline specifications if not standalone) */}
               <div data-section="product-details" className="hidden space-y-6 scroll-mt-24">
                 <div>
-                  <ElectronicsSectionHeading
-                    title={productInfoSectionTitle}
-                    className="mb-5 text-left text-xl sm:text-2xl"
-                  />
+                  {!vis.sectionTabs ? (
+                    <ElectronicsSectionHeading
+                      title={productInfoSectionTitle}
+                      className="mb-5 text-left text-xl sm:text-2xl"
+                    />
+                  ) : null}
                   <ProductIsland
                     island="details"
                     sectionKind={productInfoSectionKindValue}
@@ -916,22 +921,7 @@ export async function ProductDetails({
               </div>
             </div>
 
-            {product.tags?.length > 0 && (
-              <div className="mt-7 flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium">
-                  {tf("common.tags", "Tags")}:
-                </span>
-                {product.tags.map((tag) => (
-                  <Badge
-                    key={tag}
-                    variant="secondary"
-                    className="rounded-full px-3 py-1 text-xs"
-                  >
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            )}
+            {/* Product tags intentionally hidden on product detail page (v3.3.12) */}
           </section>
         </div>
       </ProductPurchaseProvider>

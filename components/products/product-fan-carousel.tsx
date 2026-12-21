@@ -346,12 +346,12 @@ export function ProductFanCarousel({
       <div
         style={{ transform: "translate3d(0,0,0)" }}
         className={cn(
-          "relative flex w-full items-start justify-center overflow-x-clip pt-1.5 transition-[height] duration-300 ease-out",
+          "relative flex w-full items-start justify-center overflow-x-clip pt-0.5 transition-[height] duration-300 ease-out",
           frontShape === "landscape"
-            ? "h-[284px] sm:h-[346px] lg:h-[390px]"
+            ? "h-[316px] sm:h-[380px] lg:h-[424px]"
             : frontShape === "portrait"
-              ? "h-[326px] sm:h-[398px] lg:h-[448px]"
-              : "h-[318px] sm:h-[388px] lg:h-[436px]",
+              ? "h-[360px] sm:h-[434px] lg:h-[484px]"
+              : "h-[352px] sm:h-[422px] lg:h-[472px]",
         )}
       >
         {media.map((item, index) => {
@@ -433,10 +433,10 @@ export function ProductFanCarousel({
               className={cn(
                 "absolute overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]",
                 (ratiosById[item.id] ?? frontRatio ?? 1) > 1.12
-                  ? "h-[252px] w-[78%] max-w-[308px] sm:h-[312px] sm:max-w-[368px] lg:h-[354px] lg:max-w-[416px]"
+                  ? "h-[284px] w-[83%] max-w-[332px] sm:h-[346px] sm:max-w-[396px] lg:h-[388px] lg:max-w-[446px]"
                   : (ratiosById[item.id] ?? frontRatio ?? 1) < 0.88
-                    ? "h-[296px] w-[61%] max-w-[244px] sm:h-[364px] sm:max-w-[290px] lg:h-[412px] lg:max-w-[328px]"
-                    : "h-[288px] w-[68%] max-w-[272px] sm:h-[354px] sm:max-w-[324px] lg:h-[400px] lg:max-w-[366px]",
+                    ? "h-[330px] w-[67%] max-w-[268px] sm:h-[400px] sm:max-w-[318px] lg:h-[448px] lg:max-w-[356px]"
+                    : "h-[322px] w-[74%] max-w-[296px] sm:h-[388px] sm:max-w-[350px] lg:h-[436px] lg:max-w-[394px]",
                 isFront
                   ? "cursor-grab touch-pan-y active:cursor-grabbing"
                   : "cursor-pointer hover:opacity-95",

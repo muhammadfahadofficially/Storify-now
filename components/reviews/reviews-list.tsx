@@ -283,7 +283,7 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
     <section className="pb-6 pt-0">
       <ElectronicsSectionHeading
         title={tf("common.reviews", "Reviews")}
-        className="mb-3 text-left text-xl sm:text-2xl"
+        className="storify-reviews-inner-heading mb-3 text-left text-xl sm:text-2xl"
       />
 
       {/* Clean borderless summary bar with mobile-friendly bottom-sheet popups for Rating & Sort */}

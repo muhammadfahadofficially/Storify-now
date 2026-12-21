@@ -856,10 +856,10 @@ export const ModernProductCard = memo(function ModernProductCard({
               }
             }}
             className={cn(
-              "relative overflow-hidden",
+              "storify-product-card-stage relative overflow-hidden",
               !cardStyle.previewBorder && PRODUCT_CARD_PREVIEW_BORDER_CLASS,
               !cardStyle.previewBackground &&
-                "bg-muted",
+                "bg-muted dark:bg-black",
             )}
             style={{
               ...cardPreviewStageCss(cardStyle),
@@ -975,7 +975,7 @@ export const ModernProductCard = memo(function ModernProductCard({
                   "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center border-0 bg-transparent shadow-none transition-transform duration-200 active:scale-90 before:absolute before:-inset-1.5 before:content-[''] sm:right-2.5 sm:top-2.5",
                   inWishlist
                     ? "text-red-500"
-                    : "text-neutral-900 drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)] dark:text-white dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]",
+                    : "text-neutral-900 dark:text-white",
                 )}
                 aria-label={
                   inWishlist
@@ -1011,7 +1011,7 @@ export const ModernProductCard = memo(function ModernProductCard({
                   "absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent shadow-none transition-transform duration-200 before:absolute before:-inset-1.5 before:content-[''] active:scale-90 sm:bottom-2.5 sm:right-2.5",
                   justAddedToCart
                     ? "text-emerald-500"
-                    : "text-neutral-900 drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)] dark:text-white dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]",
+                    : "text-neutral-900 dark:text-white",
                 )}
               >
                 {isAddingToCart ? (
@@ -1019,7 +1019,7 @@ export const ModernProductCard = memo(function ModernProductCard({
                 ) : justAddedToCart ? (
                   <Check className="h-4 w-4" strokeWidth={2.8} />
                 ) : (
-                  <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={2.1} />
+                  <ShoppingCart className="storify-card-cart-icon h-[18px] w-[18px]" strokeWidth={2.1} />
                 )}
               </button>
             )}
@@ -1430,8 +1430,9 @@ export const ModernProductCard = memo(function ModernProductCard({
       // Paid placements are marked for crawlers, per Google's guidance on
       // sponsored links.
       rel={product.sponsored ? "sponsored" : undefined}
+      data-has-bg={cardStyle.cardBackground ? "true" : undefined}
       className={cn(
-        "group flex flex-col self-start transition-transform active:scale-[0.98] [@media(hover:hover)]:active:scale-100",
+        "storify-product-card group flex flex-col self-start transition-transform active:scale-[0.98] [@media(hover:hover)]:active:scale-100",
         // A list row: a rule under it, the last one without (the grid's gap
         // is 20px in list view, so the rule sits mid-way between rows).
         listView &&
