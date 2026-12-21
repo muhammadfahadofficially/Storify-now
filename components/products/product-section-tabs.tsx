@@ -6,13 +6,24 @@ import { cn } from "@/lib/utils";
 
 type SectionTabId = "overview" | "product-details" | "description" | "reviews";
 
+function readStickyHeaderOffset(): number {
+  if (typeof window === "undefined") return 78;
+  const raw = window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue("--storefront-header-height");
+  const parsed = Number.parseFloat(raw);
+  return (Number.isFinite(parsed) && parsed > 0 ? parsed : 64) + 14;
+}
+
 /**
- * Vertical Exclusive Accordion for Product Page Sections (Storify v3.3.11):
+ * Vertical Exclusive Accordion for Product Page Sections (Storify v3.3.12):
  * - Vertically stacked: Overview, Product Details, Description, Reviews.
  * - Clean `+` button on the right (rotates smoothly into `×` when open).
  * - ALL closed by default (`active = null`).
- * - Opening any item automatically closes the previously open one, and positions
- *   its section content right beneath the tapped row with zero divider lines.
+ * - Opening any item automatically closes the previously open one, positions
+ *   its section content right beneath the tapped row, and keeps the opened
+ *   section header anchored in view so switching from a tall Description to
+ *   Reviews never leaves the shopper stranded at the bottom of the page.
  */
 export function ProductSectionTabs({
   sectionTargets,
@@ -22,7 +33,9 @@ export function ProductSectionTabs({
   // All 4 closed by default
   const [active, setActive] = useState<SectionTabId | null>(null);
   const homeRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const slotRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pendingScrollIdRef = useRef<SectionTabId | null>(null);
   const originalParentsRef = useRef<
     Map<HTMLElement, { parent: Node; nextSibling: Node | null }>
   >(new Map());
@@ -95,6 +108,44 @@ export function ProductSectionTabs({
 
   useEffect(() => {
     applyAccordionState(active);
+
+    const scrollTargetId = pendingScrollIdRef.current;
+    if (!scrollTargetId || scrollTargetId !== active) return;
+    pendingScrollIdRef.current = null;
+
+    const alignOpenedRow = () => {
+      const rowEl = rowRefs.current[scrollTargetId];
+      if (!rowEl) return;
+      const offset = readStickyHeaderOffset();
+      const rect = rowEl.getBoundingClientRect();
+      const targetTop = Math.max(0, window.scrollY + rect.top - offset);
+      // If collapsing a tall section above pushed this row far above the
+      // viewport, jump cleanly into view right away; otherwise glide smoothly.
+      const jumpedFarAbove = rect.top < -80;
+      window.scrollTo({
+        top: targetTop,
+        behavior: jumpedFarAbove ? "auto" : "smooth",
+      });
+    };
+
+    const raf1 = window.requestAnimationFrame(() => {
+      alignOpenedRow();
+      // Second pass once lazy content (such as ReviewsList) settles its frame
+      window.requestAnimationFrame(() => {
+        const rowEl = rowRefs.current[scrollTargetId];
+        if (!rowEl) return;
+        const offset = readStickyHeaderOffset();
+        const rect = rowEl.getBoundingClientRect();
+        if (rect.top < offset - 24 || rect.top > window.innerHeight * 0.45) {
+          window.scrollTo({
+            top: Math.max(0, window.scrollY + rect.top - offset),
+            behavior: "smooth",
+          });
+        }
+      });
+    });
+
+    return () => window.cancelAnimationFrame(raf1);
   }, [active, applyAccordionState]);
 
   // Restore any moved DOM nodes cleanly on unmount
@@ -122,13 +173,16 @@ export function ProductSectionTabs({
   useEffect(() => {
     const syncHash = () => {
       if (window.location.hash === "#reviews" && sectionTargets.reviews) {
+        pendingScrollIdRef.current = "reviews";
         setActive("reviews");
       } else if (
         window.location.hash === "#specifications" &&
         sectionTargets.specifications
       ) {
+        pendingScrollIdRef.current = "product-details";
         setActive("product-details");
       } else if (window.location.hash === "#description") {
+        pendingScrollIdRef.current = "description";
         setActive("description");
       }
     };
@@ -138,7 +192,11 @@ export function ProductSectionTabs({
   }, [sectionTargets.reviews, sectionTargets.specifications]);
 
   const toggleSection = (id: SectionTabId) => {
-    setActive((prev) => (prev === id ? null : id));
+    setActive((prev) => {
+      const next = prev === id ? null : id;
+      pendingScrollIdRef.current = next;
+      return next;
+    });
   };
 
   return (
@@ -148,6 +206,9 @@ export function ProductSectionTabs({
         return (
           <div
             key={id}
+            ref={(el) => {
+              rowRefs.current[id] = el;
+            }}
             className="w-full overflow-hidden rounded-2xl border-0 bg-foreground/[0.04] transition-colors dark:bg-white/[0.05]"
           >
             <button

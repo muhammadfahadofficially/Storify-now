@@ -603,7 +603,7 @@ export function AboutPageView({
                 </div>
               </div>
               <div className="flex flex-col gap-4 lg:items-end">
-                <Button asChild variant="outline">
+                <Button asChild variant="outline" className="rounded-full px-6">
                   <Link href="/contact">
                     {contactCtaLabel}
                     <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />

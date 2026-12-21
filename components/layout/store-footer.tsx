@@ -11,7 +11,8 @@ import {
   Mail,
   MapPin,
   Phone,
-  ChevronDown,
+  Minus,
+  Plus,
   Store,
   Twitter,
   Youtube,
@@ -94,31 +95,37 @@ function withRiderLink(layout: FooterLayout, link: { label: string; href: string
 
 function FooterAccordionCard({
   title,
+  open,
+  onToggle,
   headingStyle,
   children,
 }: {
   title: string;
+  open: boolean;
+  onToggle: () => void;
   headingStyle?: CSSProperties;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   return (
     <div className="w-full rounded-2xl bg-foreground/[0.03] px-3.5 transition-colors dark:bg-white/[0.04]">
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={onToggle}
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-[13.5px] font-semibold tracking-tight text-foreground transition-colors hover:text-primary active:opacity-80"
         style={headingStyle}
       >
         <span className="truncate">{title}</span>
-        <motion.span
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-foreground/70 dark:bg-white/[0.08]"
+        <span
+          className="inline-flex shrink-0 items-center justify-center text-foreground/75 transition-transform duration-200"
+          aria-hidden="true"
         >
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-        </motion.span>
+          {open ? (
+            <Minus className="h-4 w-4" strokeWidth={2.2} />
+          ) : (
+            <Plus className="h-4 w-4" strokeWidth={2.2} />
+          )}
+        </span>
       </button>
       <AnimatePresence initial={false}>
         {open ? (
@@ -193,6 +200,9 @@ export function StoreFooter({
   const { isDark } = useAppTheme();
   // "Become a Vendor" is for shoppers; see lib/vendors/vendor-signup-links.ts.
   const showVendorSignup = useVendorSignupVisible();
+  const [openAccordionId, setOpenAccordionId] = useState<string | null>(null);
+  const toggleAccordion = (id: string) =>
+    setOpenAccordionId((prev) => (prev === id ? null : id));
 
   const resolvedStoreName =
     typeof storeName === "string" && storeName.trim()
@@ -490,6 +500,8 @@ export function StoreFooter({
           <div key={item.id} className="w-full" style={inset}>
             <FooterAccordionCard
               title={item.title || "Contact"}
+              open={openAccordionId === item.id}
+              onToggle={() => toggleAccordion(item.id)}
               headingStyle={headingStyle}
             >
               {contactItems}
@@ -543,6 +555,8 @@ export function StoreFooter({
             <div key={item.id} style={inset} className="w-full">
               <FooterAccordionCard
                 title={item.title}
+                open={openAccordionId === item.id}
+                onToggle={() => toggleAccordion(item.id)}
                 headingStyle={headingStyle}
               >
                 {linkList}

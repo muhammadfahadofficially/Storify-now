@@ -686,14 +686,15 @@ export async function ProductDetails({
         detail={detail}
       >
         <div
-          data-product-page="true" style={{ overflowX: "clip" }}
+          data-product-page="true"
           className={cn(
             "space-y-6 lg:space-y-14",
             sty.contentMaxWidth > 0 && "mx-auto w-full",
           )}
-          style={
-            sty.contentMaxWidth > 0 ? { maxWidth: sty.contentMaxWidth } : undefined
-          }
+          style={{
+            overflowX: "clip",
+            ...(sty.contentMaxWidth > 0 ? { maxWidth: sty.contentMaxWidth } : {}),
+          }}
         >
           <div
             className={cn(
@@ -838,12 +839,14 @@ export async function ProductDetails({
                   className="mb-5 text-left text-xl sm:text-2xl"
                 />
                 {hasDescription ? (
-                  <div
-                    className="rich-text-content max-w-none text-muted-foreground [&_img]:h-auto [&_img]:max-h-[640px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_img]:border-0 [&_img]:object-contain"
-                    // Already sanitized by getStorefrontProductBySlug on the
-                    // server — see lib/products/storefront-product-detail.ts.
-                    dangerouslySetInnerHTML={{ __html: product.description }}
-                  />
+                  <div className="storify-description-fade-wrap relative -mx-2 px-2">
+                    <div
+                      className="rich-text-content storify-description-scroll max-w-none overflow-x-auto px-2 text-muted-foreground [&_img]:h-auto [&_img]:max-h-[640px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-2xl [&_img]:border-0 [&_img]:object-contain"
+                      // Already sanitized by getStorefrontProductBySlug on the
+                      // server — see lib/products/storefront-product-detail.ts.
+                      dangerouslySetInnerHTML={{ __html: product.description }}
+                    />
+                  </div>
                 ) : (
                   <p>{tf("product.noDescription", "No description available.")}</p>
                 )}

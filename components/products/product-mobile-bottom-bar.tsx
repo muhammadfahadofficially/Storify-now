@@ -529,7 +529,7 @@ function RotatingInfoLine({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="rounded-t-[28px] border-0 bg-background/95 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-950/95"
+          className="rounded-t-[28px] border-t border-white/25 bg-background/76 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 dark:border-white/12 dark:bg-background/74"
         >
           <SheetHeader className="p-0 pb-2 text-left">
             <SheetTitle className="flex items-center gap-2 text-base font-bold tracking-tight text-foreground">

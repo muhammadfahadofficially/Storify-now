@@ -183,7 +183,7 @@ export function ContactForm() {
         </p>
       ) : null}
 
-      <Button type="submit" className="h-11 w-full" disabled={status === "submitting"}>
+      <Button type="submit" className="h-11 w-full rounded-full px-6" disabled={status === "submitting"}>
         {status === "submitting" ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (

@@ -112,6 +112,7 @@ export function AutoMarqueeLine({
       ref={containerRef}
       className={cn(
         "relative w-full overflow-hidden whitespace-nowrap",
+        overflowPx > 0 && "storify-marquee-fade",
         overflowPx === 0 && centerWhenFits && "flex justify-center",
         className,
       )}

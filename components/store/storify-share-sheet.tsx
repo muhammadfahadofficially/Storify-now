@@ -106,7 +106,7 @@ export function StorifyShareSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="rounded-t-[28px] border-t border-white/30 bg-background/88 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-background/85"
+        className="rounded-t-[28px] border-t border-white/25 bg-background/76 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 dark:border-white/12 dark:bg-background/74"
       >
         <SheetHeader className="p-0 pb-3 text-left">
           <SheetTitle className="text-base font-bold tracking-tight text-foreground">

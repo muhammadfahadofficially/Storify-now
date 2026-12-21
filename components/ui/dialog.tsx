@@ -7,10 +7,10 @@ import { XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /**
- * Built-in Silk-inspired Adaptive Dialog Engine (zero external license, 60fps GPU).
- * - On Mobile (< 640px): Smoothly slides up from the bottom as a swipe-to-dismiss Bottom Sheet
- *   with a tactile grab handle, rounded top corners, and live backdrop fade.
- * - On Desktop (>= 640px): Crisp centered GPU spring modal with zero flash or layout shift.
+ * Built-in Silk-inspired Adaptive Dialog Engine (Storify v3.3.12):
+ * - On Mobile (< 640px): Smoothly slides up from the bottom as a frosted-glass
+ *   swipe-to-dismiss Bottom Sheet with zero bounce/hang or viewport clipping.
+ * - On Desktop (>= 640px): Crisp centered frosted-glass spring modal.
  */
 
 const DialogCloseContext = React.createContext<(() => void) | null>(null)
@@ -71,8 +71,9 @@ function DialogOverlay({
       data-slot="dialog-overlay"
       style={style}
       className={cn(
-        "fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "fixed inset-0 z-50 bg-black/32 backdrop-blur-[3px] transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "data-[state=open]:duration-300 data-[state=closed]:duration-200",
         className,
       )}
       {...props}
@@ -108,40 +109,79 @@ function DialogContent({
   const closeDialog = React.useContext(DialogCloseContext)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   const overlayRef = React.useRef<HTMLDivElement | null>(null)
+  const dismissTimerRef = React.useRef<number | null>(null)
 
   const dragState = React.useRef({
     active: false,
     locked: false,
+    dismissing: false,
     startX: 0,
     startY: 0,
     startTime: 0,
     offsetY: 0,
   })
 
+  React.useEffect(() => {
+    return () => {
+      if (dismissTimerRef.current !== null) {
+        window.clearTimeout(dismissTimerRef.current)
+        dismissTimerRef.current = null
+      }
+    }
+  }, [])
+
   const applyDrag = React.useCallback((offsetY: number, immediate: boolean) => {
     const el = contentRef.current
     if (!el) return
     el.style.transition = immediate
       ? "none"
-      : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)"
+      : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
     el.style.transform = offsetY === 0 ? "" : `translate3d(0, ${offsetY}px, 0)`
 
     if (overlayRef.current) {
       const h = el.offsetHeight || window.innerHeight * 0.65
       const progress = Math.min(1, Math.max(0, offsetY / Math.max(160, h)))
-      overlayRef.current.style.transition = immediate ? "none" : "opacity 300ms ease"
-      overlayRef.current.style.opacity = offsetY === 0 ? "" : String(Math.max(0.08, 1 - progress))
+      overlayRef.current.style.transition = immediate ? "none" : "opacity 220ms ease-out"
+      overlayRef.current.style.opacity = offsetY === 0 ? "" : String(Math.max(0, 1 - progress))
     }
   }, [])
 
+  const dismissSmoothly = React.useCallback(() => {
+    const el = contentRef.current
+    if (!el || dragState.current.dismissing) {
+      closeDialog?.()
+      return
+    }
+    dragState.current.dismissing = true
+
+    const exitDistance = Math.max(el.offsetHeight + 40, window.innerHeight * 0.6)
+    el.style.transition = "transform 200ms cubic-bezier(0.32, 0.72, 0, 1)"
+    el.style.transform = `translate3d(0, ${exitDistance}px, 0)`
+
+    if (overlayRef.current) {
+      overlayRef.current.style.transition = "opacity 180ms ease-out"
+      overlayRef.current.style.opacity = "0"
+    }
+
+    if (dismissTimerRef.current !== null) {
+      window.clearTimeout(dismissTimerRef.current)
+    }
+    dismissTimerRef.current = window.setTimeout(() => {
+      dismissTimerRef.current = null
+      dragState.current.dismissing = false
+      closeDialog?.()
+    }, 190)
+  }, [closeDialog])
+
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (typeof window === "undefined" || window.innerWidth >= 640) return
-    if (e.touches.length !== 1) return
+    if (dragState.current.dismissing || e.touches.length !== 1) return
     if (canInnerScrollUp(e.target, contentRef.current)) return
     const touch = e.touches[0]
     dragState.current = {
       active: true,
       locked: false,
+      dismissing: false,
       startX: touch.clientX,
       startY: touch.clientY,
       startTime: performance.now(),
@@ -151,7 +191,7 @@ function DialogContent({
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     const st = dragState.current
-    if (!st.active || e.touches.length !== 1) return
+    if (!st.active || st.dismissing || e.touches.length !== 1) return
     const touch = e.touches[0]
     const dx = touch.clientX - st.startX
     const dy = touch.clientY - st.startY
@@ -173,14 +213,13 @@ function DialogContent({
 
   const handleTouchEnd = () => {
     const st = dragState.current
-    if (!st.active) return
+    if (!st.active || st.dismissing) return
     st.active = false
     const elapsed = Math.max(16, performance.now() - st.startTime)
     const velocity = (st.offsetY / elapsed) * 1000
 
-    if (st.offsetY > 95 || (st.offsetY > 36 && velocity > 480)) {
-      applyDrag(0, false)
-      closeDialog?.()
+    if (st.offsetY > 85 || (st.offsetY > 32 && velocity > 440)) {
+      dismissSmoothly()
     } else {
       applyDrag(0, false)
     }
@@ -196,15 +235,19 @@ function DialogContent({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
-        style={{ willChange: "transform", ...style }}
+        style={{
+          backfaceVisibility: "hidden",
+          WebkitBackfaceVisibility: "hidden",
+          ...style,
+        }}
         className={cn(
-          "bg-background fixed z-50 grid w-full gap-4 border shadow-2xl outline-none",
+          "fixed z-50 grid w-full gap-4 overscroll-contain border border-white/25 bg-background/76 shadow-2xl outline-none backdrop-blur-2xl backdrop-saturate-150 dark:border-white/12 dark:bg-background/74",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
-          "ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:duration-250 data-[state=open]:duration-350",
-          // Mobile (< 640px): Silk-style swipeable Bottom Sheet
-          "max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:left-0 max-sm:max-h-[90dvh] max-sm:translate-x-0 max-sm:translate-y-0 max-sm:overflow-y-auto max-sm:rounded-t-[24px] max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]",
+          "ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:duration-200 data-[state=open]:duration-300",
+          // Mobile (< 640px): Silk-style swipeable translucent Bottom Sheet
+          "max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:left-0 max-sm:max-h-[90dvh] max-sm:translate-x-0 max-sm:translate-y-0 max-sm:overflow-y-auto max-sm:rounded-t-[26px] max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]",
           "max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom",
-          // Desktop (>= 640px): Crisp centered spring modal
+          // Desktop (>= 640px): Crisp centered translucent glass modal
           "sm:top-[50%] sm:left-[50%] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:p-6",
           "sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
           className,
@@ -214,7 +257,7 @@ function DialogContent({
         {/* Tactile Silk grab handle on mobile bottom sheet */}
         <div
           aria-hidden="true"
-          className="mx-auto mb-1 h-1.5 w-11 shrink-0 rounded-full bg-foreground/15 sm:hidden"
+          className="mx-auto mb-1 h-1.5 w-11 shrink-0 rounded-full bg-foreground/20 sm:hidden"
         />
         {children}
         {showCloseButton && (

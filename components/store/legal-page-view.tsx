@@ -5,10 +5,7 @@ import { CalendarDays, ChevronRight, Mail } from "lucide-react";
 import Link from "@/components/language/link";
 import { Button } from "@/components/ui/button";
 import { StoreBreadcrumb } from "@/components/store/store-breadcrumb";
-import {
-  LegalPageToc,
-  LegalPageTocMobile,
-} from "@/components/store/legal-page-toc";
+import { LegalPageToc } from "@/components/store/legal-page-toc";
 import { getLocaleRouting } from "@/lib/i18n/locale-routing";
 import { sanitizeHtml } from "@/lib/sanitize";
 import {
@@ -152,7 +149,7 @@ export async function LegalPageView({
     <>
       {/* `container` carries the theme's own width and beats a max-w-* on
           the same element, so the reading width sits on an inner wrapper. */}
-      <section className="bg-muted">
+      <section className="bg-transparent">
         <div className="container mx-auto px-4 pb-9 pt-5 md:pb-14 md:pt-7">
           <div className="mx-auto max-w-5xl">
             <StoreBreadcrumb
@@ -217,14 +214,6 @@ export async function LegalPageView({
           ) : null}
 
           <div className="min-w-0 max-w-[42.5rem]">
-            {showToc ? (
-              <LegalPageTocMobile
-                items={toc}
-                label={t("onThisPage")}
-                className="mb-9 lg:hidden"
-              />
-            ) : null}
-
             <div className="flex flex-col gap-10 md:gap-12">
               {sections.map((section) => (
                 <section
@@ -246,7 +235,7 @@ export async function LegalPageView({
             </div>
 
             {showContact ? (
-              <div className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl border border-border p-5 md:mt-16 md:px-6">
+              <div className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-foreground/[0.035] p-5 backdrop-blur-md dark:bg-white/[0.04] md:mt-16 md:px-6">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <Mail aria-hidden className="size-5" />
                 </span>
@@ -260,7 +249,7 @@ export async function LegalPageView({
                     </p>
                   ) : null}
                 </div>
-                <Button asChild className="w-full sm:w-auto">
+                <Button asChild className="w-full rounded-full px-6 sm:w-auto">
                   {contactHref.startsWith("/") ? (
                     <Link href={contactHref}>{t("contactUs")}</Link>
                   ) : (
@@ -275,7 +264,7 @@ export async function LegalPageView({
                 <p className="mb-3 text-[13px] font-semibold text-foreground">
                   {t("related")}
                 </p>
-                <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
+                <ul className="divide-y divide-foreground/[0.06] overflow-hidden rounded-3xl bg-foreground/[0.03] dark:bg-white/[0.04]">
                   {related.map((item) => (
                     <li key={item.key}>
                       <Link

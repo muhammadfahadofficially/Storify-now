@@ -155,7 +155,7 @@ export function PreferencesDrawer({
         side={isRtl ? "left" : "right"}
         showCloseButton={false}
         className={cn(
-          "w-[340px] sm:w-[380px] p-0 shadow-2xl bg-background",
+          "w-[340px] sm:w-[380px] p-0 shadow-2xl",
           isRtl ? "border-r-0" : "border-l-0",
         )}
       >
