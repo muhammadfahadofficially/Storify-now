@@ -423,29 +423,38 @@ function CyclingCardBadges({ badges }: { badges: CardCycleBadge[] }) {
     );
   }
 
-  // Featured, Pre-Order & Custom Badges — sleek glassy pill on product cards
-  const accentColor =
-    active.kind === "preorder"
-      ? "#38bdf8"
-      : active.kind === "featured"
-        ? "var(--primary)"
-        : active.color || "var(--primary)";
+  if (active.kind === "preorder") {
+    return (
+      <span
+        key={active.key}
+        className="inline-flex items-center rounded-full bg-status-info px-2.5 py-1 text-xs font-medium text-status-on-info shadow-sm transition-all duration-300"
+      >
+        <TypingBadgeText text={active.label} />
+      </span>
+    );
+  }
 
+  if (active.kind === "featured") {
+    return (
+      <span
+        key={active.key}
+        className="inline-flex items-center rounded-full bg-highlight px-2.5 py-1 text-xs font-medium text-highlight-foreground shadow-sm transition-all duration-300"
+      >
+        <TypingBadgeText text={active.label} />
+      </span>
+    );
+  }
+
+  // Custom Badges — solid real badge color and box (no dot, no transparent glass)
   return (
     <span
       key={active.key}
       style={{
-        borderColor: `color-mix(in srgb, ${accentColor} 45%, rgba(255,255,255,0.28))`,
-        backgroundColor: `color-mix(in srgb, ${accentColor} 18%, rgba(18,18,22,0.42))`,
-        color: "#ffffff",
+        backgroundColor: active.color || "var(--primary)",
+        color: active.textColor || "#ffffff",
       }}
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-[0_4px_14px_rgba(0,0,0,0.16)] backdrop-blur-md transition-all duration-300"
+      className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium shadow-sm transition-all duration-300"
     >
-      <span
-        aria-hidden="true"
-        className="h-1.5 w-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: accentColor }}
-      />
       <TypingBadgeText text={active.label} />
     </span>
   );
@@ -994,14 +1003,14 @@ export const ModernProductCard = memo(function ModernProductCard({
               }
             }}
             className={cn(
-              "storify-product-card-stage relative overflow-hidden border-0",
+              "storify-product-card-stage relative overflow-hidden border-0 outline-none ring-0",
               !cardStyle.previewBackground &&
                 "bg-muted dark:bg-card",
             )}
             style={{
               ...cardPreviewStageCss(cardStyle),
-              // Uniform steady aspect ratio across all cards
-              ...cardPreviewBorderCss(cardStyle),
+              border: "none",
+              outline: "none",
               borderRadius: Math.max(Number(cardStyle.previewRadius) || 0, 26),
             }}
           >
@@ -1575,7 +1584,7 @@ export const ModernProductCard = memo(function ModernProductCard({
           "lg:border-b lg:border-border/70 lg:pb-5 lg:last:border-b-0 lg:last:pb-0",
         className,
       )}
-      style={{ gap: cardStyle.groupGap, ...cardChromeCss(cardStyle), borderRadius: Math.max(Number(cardStyle.cardRadius) || 0, 28) }}
+      style={{ gap: cardStyle.groupGap, ...cardChromeCss(cardStyle), border: "none", outline: "none", borderRadius: Math.max(Number(cardStyle.cardRadius) || 0, 28) }}
     >
       {listView ? (
         // List view: the group holding the picture becomes a fixed column

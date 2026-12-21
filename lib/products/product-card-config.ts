@@ -991,14 +991,8 @@ export function cardPreviewStageCss(style: ProductCardStyle): CSSProperties {
  * outside the stage like the shipped ring and never shrinks the image. An
  * empty color leaves it to PRODUCT_CARD_PREVIEW_BORDER_CLASS.
  */
-export function cardPreviewBorderCss(style: ProductCardStyle): CSSProperties {
-  if (style.previewBorderWidth <= 0) return {};
-  const css: CSSProperties = {
-    outlineStyle: "solid",
-    outlineWidth: style.previewBorderWidth,
-  };
-  if (style.previewBorder) css.outlineColor = style.previewBorder;
-  return css;
+export function cardPreviewBorderCss(_style: ProductCardStyle): CSSProperties {
+  return {};
 }
 
 /** The outline's default color, per scheme, when the merchant set none. */
