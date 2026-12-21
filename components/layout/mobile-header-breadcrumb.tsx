@@ -9,6 +9,7 @@ import type {
   HeaderProductContext,
 } from "@/components/store/header-breadcrumb-bridge";
 import { cn } from "@/lib/utils";
+import { AutoMarqueeLine } from "@/components/products/auto-marquee-line";
 
 interface MobileHeaderBreadcrumbProps {
   items: HeaderBreadcrumbItem[];
@@ -158,7 +159,7 @@ export function MobileHeaderBreadcrumb({
   if (!current) return null;
 
   const content = (
-    <span className="inline-flex max-w-full items-center justify-center gap-2 truncate">
+    <span className="inline-flex w-full max-w-full min-w-0 items-center justify-center gap-2">
       {current.logoUrl ? (
         current.logoOnly ? (
           <AppImage
@@ -181,9 +182,15 @@ export function MobileHeaderBreadcrumb({
         )
       ) : null}
       {!current.logoOnly && current.label ? (
-        <span className="truncate text-[13.5px] font-bold tracking-tight text-foreground">
+        <AutoMarqueeLine
+          pauseSeconds={2.4}
+          speedPxPerSec={32}
+          centerWhenFits
+          className="min-w-0 flex-1"
+          innerClassName="text-[13.5px] font-bold tracking-tight text-foreground"
+        >
           {current.label}
-        </span>
+        </AutoMarqueeLine>
       ) : null}
     </span>
   );

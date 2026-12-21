@@ -635,6 +635,17 @@ const ProductSchema = new Schema<IProduct>(
       type: Boolean,
       default: false,
     },
+    customBadges: {
+      type: [
+        {
+          badgeId: { type: String, trim: true },
+          name: { type: String, required: true, trim: true, maxlength: 40 },
+          color: { type: String, trim: true, default: "#10b981" },
+          textColor: { type: String, trim: true, default: "#ffffff" },
+        },
+      ],
+      default: [],
+    },
     rating: {
       type: Number,
       default: 0,

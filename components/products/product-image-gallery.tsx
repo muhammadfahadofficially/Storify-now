@@ -112,6 +112,8 @@ interface ProductGalleryAppearance {
   rating?: number;
   reviewCount?: number;
   ratingColor?: string;
+  ribbonBadges?: Array<{ label: string; color?: string; textColor?: string }>;
+  livePreviewUrl?: string;
 }
 
 interface ProductImageGalleryProps {
@@ -340,6 +342,8 @@ export function ProductImageGallery({
           rating={look?.rating}
           reviewCount={look?.reviewCount}
           ratingColor={look?.ratingColor}
+          ribbonBadges={look?.ribbonBadges}
+          livePreviewUrl={look?.livePreviewUrl}
         />
         <ProductBlurZoomViewer
           open={isFullscreenOpen}

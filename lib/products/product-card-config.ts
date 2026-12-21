@@ -299,7 +299,7 @@ const DEFAULT_PRODUCT_CARD_GROUPS: ProductCardGroup[] = [
   {
     id: "g2",
     items: [
-      { key: "swatch", on: true },
+      { key: "swatch", on: false },
       { key: "name", on: true },
       { key: "variant", on: true },
       { key: "price", on: true },

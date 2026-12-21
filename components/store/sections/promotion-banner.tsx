@@ -37,7 +37,7 @@ export function PromotionBanner({
       className={cn(
         "relative overflow-hidden bg-muted",
         fullWidth ? "rounded-none" : "rounded-xl",
-        "aspect-[16/7] sm:aspect-[16/5]",
+        "min-h-[220px] sm:min-h-[250px] sm:aspect-[16/5]",
       )}
     >
       {imageSrc ? (
@@ -56,7 +56,7 @@ export function PromotionBanner({
 
       {hasCopy ? (
         <div className="absolute inset-0 flex items-center bg-gradient-to-r from-black/55 via-black/25 to-transparent">
-          <div className="min-h-[175px] max-w-xl space-y-3 px-6 pb-6 pt-8 text-white sm:min-h-[215px] sm:px-10 sm:pt-10">
+          <div className="flex max-w-xl flex-col justify-center space-y-3 px-6 py-7 text-white sm:px-10 sm:py-10">
             {heading ? (
               <h2 className="text-2xl font-bold tracking-tight sm:text-4xl">
                 {heading}

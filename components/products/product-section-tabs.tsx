@@ -221,21 +221,28 @@ export function ProductSectionTabs({
               <ElectronicsSectionHeading
                 title={label}
                 as="span"
+                emphasis={id === "product-details" ? "first" : "last"}
                 className="text-left text-[17px] leading-snug sm:text-[19px]"
               />
               <StylishAccordionIcon open={isOpen} />
             </button>
 
             <div
-              ref={(el) => {
-                slotRefs.current[id] = el;
-              }}
-              data-section-tabs-slot={id}
               className={cn(
-                "border-0 px-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                isOpen ? "pb-4 pt-1 opacity-100" : "max-h-0 overflow-hidden py-0 opacity-0",
+                "grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
               )}
-            />
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div
+                  ref={(el) => {
+                    slotRefs.current[id] = el;
+                  }}
+                  data-section-tabs-slot={id}
+                  className={cn("border-0 px-4", isOpen ? "pb-4 pt-1" : "py-0")}
+                />
+              </div>
+            </div>
           </div>
         );
       })}

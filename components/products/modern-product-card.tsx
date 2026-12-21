@@ -14,7 +14,7 @@ import {
   MapPin,
   Store,
 } from "lucide-react";
-import { memo, useRef, useState, useCallback, useEffect } from "react";
+import { memo, useRef, useState, useCallback, useEffect, useMemo, type CSSProperties } from "react";
 import { useSponsoredTracking } from "@/components/store/sponsored-tracker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppImage } from "@/components/ui/app-image";
@@ -367,6 +367,128 @@ function ProductCardMedia({
 
 // Memoized: grids re-render on cart/filter state changes; cards with
 // unchanged product props skip reconciliation.
+interface CardCycleBadge {
+  key: string;
+  label: string;
+  kind: "discount" | "preorder" | "featured" | "outOfStock" | "custom";
+  color?: string;
+  textColor?: string;
+}
+
+/**
+ * Cycles product card badges one-by-one (Discount, Pre-Order, Featured, Out of Stock, Custom Badges)
+ * instead of stacking them vertically. Featured, Pre-Order, and Custom badges use a sleek glassy pill.
+ */
+function CyclingCardBadges({ badges }: { badges: CardCycleBadge[] }) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [badges.length]);
+
+  useEffect(() => {
+    if (badges.length <= 1) return;
+    const id = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % badges.length);
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [badges.length]);
+
+  if (badges.length === 0) return null;
+  const active = badges[index % badges.length] ?? badges[0];
+
+  if (active.kind === "discount") {
+    return (
+      <span
+        key={active.key}
+        className="inline-flex items-center rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-store-sale-text shadow-sm ring-1 ring-black/5 transition-all duration-300 dark:bg-zinc-900/90 dark:font-bold dark:ring-white/15"
+      >
+        <TypingBadgeText text={active.label} />
+      </span>
+    );
+  }
+
+  if (active.kind === "outOfStock") {
+    return (
+      <span
+        key={active.key}
+        className="inline-flex items-center gap-1.5 rounded-full border border-red-400/35 bg-black/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md transition-all duration-300"
+      >
+        <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+          <span className="storify-live-dot-ring absolute inset-0 rounded-full bg-red-400" />
+          <span className="storify-live-dot-core relative h-1.5 w-1.5 rounded-full bg-red-500" />
+        </span>
+        {active.label}
+      </span>
+    );
+  }
+
+  // Featured, Pre-Order & Custom Badges — sleek glassy pill on product cards
+  const accentColor =
+    active.kind === "preorder"
+      ? "#38bdf8"
+      : active.kind === "featured"
+        ? "var(--primary)"
+        : active.color || "var(--primary)";
+
+  return (
+    <span
+      key={active.key}
+      style={{
+        borderColor: `color-mix(in srgb, ${accentColor} 45%, rgba(255,255,255,0.28))`,
+        backgroundColor: `color-mix(in srgb, ${accentColor} 18%, rgba(18,18,22,0.42))`,
+        color: "#ffffff",
+      }}
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-[0_4px_14px_rgba(0,0,0,0.16)] backdrop-blur-md transition-all duration-300"
+    >
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: accentColor }}
+      />
+      <TypingBadgeText text={active.label} />
+    </span>
+  );
+}
+
+/**
+ * Single compact metadata line cycling Color, Category, and Brand one-by-one every 10 seconds.
+ */
+function RotatingCardMeta({
+  items,
+  style,
+}: {
+  items: string[];
+  style?: CSSProperties;
+}) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [items.join("|")]);
+
+  useEffect(() => {
+    if (items.length <= 1) return;
+    const id = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % items.length);
+    }, 10000);
+    return () => window.clearInterval(id);
+  }, [items.length]);
+
+  if (items.length === 0) return null;
+  const current = items[index % items.length] ?? items[0];
+
+  return (
+    <p
+      key={`${index}-${current}`}
+      className="truncate px-0.5 text-xs leading-snug text-muted-foreground transition-opacity duration-300 sm:text-[13px]"
+      style={style}
+    >
+      {current}
+    </p>
+  );
+}
+
 export const ModernProductCard = memo(function ModernProductCard({
   product,
   locale,
@@ -375,7 +497,7 @@ export const ModernProductCard = memo(function ModernProductCard({
   showCompare = true,
   showAddToCart = true,
   showWishlist = true,
-  showColorSwatches = true,
+  showColorSwatches = false,
   showRating = true,
   showBadges = true,
   className,
@@ -395,7 +517,7 @@ export const ModernProductCard = memo(function ModernProductCard({
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [justAddedToCart, setJustAddedToCart] = useState(false);
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
-  const [adaptiveRatio, setAdaptiveRatio] = useState<number | null>(null);
+  // Fixed consistent card ratio so horizontal cards never grow/shrink on scroll
   const now = useRenderNow();
 
   // Paid placements report impressions (≥50% visible for 1s, deduped per
@@ -539,9 +661,7 @@ export const ModernProductCard = memo(function ModernProductCard({
   // The Variant name element: the colour clicked, else the product's first
   // colour, whether or not the swatches are on the card (a surface that hides
   // swatches hides it too).
-  const variantName = showColorSwatches
-    ? (activeColor?.value ?? colorOption?.values?.[0]?.value)
-    : undefined;
+  const variantName = activeColor?.value ?? colorOption?.values?.[0]?.value;
 
   // ---- Configurator-driven layout (admin → Online store → Product card).
   // Element presence/order comes from the config groups; the legacy show*
@@ -572,12 +692,32 @@ export const ModernProductCard = memo(function ModernProductCard({
     typeof product.category === "object" ? product.category?.name : undefined;
   const sellerName = product.vendorId?.storeName;
   const cardBrand = resolveCardBrand(product.brand, cardBrands);
+  const rotatingMetaItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const raw of [variantName, categoryName, cardBrand?.name]) {
+      const clean = typeof raw === "string" ? raw.trim() : "";
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        list.push(clean);
+      }
+    }
+    return list;
+  }, [variantName, categoryName, cardBrand?.name]);
+  const primaryMetaKey = useMemo(() => {
+    for (const group of cardConfig.groups) {
+      for (const item of group.items) {
+        if (item.on && (item.key === "variant" || item.key === "category" || item.key === "brand")) {
+          return item.key;
+        }
+      }
+    }
+    return "variant";
+  }, [cardConfig.groups]);
   const soldCount = product.soldCount ?? 0;
   const variantTotal = product.variants?.length ?? 0;
-  const variantExtra =
-    colorOverflow > 0
-      ? colorOverflow
-      : Math.max(0, variantTotal - Math.max(colorValues.length, 1));
+  // Only count real additional color options, never total storage/size variant combinations
+  const variantExtra = colorOverflow;
   // The hover-revealed add-to-cart stays only while no persistent ADD TO
   // CART button exists — with one, it would be a duplicate control on the
   // same card. A persistent View / Quick view button leaves it in place.
@@ -850,25 +990,17 @@ export const ModernProductCard = memo(function ModernProductCard({
                 target.naturalHeight > 0
               ) {
                 const raw = target.naturalWidth / target.naturalHeight;
-                const clamped = Math.min(1.24, Math.max(0.84, raw));
-                const rounded = Math.round(clamped * 100) / 100;
-                setAdaptiveRatio((prev) => (prev === rounded ? prev : rounded));
+                void raw;
               }
             }}
             className={cn(
-              "storify-product-card-stage relative overflow-hidden",
-              !cardStyle.previewBorder && PRODUCT_CARD_PREVIEW_BORDER_CLASS,
+              "storify-product-card-stage relative overflow-hidden border-0",
               !cardStyle.previewBackground &&
-                "bg-muted dark:bg-black",
+                "bg-muted dark:bg-card",
             )}
             style={{
               ...cardPreviewStageCss(cardStyle),
-              ...(adaptiveRatio !== null && !cardStyle.previewHeight
-                ? {
-                    aspectRatio: String(adaptiveRatio),
-                    transition: "aspect-ratio 240ms ease",
-                  }
-                : {}),
+              // Uniform steady aspect ratio across all cards
               ...cardPreviewBorderCss(cardStyle),
               borderRadius: Math.max(Number(cardStyle.previewRadius) || 0, 26),
             }}
@@ -915,55 +1047,64 @@ export const ModernProductCard = memo(function ModernProductCard({
               </CardStageLayer>
             ) : null}
 
-            {/* Top Left Badges */}
-            {showBadges && (
-              <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-                {/* Paid-placement disclosure (FTC/DSA): always visible, never
-                hover-gated, and it outranks the featured pill — a card can't
-                be both an ad and an editorial pick. */}
-                {product.sponsored && (
-                  <span className="inline-flex items-center rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white shadow-sm backdrop-blur-sm">
-                    {t.has("common.sponsored")
-                      ? t("common.sponsored")
-                      : "Sponsored"}
-                  </span>
-                )}
-                {vis.discountChipOnImage && discountPercentage > 0 && (
-                    <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-store-sale-text shadow-sm ring-1 ring-black/5 dark:bg-muted dark:font-bold dark:ring-white/10">
-                      <TypingBadgeText text={`-${discountPercentage}%`} />
+            {/* Top Left Badges — cycles one-by-one with glassy look for Featured, Pre-Order & Custom Badges */}
+            {showBadges && (() => {
+              const cycleList: CardCycleBadge[] = [];
+              if (vis.discountChipOnImage && discountPercentage > 0) {
+                cycleList.push({
+                  key: "discount",
+                  label: `-${discountPercentage}%`,
+                  kind: "discount",
+                });
+              }
+              if (preorderAvailable) {
+                cycleList.push({
+                  key: "preorder",
+                  label: preorderLabel,
+                  kind: "preorder",
+                });
+              }
+              if (product.featured && !product.sponsored) {
+                cycleList.push({
+                  key: "featured",
+                  label: t("common.featured"),
+                  kind: "featured",
+                });
+              }
+              if (Array.isArray(product.customBadges)) {
+                for (const cb of product.customBadges) {
+                  if (cb?.name) {
+                    cycleList.push({
+                      key: `custom-${cb.badgeId || cb.name}`,
+                      label: cb.name,
+                      kind: "custom",
+                      color: cb.color,
+                      textColor: cb.textColor,
+                    });
+                  }
+                }
+              }
+              if (isUnavailable) {
+                cycleList.push({
+                  key: "oos",
+                  label: t("common.outOfStock"),
+                  kind: "outOfStock",
+                });
+              }
+              if (!product.sponsored && cycleList.length === 0) return null;
+              return (
+                <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5">
+                  {product.sponsored && (
+                    <span className="inline-flex items-center rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white shadow-sm backdrop-blur-sm">
+                      {t.has("common.sponsored")
+                        ? t("common.sponsored")
+                        : "Sponsored"}
                     </span>
                   )}
-                {preorderAvailable ? (
-                  <span className="inline-flex items-center rounded-full bg-status-info px-2.5 py-1 text-xs font-medium text-status-on-info shadow-sm">
-                    <TypingBadgeText text={preorderLabel} />
-                  </span>
-                ) : null}
-                {/* Always shown on touch — "out of stock" in particular is
-                information a shopper needs before tapping, not a hover
-                reveal. A discounted card already leads with its -N% mark, so
-                the featured pill is reserved for full-price cards; stacking
-                both was pure noise. */}
-                {((product.featured &&
-                  !product.sponsored &&
-                  discountPercentage <= 0) ||
-                  isUnavailable) && (
-                  <div className="flex flex-col items-start gap-1.5 transition-opacity duration-300 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
-                    {product.featured &&
-                      !product.sponsored &&
-                      discountPercentage <= 0 && (
-                        <span className="inline-flex items-center rounded-full bg-highlight px-2.5 py-1 text-xs font-medium text-highlight-foreground shadow-sm">
-                          <TypingBadgeText text={t("common.featured")} />
-                        </span>
-                      )}
-                    {isUnavailable && (
-                      <span className="inline-flex items-center rounded-full bg-black/80 px-2.5 py-1 text-xs font-medium text-white">
-                        {t("common.outOfStock")}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                  <CyclingCardBadges badges={cycleList} />
+                </div>
+              );
+            })()}
 
             {/* Wishlist Button - Top Right */}
             {showWishlist && (
@@ -986,12 +1127,22 @@ export const ModernProductCard = memo(function ModernProductCard({
                 {isTogglingWishlist ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin sm:h-5 sm:w-5" />
                 ) : (
-                  <Heart
-                    className={cn(
-                      "h-3.5 w-3.5 transition-all sm:h-5 sm:w-5",
-                      inWishlist && "fill-red-500 text-red-500",
-                    )}
-                  />
+                  <span className="relative inline-flex items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="storify-heart-spark-left pointer-events-none absolute left-1/2 top-1/2 -ml-1 -mt-1 h-1.5 w-1.5 rounded-[2px] bg-current opacity-0"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="storify-heart-spark-right pointer-events-none absolute left-1/2 top-1/2 -ml-1 -mt-1 h-1.5 w-1.5 rounded-[2px] bg-current opacity-0"
+                    />
+                    <Heart
+                      className={cn(
+                        "storify-card-heart-icon h-4 w-4 transition-all sm:h-5 sm:w-5",
+                        inWishlist && "fill-red-500 text-red-500",
+                      )}
+                    />
+                  </span>
                 )}
               </button>
             )}
@@ -1076,25 +1227,14 @@ export const ModernProductCard = memo(function ModernProductCard({
       }
 
       case "brand":
-        if (!cardBrand) return null;
-        // A brand without a logo prints its name in either mode, so a mixed
-        // catalogue never shows a hole where the logo would be.
-        return cardStyle.brandDisplay === "logo" && cardBrand.logo ? (
-          <CardBrandLogo
+        if (primaryMetaKey !== "brand") return null;
+        return rotatingMetaItems.length > 0 ? (
+          <RotatingCardMeta
             key={key}
-            src={cardBrand.logo}
-            name={cardBrand.name}
-            height={cardStyle.brandLogoHeight}
-          />
-        ) : (
-          <p
-            key={key}
-            className="truncate px-0.5 text-xs font-semibold text-foreground"
+            items={rotatingMetaItems}
             style={cardTypographyCss(typography.brand)}
-          >
-            {cardBrand.name}
-          </p>
-        );
+          />
+        ) : null;
 
       case "seller":
         if (!sellerName) return null;
@@ -1124,28 +1264,24 @@ export const ModernProductCard = memo(function ModernProductCard({
         );
 
       case "variant":
-        if (!variantName) return null;
-        return (
-          <p
+        if (primaryMetaKey !== "variant") return null;
+        return rotatingMetaItems.length > 0 ? (
+          <RotatingCardMeta
             key={key}
-            className="truncate px-0.5 text-xs leading-snug text-muted-foreground capitalize sm:text-[13px]"
+            items={rotatingMetaItems}
             style={cardTypographyCss(typography.variant)}
-          >
-            {variantName}
-          </p>
-        );
+          />
+        ) : null;
 
       case "category":
-        if (!categoryName) return null;
-        return (
-          <p
+        if (primaryMetaKey !== "category") return null;
+        return rotatingMetaItems.length > 0 ? (
+          <RotatingCardMeta
             key={key}
-            className="truncate px-0.5 text-xs leading-snug text-muted-foreground"
+            items={rotatingMetaItems}
             style={cardTypographyCss(typography.category)}
-          >
-            {categoryName}
-          </p>
-        );
+          />
+        ) : null;
 
       case "price":
         /* Price & Rating Row. Carries the @container so the docked rating can

@@ -95,7 +95,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
   // 2FA Verification Screen
   if (state.requires2FA) {
     return (
-      <Card className="rounded-3xl border border-primary/20 bg-background/72 shadow-[0_14px_44px_-14px_color-mix(in_srgb,var(--primary)_28%,rgba(0,0,0,0.16))] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-950/72">
+      <Card className="rounded-3xl border border-primary/20 bg-transparent shadow-[0_14px_44px_-14px_color-mix(in_srgb,var(--primary)_22%,rgba(0,0,0,0.12))] backdrop-blur-xl dark:border-white/15 dark:bg-transparent">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-2">
             <Shield className="h-12 w-12 text-store-link" />
@@ -126,7 +126,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
           : "lg:grid-cols-[minmax(0,26rem)] lg:justify-center",
       )}
     >
-      <Card className="rounded-3xl border border-primary/20 bg-background/72 shadow-[0_14px_44px_-14px_color-mix(in_srgb,var(--primary)_28%,rgba(0,0,0,0.16))] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-950/72">
+      <Card className="rounded-3xl border border-primary/20 bg-transparent shadow-[0_14px_44px_-14px_color-mix(in_srgb,var(--primary)_22%,rgba(0,0,0,0.12))] backdrop-blur-xl dark:border-white/15 dark:bg-transparent">
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold">
             {t("auth.welcomeBack")}
@@ -143,7 +143,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
               <div className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="rounded-full bg-background/85 px-3 py-0.5 text-muted-foreground backdrop-blur-sm">
+              <span className="rounded-full bg-transparent px-3 py-0.5 text-muted-foreground backdrop-blur-sm">
                 {t("auth.noAccount")}
               </span>
             </div>
@@ -164,7 +164,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
         </CardFooter>
       </Card>
       {showDemoCredentials && (
-        <Card className="h-fit gap-3 px-2 py-4 rounded-3xl border border-primary/20 bg-background/72 shadow-[0_14px_44px_-14px_color-mix(in_srgb,var(--primary)_28%,rgba(0,0,0,0.16))] backdrop-blur-xl dark:border-white/15 dark:bg-zinc-950/72">
+        <Card className="h-fit gap-3 px-2 py-4 rounded-3xl border border-primary/20 bg-transparent shadow-[0_14px_44px_-14px_color-mix(in_srgb,var(--primary)_22%,rgba(0,0,0,0.12))] backdrop-blur-xl dark:border-white/15 dark:bg-transparent">
           <CardHeader className="px-2 gap-1 text-center lg:text-left">
             <CardTitle className="text-base font-semibold">
               Demo account login credentials

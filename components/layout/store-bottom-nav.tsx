@@ -78,6 +78,7 @@ export function StoreBottomNav({
   const setMenuOpen = useMobileMenu((state) => state.setOpen);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [optimisticTabId, setOptimisticTabId] = useState<string | null>(null);
+  const [footerVisible, setFooterVisible] = useState(false);
 
   const { totalItems: cartCount } = useCart();
   const { items: wishlistItems, fetchWishlist, isSynced } = useWishlist();
@@ -295,6 +296,28 @@ export function StoreBottomNav({
   // Reset optimistic highlight once the new route commits
   useEffect(() => {
     setOptimisticTabId(null);
+    setFooterVisible(false);
+  }, [pathname]);
+
+  // Hide bottom navigation bar cleanly before/as the footer enters the viewport
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const footer = document.querySelector("footer");
+    if (!footer) {
+      setFooterVisible(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        setFooterVisible(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.01, rootMargin: "0px 0px 36px 0px" },
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
   }, [pathname]);
 
   // Prefetch all enabled internal tab routes so tapping opens pages dramatically faster
@@ -364,10 +387,6 @@ export function StoreBottomNav({
   return (
     <>
       <div
-        aria-hidden="true"
-        className="h-[calc(4.75rem+env(safe-area-inset-bottom))] xl:hidden"
-      />
-      <div
         className={cn(
           "pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3",
           "pb-[calc(0.65rem+env(safe-area-inset-bottom))] xl:hidden",
@@ -380,7 +399,7 @@ export function StoreBottomNav({
           colorMode={config.colorMode}
           glassy={config.glassy}
           bgOpacity={config.bgOpacity}
-          hidden={!scrollVisible}
+          hidden={!scrollVisible || footerVisible}
           value={optimisticTabId ?? activeTabId}
           onChange={handleSelect}
           actionLabel={config.actionLabel}

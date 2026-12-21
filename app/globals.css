@@ -17,7 +17,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --font-sans: "Plus Jakarta Sans", "DM Sans", var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -2445,10 +2445,19 @@ body {
   }
 }
 
-/* ── Storify v3.3.12: Dark card bg, animated card cart icon, deduplicated reviews heading & mobile popup GPU fix ── */
+/* ── Storify v3.4.0: Unified card dark bg (matches CarouselGallery), relaxing font, theme edge glow, heart burst, live dots & footer watermark ── */
 .dark .storify-product-card[data-has-bg="true"],
 .dark .storify-product-card-stage {
-  background-color: #000000 !important;
+  background-color: var(--card) !important;
+}
+
+/* Relaxing, clean typography across the storefront (never slanted/harsh) */
+.store-surface {
+  font-family: "Plus Jakarta Sans", "DM Sans", var(--font-inter), system-ui, sans-serif;
+}
+.store-surface :is(h1, h2, h3, h4) {
+  font-style: normal;
+  letter-spacing: -0.015em;
 }
 
 @keyframes storify-cart-icon-float {
@@ -2477,15 +2486,165 @@ body {
   display: none !important;
 }
 
-/* Subtle left/right page edge depth without clipping any text or titles */
+/* Soft theme-colored left/right edge glow instead of harsh vertical cutting lines */
 .store-surface {
-  box-shadow: inset 12px 0 18px -16px rgba(0, 0, 0, 0.14),
-    inset -12px 0 18px -16px rgba(0, 0, 0, 0.14);
+  box-shadow:
+    inset 18px 0 28px -22px color-mix(in srgb, var(--primary) 24%, transparent),
+    inset -18px 0 28px -22px color-mix(in srgb, var(--primary) 24%, transparent);
 }
 
 .dark .store-surface {
-  box-shadow: inset 14px 0 22px -16px rgba(0, 0, 0, 0.55),
-    inset -14px 0 22px -16px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 22px 0 34px -22px color-mix(in srgb, var(--primary) 34%, transparent),
+    inset -22px 0 34px -22px color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
+/* Soft edge glow on horizontal scrollers */
+[data-rail][data-rail-r]:not([data-rail-l]) {
+  mask-image: linear-gradient(to right, #000 92%, transparent 100%);
+}
+[data-rail][data-rail-l]:not([data-rail-r]) {
+  mask-image: linear-gradient(to left, #000 92%, transparent 100%);
+}
+[data-rail][data-rail-l][data-rail-r] {
+  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+/* Sparkling Twin-Accent Heart Animation (emerges from center -> down-left & down-right) */
+@keyframes storify-heart-beat {
+  0%, 74%, 100% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(1.16);
+  }
+  86% {
+    transform: scale(0.95);
+  }
+  92% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes storify-heart-drop-left {
+  0%, 66% {
+    opacity: 0;
+    transform: translate3d(0, -1px, 0) scale(0.25) rotate(0deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(-4px, 2px, 0) scale(0.95) rotate(-14deg);
+  }
+  92% {
+    opacity: 0.75;
+    transform: translate3d(-7px, 7px, 0) scale(0.65) rotate(-22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-9px, 10px, 0) scale(0.2) rotate(-28deg);
+  }
+}
+
+@keyframes storify-heart-drop-right {
+  0%, 72% {
+    opacity: 0;
+    transform: translate3d(0, -1px, 0) scale(0.25) rotate(0deg);
+  }
+  82% {
+    opacity: 1;
+    transform: translate3d(4px, 2px, 0) scale(0.95) rotate(14deg);
+  }
+  95% {
+    opacity: 0.75;
+    transform: translate3d(7px, 7px, 0) scale(0.65) rotate(22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(9px, 10px, 0) scale(0.2) rotate(28deg);
+  }
+}
+
+.storify-card-heart-icon {
+  animation: storify-heart-beat 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.storify-heart-spark-left {
+  animation: storify-heart-drop-left 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.storify-heart-spark-right {
+  animation: storify-heart-drop-right 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* Live pulsing stock status dot (smooth grow/shrink liveness for In Stock & Out of Stock) */
+@keyframes storify-live-dot-core {
+  0%, 100% {
+    transform: scale(0.86);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes storify-live-dot-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.storify-live-dot-core {
+  animation: storify-live-dot-core 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.storify-live-dot-ring {
+  animation: storify-live-dot-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Footer giant animated background watermark */
+@keyframes storify-footer-watermark-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.065;
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.018);
+    opacity: 0.11;
+  }
+}
+
+.dark .storify-footer-watermark-name {
+  opacity: 0.085;
+}
+
+.storify-footer-watermark-name {
+  animation: storify-footer-watermark-breathe 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storify-card-heart-icon,
+  .storify-heart-spark-left,
+  .storify-heart-spark-right,
+  .storify-live-dot-core,
+  .storify-live-dot-ring,
+  .storify-footer-watermark-name {
+    animation: none !important;
+  }
 }
 
 .storify-description-scroll {

@@ -446,7 +446,7 @@ export function ReviewsList({ productId, locale }: ReviewsListProps) {
             : tf("reviews.noReviews", "No reviews yet")}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="mt-5 space-y-4 pt-1">
           {reviews.map((review) => (
             <article key={review._id} className="rounded-2xl bg-foreground/[0.035] p-5">
               <div className="mb-3 flex items-start justify-between gap-4">

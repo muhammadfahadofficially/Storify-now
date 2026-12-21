@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "motion/react";
-import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "motion/react";
+import { ArrowUpRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   GalleryMediaFrame,
@@ -29,25 +29,35 @@ interface ProductFanCarouselProps {
   rating?: number;
   reviewCount?: number;
   ratingColor?: string;
+  /** Cycling hanging ribbon badges (discount, Featured, Pre-Order, custom badges). */
+  ribbonBadges?: Array<{ label: string; color?: string; textColor?: string }>;
+  /** Public live preview URL for digital products (cycles with Reviews pill every 10s). */
+  livePreviewUrl?: string;
 }
 
 /**
  * Hanging Cord ("Doori") Discount Tag with crisp typing-reveal effect on top-left of front card.
  */
 function HangingDiscountTag({
-  percent,
+  badges,
   active,
   reducedMotion,
   boundsRef,
 }: {
-  percent: number;
+  badges: Array<{ label: string; color?: string; textColor?: string }>;
   active: boolean;
   reducedMotion: boolean;
   boundsRef: RefObject<HTMLDivElement | null>;
 }) {
-  const fullText = `-${percent}% OFF`;
+  const [badgeIdx, setBadgeIdx] = useState(0);
+  const currentBadge = badges[badgeIdx % Math.max(1, badges.length)] ?? badges[0];
+  const fullText = currentBadge?.label || "";
   const [typedLen, setTypedLen] = useState(fullText.length);
   const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    setBadgeIdx(0);
+  }, [badges.length]);
 
   const tagX = useMotionValue(0);
   const tagY = useMotionValue(0);
@@ -80,7 +90,13 @@ function HangingDiscountTag({
         setTypedLen(idx);
         if (idx >= fullText.length) {
           if (stepInterval !== null) window.clearInterval(stepInterval);
-          pauseTimeout = window.setTimeout(runCycle, 4200);
+          pauseTimeout = window.setTimeout(() => {
+            if (badges.length > 1) {
+              setBadgeIdx((prev) => (prev + 1) % badges.length);
+            } else {
+              runCycle();
+            }
+          }, 4200);
         }
       }, 95);
     };
@@ -90,7 +106,7 @@ function HangingDiscountTag({
       if (stepInterval !== null) window.clearInterval(stepInterval);
       if (pauseTimeout !== null) window.clearTimeout(pauseTimeout);
     };
-  }, [fullText, active, reducedMotion]);
+  }, [fullText, active, reducedMotion, badges.length]);
 
   const snapBack = useCallback(() => {
     setDragging(false);
@@ -155,6 +171,8 @@ function HangingDiscountTag({
           marginTop: baseCordLen - 2,
           transformOrigin: "top center",
           willChange: "transform",
+          ...(currentBadge?.color ? { backgroundColor: currentBadge.color } : {}),
+          ...(currentBadge?.textColor ? { color: currentBadge.textColor } : {}),
         }}
         className="pointer-events-auto relative flex cursor-grab touch-none select-none items-center justify-center rounded-xl rounded-tl-md bg-store-sale px-2.5 py-1 text-[11px] font-extrabold tracking-tight text-store-on-sale shadow-[0_6px_16px_rgba(0,0,0,0.22)] ring-1 ring-white/30 active:cursor-grabbing"
       >
@@ -191,6 +209,8 @@ export function ProductFanCarousel({
   rating = 0,
   reviewCount = 0,
   ratingColor,
+  ribbonBadges,
+  livePreviewUrl,
 }: ProductFanCarouselProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -200,6 +220,28 @@ export function ProductFanCarousel({
   const resumeTimerRef = useRef<number | null>(null);
   const badgeDraggedRef = useRef(false);
   const [isDraggingRatingPill, setIsDraggingRatingPill] = useState(false);
+  const [showLivePreviewPill, setShowLivePreviewPill] = useState(false);
+
+  const hasLivePreview = Boolean(livePreviewUrl && livePreviewUrl.trim().length > 0);
+  useEffect(() => {
+    if (!hasLivePreview) {
+      setShowLivePreviewPill(false);
+      return;
+    }
+    const id = window.setInterval(() => {
+      if (!isDraggingRatingPill) {
+        setShowLivePreviewPill((prev) => !prev);
+      }
+    }, 10000);
+    return () => window.clearInterval(id);
+  }, [hasLivePreview, isDraggingRatingPill]);
+
+  const resolvedRibbonBadges =
+    ribbonBadges && ribbonBadges.length > 0
+      ? ribbonBadges
+      : discountPercentage > 0
+        ? [{ label: `-${discountPercentage}% OFF` }]
+        : [];
   const [ratiosById, setRatiosById] = useState<Record<string, number>>({});
 
   const count = media.length;
@@ -340,13 +382,14 @@ export function ProductFanCarousel({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onPointerDown={pauseOnInteraction}
-      className="relative mx-auto flex w-full max-w-full flex-col items-center overflow-x-clip px-2 select-none focus-visible:outline-none"
+      className={cn("relative mx-auto flex w-full max-w-full flex-col items-center px-2 select-none focus-visible:outline-none", isDraggingRatingPill ? "z-[9999] overflow-visible" : "overflow-x-clip")}
     >
       {/* Balanced 3D Fanned Card Stage — subtle adaptive height for wide vs tall products */}
       <div
         style={{ transform: "translate3d(0,0,0)" }}
         className={cn(
-          "relative flex w-full items-start justify-center overflow-x-clip pt-0.5 transition-[height] duration-300 ease-out",
+          "relative flex w-full items-start justify-center pt-0.5 transition-[height] duration-300 ease-out",
+          isDraggingRatingPill ? "z-[9999] overflow-visible" : "overflow-x-clip",
           frontShape === "landscape"
             ? "h-[316px] sm:h-[380px] lg:h-[424px]"
             : frontShape === "portrait"
@@ -386,7 +429,7 @@ export function ProductFanCarousel({
                     : -9.5;
           const scale = absOffset === 0 ? 1 : absOffset === 1 ? 0.89 : 0.8;
           const opacity = absOffset === 0 ? 1 : absOffset === 1 ? 0.9 : 0.6;
-          const zIndex = 30 - absOffset * 10;
+          const zIndex = isDraggingRatingPill && isFront ? 9999 : 30 - absOffset * 10;
 
           return (
             <motion.div
@@ -465,7 +508,7 @@ export function ProductFanCarousel({
                   productName={productName}
                   priority={index === 0 || isFront}
                   fit={fitFor(item)}
-                  padding={imagePadding >= 0 ? imagePadding : 10}
+                  padding={imagePadding >= 0 ? imagePadding : 4}
                   hoverZoom={false}
                 />
 
@@ -476,9 +519,9 @@ export function ProductFanCarousel({
               </div>
 
               {/* TOP-LEFT: Hanging ("Doori") Discount Tag with stretchy cord & boundary snap-back */}
-              {isFront && discountPercentage > 0 ? (
+              {isFront && resolvedRibbonBadges.length > 0 ? (
                 <HangingDiscountTag
-                  percent={discountPercentage}
+                  badges={resolvedRibbonBadges}
                   active={inView}
                   reducedMotion={reducedMotion}
                   boundsRef={containerRef}
@@ -522,6 +565,10 @@ export function ProductFanCarousel({
                   onClick={(e) => {
                     e.stopPropagation();
                     if (badgeDraggedRef.current) return;
+                    if (hasLivePreview && showLivePreviewPill && livePreviewUrl) {
+                      window.open(livePreviewUrl, "_blank", "noopener,noreferrer");
+                      return;
+                    }
                     window.dispatchEvent(
                       new CustomEvent("storify:select-product-tab", {
                         detail: { tab: "reviews" },
@@ -535,8 +582,22 @@ export function ProductFanCarousel({
                     }, 60);
                   }}
                   style={{ willChange: "transform", touchAction: "none" }}
-                  className="absolute -bottom-4 right-2.5 z-30 inline-flex cursor-grab select-none items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] active:cursor-grabbing dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
+                  className={cn(
+                    "absolute -bottom-4 right-2.5 inline-flex cursor-grab select-none items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] active:cursor-grabbing dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]",
+                    isDraggingRatingPill ? "z-[9999]" : "z-50",
+                  )}
                 >
+                  {hasLivePreview && showLivePreviewPill ? (
+                    <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                      <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+                        <span className="storify-live-dot-ring absolute inset-0 rounded-full bg-emerald-400" />
+                        <span className="storify-live-dot-core relative h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      </span>
+                      <span className="whitespace-nowrap text-[11px] font-bold">Live Preview</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <>
                   <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                     {Array.from({ length: 5 }).map((_, starIdx) => {
                       const isFilled = hasRealRating && starIdx < filledStars;
@@ -593,38 +654,15 @@ export function ProductFanCarousel({
                       New · (0)
                     </span>
                   )}
+                    </>
+                  )}
                 </motion.button>
               ) : null}
             </motion.div>
           );
         })}
 
-        {count > 1 ? (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                pauseOnInteraction();
-                goTo(safeIndex - 1);
-              }}
-              aria-label="Previous image"
-              className="absolute left-2 top-1/2 z-40 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border/50 bg-background/85 text-foreground shadow-md transition hover:scale-105 active:scale-90 sm:inline-flex"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                pauseOnInteraction();
-                goTo(safeIndex + 1);
-              }}
-              aria-label="Next image"
-              className="absolute right-2 top-1/2 z-40 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border/50 bg-background/85 text-foreground shadow-md transition hover:scale-105 active:scale-90 sm:inline-flex"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </>
-        ) : null}
+
       </div>
 
       {count > 1 ? (

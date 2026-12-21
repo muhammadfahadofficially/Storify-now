@@ -15,6 +15,17 @@ export const formSchema = z.object({
   brand: z.string().optional(),
   status: z.enum(["active", "draft", "unlisted"]),
   featured: z.boolean(),
+  customBadges: z
+    .array(
+      z.object({
+        badgeId: z.string().trim().optional(),
+        name: z.string().trim().min(1).max(40),
+        color: z.string().trim().optional(),
+        textColor: z.string().trim().optional(),
+      }),
+    )
+    .max(12)
+    .default([]),
   tags: z.array(z.string()),
   attributes: z
     .array(

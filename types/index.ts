@@ -1095,6 +1095,12 @@ export interface IProduct {
   };
   status: ProductStatus;
   featured: boolean;
+  customBadges?: Array<{
+    badgeId?: string;
+    name: string;
+    color?: string;
+    textColor?: string;
+  }>;
   /** Denormalized stamp of the product's active boost campaign. Readers must
    * still filter endsAt > now — the stamp may outlive the campaign by up to
    * one cron interval. */

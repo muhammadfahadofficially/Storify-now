@@ -360,14 +360,34 @@ export function PurchasePriceRow() {
             >
               <span
                 aria-hidden="true"
-                className={cn("h-1.5 w-1.5 rounded-full", dotColorClass)}
+                className={cn("storify-live-dot-ring absolute inset-0 rounded-full", dotColorClass)}
+              />
+              <span
+                aria-hidden="true"
+                className={cn("storify-live-dot-core relative h-1.5 w-1.5 rounded-full", dotColorClass)}
               />
             </span>
             {preorderPurchase
               ? tf("product.preorder", "Pre-order")
               : t("product.inStock")}
           </span>
-        ) : null}
+        ) : (
+          <span
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:bg-red-500/20 dark:text-red-300 sm:px-2.5 sm:py-1 sm:text-xs"
+          >
+            <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full bg-red-500/20">
+              <span
+                aria-hidden="true"
+                className="storify-live-dot-ring absolute inset-0 rounded-full bg-red-500"
+              />
+              <span
+                aria-hidden="true"
+                className="storify-live-dot-core relative h-1.5 w-1.5 rounded-full bg-red-500"
+              />
+            </span>
+            {t("common.outOfStock")}
+          </span>
+        )}
       </AutoMarqueeLine>
       {/* What the chosen variant and quantity will earn in loyalty points; on a
           price on request there is no amount to earn from. */}
@@ -1300,9 +1320,36 @@ export function PurchaseGallery({
 }: {
   layout: "bottom" | "left" | "grid" | "carousel" | "vertical";
 }) {
-  const { product, detail, selectedImage, setSelectedImage, discountPercentage } =
+  const { product, detail, selectedImage, setSelectedImage, discountPercentage, preorderPurchase } =
     useProductPurchase();
   const { visibility: vis, style: sty } = detail;
+  const ribbonBadges: Array<{ label: string; color?: string; textColor?: string }> = [];
+  if (discountPercentage > 0) {
+    ribbonBadges.push({ label: `-${discountPercentage}% OFF` });
+  }
+  if (preorderPurchase) {
+    ribbonBadges.push({ label: "Pre-Order", color: "#0284c7", textColor: "#ffffff" });
+  }
+  if ((product as { featured?: boolean }).featured) {
+    ribbonBadges.push({ label: "Featured", color: "var(--primary)", textColor: "#ffffff" });
+  }
+  const customBadges = (product as { customBadges?: Array<{ name?: string; color?: string; textColor?: string }> }).customBadges;
+  if (Array.isArray(customBadges)) {
+    for (const cb of customBadges) {
+      if (cb?.name) {
+        ribbonBadges.push({
+          label: cb.name,
+          color: cb.color || "var(--primary)",
+          textColor: cb.textColor || "#ffffff",
+        });
+      }
+    }
+  }
+  const digitalPreview = (product as { digitalPreview?: { url?: string } }).digitalPreview;
+  const livePreviewUrl =
+    product.productFormat === "digital" && digitalPreview?.url
+      ? digitalPreview.url
+      : undefined;
   return (
     <ProductImageGallery
       media={product.media}
@@ -1331,6 +1378,8 @@ export function PurchaseGallery({
         rating: typeof product.rating === "number" ? product.rating : 0,
         reviewCount: typeof product.reviewCount === "number" ? product.reviewCount : 0,
         ratingColor: sty.ratingColor || undefined,
+        ribbonBadges,
+        livePreviewUrl,
       }}
     />
   );

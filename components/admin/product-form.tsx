@@ -219,6 +219,29 @@ export function ProductForm({
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFetchingProduct, setIsFetchingProduct] = useState(!!productId);
+  const [availableBadges, setAvailableBadges] = useState<
+    Array<{ _id: string; name: string; color: string; textColor: string }>
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/product-badges?assignable=true")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load product badges");
+        return res.json();
+      })
+      .then((json) => {
+        if (!active) return;
+        const list = json?.data?.badges ?? json?.badges ?? [];
+        if (Array.isArray(list)) setAvailableBadges(list);
+      })
+      .catch(() => {
+        if (active) toast.error("Failed to load product badges");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [availableCollections, setAvailableCollections] = useState<
@@ -312,6 +335,7 @@ export function ProductForm({
       brand: "",
       status: isVendor ? "active" : "draft",
       featured: false,
+      customBadges: [],
       tags: [],
       attributes: [],
       productType: "",
@@ -920,6 +944,7 @@ export function ProductForm({
               "",
             status: product.status,
             featured: product.featured,
+            customBadges: Array.isArray(product.customBadges) ? product.customBadges : [],
             tags: product.tags || [],
             attributes: Array.isArray(product.attributes)
               ? (product.attributes as Array<{ name?: unknown; value?: unknown }>)
@@ -2611,6 +2636,97 @@ export function ProductForm({
                         </FormControl>
                       </FormItem>
                     )}
+                  />
+                )}
+
+                {availableBadges.length > 0 && (
+                  <FormField
+                    control={form.control}
+                    name="customBadges"
+                    render={({ field }) => {
+                      const selected: Array<{
+                        badgeId?: string;
+                        name: string;
+                        color?: string;
+                        textColor?: string;
+                      }> = Array.isArray(field.value) ? field.value : [];
+                      const toggleBadge = (b: {
+                        _id: string;
+                        name: string;
+                        color: string;
+                        textColor: string;
+                      }) => {
+                        const exists = selected.some(
+                          (item) =>
+                            item.badgeId === b._id ||
+                            item.name.toLowerCase() === b.name.toLowerCase(),
+                        );
+                        if (exists) {
+                          field.onChange(
+                            selected.filter(
+                              (item) =>
+                                item.badgeId !== b._id &&
+                                item.name.toLowerCase() !== b.name.toLowerCase(),
+                            ),
+                          );
+                        } else {
+                          if (selected.length >= 12) {
+                            toast.error("A product can have up to 12 badges");
+                            return;
+                          }
+                          field.onChange([
+                            ...selected,
+                            {
+                              badgeId: b._id,
+                              name: b.name,
+                              color: b.color,
+                              textColor: b.textColor,
+                            },
+                          ]);
+                        }
+                      };
+                      return (
+                        <FormItem className="space-y-2 rounded-lg border p-3">
+                          <FormLabel className="text-sm font-medium">
+                            Product Badges
+                          </FormLabel>
+                          <div className="flex flex-wrap gap-1.5">
+                            {availableBadges.map((b) => {
+                              const active = selected.some(
+                                (item) =>
+                                  item.badgeId === b._id ||
+                                  item.name.toLowerCase() === b.name.toLowerCase(),
+                              );
+                              return (
+                                <button
+                                  key={b._id}
+                                  type="button"
+                                  onClick={() => toggleBadge(b)}
+                                  style={
+                                    active
+                                      ? { backgroundColor: b.color, color: b.textColor }
+                                      : undefined
+                                  }
+                                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                                    active
+                                      ? "border-transparent shadow-sm"
+                                      : "border-border bg-muted/40 text-foreground hover:bg-muted"
+                                  }`}
+                                >
+                                  {!active && (
+                                    <span
+                                      className="h-2 w-2 rounded-full"
+                                      style={{ backgroundColor: b.color }}
+                                    />
+                                  )}
+                                  {b.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </FormItem>
+                      );
+                    }}
                   />
                 )}
               </CardContent>

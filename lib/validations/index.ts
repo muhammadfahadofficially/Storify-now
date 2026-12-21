@@ -548,6 +548,17 @@ export const CreateProductSchema = z.object({
     ])
     .default(PRODUCT_STATUS.DRAFT),
   featured: z.boolean().default(false),
+  customBadges: z
+    .array(
+      z.object({
+        badgeId: z.string().trim().optional(),
+        name: z.string().trim().min(1).max(40),
+        color: z.string().trim().optional(),
+        textColor: z.string().trim().optional(),
+      }),
+    )
+    .max(12)
+    .optional(),
 });
 
 export const UpdateProductSchema = CreateProductSchema.partial();

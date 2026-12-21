@@ -667,11 +667,15 @@ export function HomeProductsSectionInfinite({
           </div>
         )}
 
-        {hasMoreThanShown && !isRefetching && (
+        {!isRefetching && products.length > 0 && (
           <div className="mt-8 flex justify-center">
-            <Button asChild variant="outline">
+            <Button
+              asChild
+              variant="outline"
+              className="rounded-full border-border/55 bg-background/65 px-6 font-semibold backdrop-blur-md hover:bg-background/90"
+            >
               <Link href={catalogueHref}>
-                {t.has("common.viewAll") ? t("common.viewAll") : "View all"}
+                {t.has("common.viewAll") ? t("common.viewAll") : "View All"}
               </Link>
             </Button>
           </div>

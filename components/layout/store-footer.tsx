@@ -15,7 +15,10 @@ import {
   Twitter,
   Youtube,
 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { StylishAccordionIcon } from "@/components/ui/stylish-accordion-icon";
+import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
+import { AutoMarqueeLine } from "@/components/products/auto-marquee-line";
 import Link from "@/components/language/link";
 import { useTranslations } from "next-intl";
 import { appConfig } from "@/config/app.config";
@@ -111,10 +114,14 @@ function FooterAccordionCard({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-[13.5px] font-semibold tracking-tight text-foreground transition-colors hover:text-primary active:opacity-80"
+        className="flex w-full items-center justify-between gap-3 py-3 text-left text-foreground transition-colors active:opacity-80"
         style={headingStyle}
       >
-        <span className="truncate">{title}</span>
+        <ElectronicsSectionHeading
+          title={title}
+          as="span"
+          className="text-left text-[17px] leading-snug sm:text-[18px]"
+        />
         <StylishAccordionIcon open={open} />
       </button>
       <AnimatePresence initial={false}>
@@ -509,35 +516,56 @@ export function StoreFooter({
         // item carries both and reads whichever it was given.
         const links = shownLinks(item.links);
         if (links.length === 0) return null;
+        const isDropdownLinks = item.direction !== "row" && Boolean(item.title);
         const linkList = (
           <ul
             className={
               item.direction === "row"
                 ? "flex flex-wrap items-center justify-start gap-x-4 gap-y-1.5 text-left"
-                : "flex flex-col items-start space-y-1.5 text-left"
+                : "flex w-full flex-col items-stretch space-y-1 text-left"
             }
           >
             {links.map((link, linkIdx) => (
-              <li key={`${link.id}-${linkIdx}`}>
+              <li key={`${link.id}-${linkIdx}`} className={isDropdownLinks ? "w-full" : undefined}>
                 <Link
                   href={resolveHref(link.url)}
                   prefetch={true}
-                  className="text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                  className={
+                    isDropdownLinks
+                      ? "group flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                      : "text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                  }
                   style={mutedStyle}
                 >
-                  {link.label}
+                  <span className="truncate">{link.label}</span>
+                  {isDropdownLinks ? (
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                 </Link>
               </li>
             ))}
             {item.id === cookieHostId ? (
-              <li>
+              <li className={isDropdownLinks ? "w-full" : undefined}>
                 <button
                   type="button"
                   onClick={openCookieSettings}
-                  className="text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                  className={
+                    isDropdownLinks
+                      ? "group flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                      : "text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                  }
                   style={mutedStyle}
                 >
-                  {t("consent.footerLink")}
+                  <span className="truncate">{t("consent.footerLink")}</span>
+                  {isDropdownLinks ? (
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                 </button>
               </li>
             ) : null}
@@ -875,7 +903,38 @@ export function StoreFooter({
         color: activeColors ? "var(--footer-text)" : undefined,
       }}
     >
-      <div className="mx-auto max-w-7xl rounded-[28px] bg-background/55 px-2 py-4 shadow-[0_8px_28px_rgba(0,0,0,0.04)] backdrop-blur-xl dark:bg-background/45 sm:px-4 sm:py-5">{layout.rows.map(renderRow)}</div>
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-background/55 px-2 py-4 shadow-[0_8px_28px_rgba(0,0,0,0.04)] backdrop-blur-xl dark:bg-background/45 sm:px-4 sm:py-5">
+        <div className="relative z-10">{layout.rows.map(renderRow)}</div>
+        {/* Giant animated background watermark: Store Name + Meta Title (light opacity so links stay clear) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative z-0 mt-5 select-none overflow-hidden pb-1 pt-2 text-center"
+        >
+          <div className="storify-footer-watermark-name mx-auto w-full text-[clamp(2.85rem,13vw,8.5rem)] font-black leading-[0.88] tracking-[-0.04em] text-foreground/[0.08] dark:text-foreground/[0.1]">
+            <AutoMarqueeLine
+              pauseSeconds={2.2}
+              speedPxPerSec={26}
+              centerWhenFits
+              className="w-full"
+              innerClassName="uppercase"
+            >
+              {resolvedStoreName}
+            </AutoMarqueeLine>
+          </div>
+          {resolvedDescription ? (
+            <div className="mt-2 w-full text-[clamp(0.85rem,3.2vw,1.35rem)] font-semibold tracking-[0.04em] text-foreground/[0.16] dark:text-foreground/[0.18]">
+              <AutoMarqueeLine
+                pauseSeconds={2}
+                speedPxPerSec={30}
+                centerWhenFits
+                className="w-full"
+              >
+                {resolvedDescription}
+              </AutoMarqueeLine>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </motion.footer>
   );
 }

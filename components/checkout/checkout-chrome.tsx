@@ -48,7 +48,7 @@ export async function CheckoutChrome({
           with the page chunk and would flash the header first on its own. */}
       <style>{`[data-store-chrome]{display:none}`}</style>
 
-      <div className="border-b border-border bg-background">
+      <div className="border-b border-border/40 bg-transparent">
         <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4">
           <Link
             href="/"
@@ -109,7 +109,7 @@ export async function CheckoutChrome({
 
       {children}
 
-      <div className="border-t border-border bg-background">
+      <div className="border-t border-border/40 bg-transparent">
         <p className="container mx-auto px-4 py-6 text-center text-xs text-muted-foreground">
           © {new Date().getFullYear()} {storeName}
         </p>

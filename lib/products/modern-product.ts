@@ -92,6 +92,12 @@ export interface ModernProduct {
   orderQuantityPolicy?: OrderQuantityPolicySource["orderQuantityPolicy"];
   preorder?: ProductPreorder;
   featured?: boolean;
+  customBadges?: Array<{
+    badgeId?: string;
+    name: string;
+    color?: string;
+    textColor?: string;
+  }>;
   status?: string;
   options?: ProductOption[];
   variants?: ProductVariant[];

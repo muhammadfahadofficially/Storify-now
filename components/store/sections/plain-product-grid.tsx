@@ -1,4 +1,6 @@
 import { type Locale } from "@/config/i18n.config";
+import Link from "@/components/language/link";
+import { ArrowRight } from "lucide-react";
 import {
   ModernProductCard,
   type ModernProduct,
@@ -28,11 +30,13 @@ export function PlainProductGrid({
   title,
   products,
   desktopColumns = 4,
+  viewAllHref = "/products",
 }: {
   locale: Locale;
   title?: string;
   products: ModernProduct[];
   desktopColumns?: number;
+  viewAllHref?: string;
 }) {
   if (products.length === 0) return null;
   const safeDesktopColumns = clampDesktopColumns(desktopColumns);
@@ -41,11 +45,22 @@ export function PlainProductGrid({
     // No title: no top padding, so a Heading block above sits flush.
     <section className={title ? "py-6 lg:py-12" : "pb-6 lg:pb-12"}>
       <div className="container mx-auto px-4">
-        {title ? (
-          <h2 className="text-[length:var(--sec-title,1.125rem)] font-bold tracking-tight sm:text-[length:var(--sec-title-lg,1.5rem)]">
-            {title}
-          </h2>
-        ) : null}
+        <div className="flex items-center justify-between gap-3">
+          {title ? (
+            <h2 className="text-[length:var(--sec-title,1.125rem)] font-bold tracking-tight sm:text-[length:var(--sec-title-lg,1.5rem)]">
+              {title}
+            </h2>
+          ) : (
+            <span />
+          )}
+          <Link
+            href={viewAllHref}
+            className="inline-flex items-center gap-1 rounded-full border border-border/55 bg-background/60 px-3.5 py-1.5 text-xs font-semibold text-foreground backdrop-blur-md transition hover:bg-background/90"
+          >
+            <span>View All</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
         <div
           className={cn(
             // The browser layout's own grid metrics, so switching layouts

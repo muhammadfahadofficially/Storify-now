@@ -14,7 +14,6 @@ import {
   ArrowRight,
   ArrowUp,
   Check,
-  ChevronLeft,
   ChevronRight,
   Coins,
   HelpCircle,
@@ -48,6 +47,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useProductPurchase } from "./product-purchase";
+import { useHeaderAmbientColor } from "@/components/store/header-breadcrumb-bridge";
 import { QuoteButton } from "./product-purchase-rows";
 
 /**
@@ -77,6 +77,7 @@ function SwipeToBuyControl({
   disabled,
   status,
   isPreorder,
+  accentColor,
   onInteractionChange,
   onConfirm,
 }: {
@@ -84,6 +85,7 @@ function SwipeToBuyControl({
   disabled: boolean;
   status: ActionPhase;
   isPreorder: boolean;
+  accentColor?: string;
   onInteractionChange?: (active: boolean) => void;
   onConfirm: () => void | Promise<void>;
 }) {
@@ -267,7 +269,15 @@ function SwipeToBuyControl({
           void onConfirm();
         }
       }}
-      style={HEADER_GLASS_STYLE}
+      style={{
+        ...HEADER_GLASS_STYLE,
+        ...(accentColor && !isPreorder
+          ? {
+              borderColor: `color-mix(in srgb, ${accentColor} 52%, transparent)`,
+              boxShadow: `0 0 18px -4px color-mix(in srgb, ${accentColor} 42%, transparent), 0 4px 14px rgba(0,0,0,0.12)`,
+            }
+          : {}),
+      }}
       className={cn(
         "relative flex h-[52px] min-w-0 flex-1 select-none items-center overflow-hidden rounded-full px-1.5 touch-none",
         HEADER_GLASS_CLASS,
@@ -325,7 +335,15 @@ function SwipeToBuyControl({
             : "border-primary/45 text-primary",
           pressed && "shadow-[0_0_16px_color-mix(in_srgb,var(--primary)_45%,transparent)]",
         )}
-        style={thumbStyle}
+        style={{
+          ...thumbStyle,
+          ...(accentColor && !isPreorder
+            ? {
+                borderColor: `color-mix(in srgb, ${accentColor} 55%, transparent)`,
+                color: accentColor,
+              }
+            : {}),
+        }}
       >
         <Zap
           className="h-[19px] w-[19px] fill-current transition-transform duration-150 will-change-transform"
@@ -382,6 +400,15 @@ function RotatingInfoLine({
   }, [hasPoints, hasProtection]);
 
   const [slideIdx, setSlideIdx] = useState(0);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const infoSwipeStartY = useRef<number | null>(null);
+  const infoDidSwipe = useRef(false);
+
+  const stepInfoSlide = (dir: 1 | -1) => {
+    if (slides.length <= 1) return;
+    setSlideDir(dir);
+    setSlideIdx((prev) => (prev + dir + slides.length) % slides.length);
+  };
 
   useEffect(() => {
     if (slides.length <= 1 || pointsSheetOpen || protectionSheetOpen || chatSheetOpen) return;
@@ -421,7 +448,35 @@ function RotatingInfoLine({
 
   return (
     <>
-      <div className="relative flex min-h-[24px] w-full items-center justify-center px-2">
+      <div
+        onPointerDown={(e) => {
+          if (slides.length <= 1) return;
+          infoSwipeStartY.current = e.clientY;
+          infoDidSwipe.current = false;
+        }}
+        onPointerMove={(e) => {
+          if (infoSwipeStartY.current === null || infoDidSwipe.current) return;
+          const dy = e.clientY - infoSwipeStartY.current;
+          if (Math.abs(dy) >= 14) {
+            infoDidSwipe.current = true;
+            stepInfoSlide(dy < 0 ? 1 : -1);
+          }
+        }}
+        onPointerUp={() => {
+          infoSwipeStartY.current = null;
+        }}
+        onPointerCancel={() => {
+          infoSwipeStartY.current = null;
+        }}
+        onClickCapture={(e) => {
+          if (infoDidSwipe.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            infoDidSwipe.current = false;
+          }
+        }}
+        className="relative flex min-h-[28px] w-full touch-pan-x select-none items-center justify-center px-2"
+      >
         <AnimatePresence mode="wait" initial={false}>
           {active === "points" ? (
             <motion.div
@@ -884,6 +939,36 @@ export function ProductMobileBottomBar() {
     }
   };
 
+  const ambientPalette = useHeaderAmbientColor();
+  const selectedColorSwatch = useMemo(() => {
+    const opts = product.options ?? [];
+    for (let i = 0; i < opts.length; i++) {
+      const opt = opts[i];
+      if (isColorOptionName(opt.name)) {
+        const picked = selectedOptions[i];
+        const match = opt.values.find((v) => v.value === picked);
+        const swatch = match ? getSwatchColor(match.value, match.colorCode) : null;
+        if (swatch) return swatch;
+      }
+    }
+    return null;
+  }, [product.options, selectedOptions]);
+
+  const liveAccentColor = ambientPalette
+    ? `rgb(${ambientPalette.primaryRgb})`
+    : selectedColorSwatch || undefined;
+
+  const syncedCtaStyle: CSSProperties = liveAccentColor
+    ? {
+        ...HEADER_GLASS_STYLE,
+        borderColor: `color-mix(in srgb, ${liveAccentColor} 52%, transparent)`,
+        boxShadow: `0 0 18px -4px color-mix(in srgb, ${liveAccentColor} 42%, transparent), 0 4px 14px rgba(0,0,0,0.12)`,
+      }
+    : HEADER_GLASS_STYLE;
+
+  const specSwipeStartY = useRef<number | null>(null);
+  const specDidSwipe = useRef(false);
+
   const swipeLabel = preorderPurchase ? "Swipe to Pre-Order" : "Swipe to Buy Now";
 
   /**
@@ -911,12 +996,15 @@ export function ProductMobileBottomBar() {
 
     if (!inStock && !preorderPurchase) {
       return (
-        <div className="w-full overflow-visible px-0.5 pb-2.5 pt-1">
+        <div className="w-full overflow-visible px-2.5 py-2">
           <div
             role="status"
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full border border-red-500/40 bg-red-500/14 px-4 text-[14px] font-bold tracking-tight text-red-600 shadow-[0_6px_18px_rgba(239,68,68,0.18)] backdrop-blur-md dark:border-red-400/35 dark:bg-red-500/20 dark:text-red-300"
           >
-            <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+            <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center" aria-hidden="true">
+              <span className="storify-live-dot-ring absolute inset-0 rounded-full bg-red-500" />
+              <span className="storify-live-dot-core relative h-2 w-2 rounded-full bg-red-500" />
+            </span>
             <span>Out of Stock</span>
           </div>
         </div>
@@ -936,7 +1024,7 @@ export function ProductMobileBottomBar() {
 
     return (
       <div
-        className="w-full overflow-visible px-0.5 pb-2.5 pt-1"
+        className="w-full overflow-visible px-2.5 py-2"
         onPointerDown={() => markInteracting(true)}
         onPointerUp={() => markInteracting(false)}
       >
@@ -958,15 +1046,18 @@ export function ProductMobileBottomBar() {
                       e.stopPropagation();
                       router.push("/cart");
                     }}
-                    style={HEADER_GLASS_STYLE}
+                    style={syncedCtaStyle}
                     className={cn(
                       "relative flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold tracking-tight text-foreground transition",
                       HEADER_GLASS_CLASS,
                     )}
                   >
-                    <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
+                    <ShoppingCart
+                      className="h-4 w-4 shrink-0 text-primary"
+                      style={liveAccentColor ? { color: liveAccentColor } : undefined}
+                    />
                     <span className="whitespace-nowrap">Go to Cart</span>
-                    <ArrowUp className="h-3.5 w-3.5 shrink-0 opacity-85" />
+                    <ArrowUp className="h-3.5 w-3.5 shrink-0 rotate-[28deg] opacity-85" />
                   </motion.button>
 
                   <motion.button
@@ -978,7 +1069,7 @@ export function ProductMobileBottomBar() {
                       void triggerCartAction();
                     }}
                     disabled={purchaseShut || isAddingToCart || cartStatus !== "idle"}
-                    style={cartStatus === "done" ? undefined : HEADER_GLASS_STYLE}
+                    style={cartStatus === "done" ? undefined : syncedCtaStyle}
                     className={cn(
                       "relative flex h-[52px] shrink-0 items-center justify-center gap-1 rounded-full px-3 text-xs font-bold tracking-tight transition disabled:opacity-60",
                       cartStatus === "done"
@@ -1020,7 +1111,7 @@ export function ProductMobileBottomBar() {
                       ? "Expand Add to Cart"
                       : "Add to Cart"
                   }
-                  style={cartStatus === "done" ? undefined : HEADER_GLASS_STYLE}
+                  style={cartStatus === "done" ? undefined : syncedCtaStyle}
                   className={cn(
                     "relative flex h-[52px] w-full items-center justify-center gap-2 overflow-hidden rounded-full text-[13.5px] font-bold tracking-tight transition disabled:opacity-60",
                     cartExpanded || !showBuySlot ? "px-4" : "px-0",
@@ -1043,7 +1134,7 @@ export function ProductMobileBottomBar() {
                     ) : cartStatus === "done" ? (
                       <Check className="h-4 w-4 shrink-0 text-white" strokeWidth={3} />
                     ) : (
-                      <ShoppingCart className="h-[18px] w-[18px] shrink-0 text-primary" />
+                      <ShoppingCart className="h-[18px] w-[18px] shrink-0 text-primary" style={liveAccentColor ? { color: liveAccentColor } : undefined} />
                     )}
                   </motion.span>
                   <AnimatePresence initial={false}>
@@ -1089,6 +1180,7 @@ export function ProductMobileBottomBar() {
                   disabled={purchaseShut}
                   status={buyStatus}
                   isPreorder={preorderPurchase}
+                  accentColor={liveAccentColor}
                   onInteractionChange={markInteracting}
                   onConfirm={triggerBuyAction}
                 />
@@ -1104,7 +1196,7 @@ export function ProductMobileBottomBar() {
                   }}
                   disabled={purchaseShut || buyStatus !== "idle"}
                   aria-label="Expand Buy Now"
-                  style={buyStatus === "done" ? undefined : HEADER_GLASS_STYLE}
+                  style={buyStatus === "done" ? undefined : syncedCtaStyle}
                   className={cn(
                     "relative flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition disabled:opacity-60",
                     buyStatus === "done"
@@ -1117,7 +1209,7 @@ export function ProductMobileBottomBar() {
                   ) : buyStatus === "done" ? (
                     <Check className="h-5 w-5 text-white" strokeWidth={3} />
                   ) : (
-                    <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-primary/40 bg-background/95 text-primary shadow-[0_3px_10px_rgba(0,0,0,0.16)] dark:bg-zinc-900/95">
+                    <span style={liveAccentColor ? { borderColor: `color-mix(in srgb, ${liveAccentColor} 50%, transparent)`, color: liveAccentColor } : undefined} className="flex h-[42px] w-[42px] items-center justify-center rounded-full border border-primary/40 bg-background/95 text-primary shadow-[0_3px_10px_rgba(0,0,0,0.16)] dark:bg-zinc-900/95">
                       <Zap
                         className="h-[19px] w-[19px] fill-current"
                         strokeWidth={2.2}
@@ -1140,19 +1232,39 @@ export function ProductMobileBottomBar() {
         ref={inlineAnchorRef}
         className="flex w-full flex-col gap-1.5 xl:hidden"
       >
-        {/* Boxless Color / Size / Attributes / Editable Quantity Selector */}
+        {/* Boxless Color / Size / Attributes / Editable Quantity Selector (vertical swipe up/down supported) */}
         {activeStep ? (
-          <div onPointerDown={() => { userTouchedStepsRef.current = true; }} className="flex min-h-[38px] w-full items-center gap-1 py-0.5">
-            {steps.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => goStep(-1)}
-                aria-label="Previous option"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground/75 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-            ) : null}
+          <div
+            onPointerDown={(e) => {
+              userTouchedStepsRef.current = true;
+              if (steps.length > 1) {
+                specSwipeStartY.current = e.clientY;
+                specDidSwipe.current = false;
+              }
+            }}
+            onPointerMove={(e) => {
+              if (specSwipeStartY.current === null || specDidSwipe.current) return;
+              const dy = e.clientY - specSwipeStartY.current;
+              if (Math.abs(dy) >= 16) {
+                specDidSwipe.current = true;
+                goStep(dy < 0 ? 1 : -1);
+              }
+            }}
+            onPointerUp={() => {
+              specSwipeStartY.current = null;
+            }}
+            onPointerCancel={() => {
+              specSwipeStartY.current = null;
+            }}
+            style={
+              liveAccentColor
+                ? {
+                    borderColor: `color-mix(in srgb, ${liveAccentColor} 32%, transparent)`,
+                  }
+                : undefined
+            }
+            className="flex min-h-[40px] w-full touch-pan-x items-center gap-1 rounded-full border border-transparent px-1 py-0.5 transition-colors duration-500"
+          >
 
             <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
@@ -1193,10 +1305,10 @@ export function ProductMobileBottomBar() {
                               }
                             }}
                             style={
-                              selected && swatch
+                              selected
                                 ? {
-                                    backgroundColor: `color-mix(in srgb, ${swatch} 20%, transparent)`,
-                                    borderColor: swatch,
+                                    backgroundColor: `color-mix(in srgb, ${swatch || liveAccentColor || "var(--primary)"} 20%, transparent)`,
+                                    borderColor: swatch || liveAccentColor || "var(--primary)",
                                   }
                                 : undefined
                             }
@@ -1278,7 +1390,7 @@ export function ProductMobileBottomBar() {
                               e.currentTarget.blur();
                             }
                           }}
-                          className="h-7 w-11 rounded-full bg-transparent text-center text-xs font-bold tabular-nums text-foreground outline-none focus:bg-background/80 focus:ring-2 focus:ring-primary/40"
+                          className="h-7 w-11 rounded-full border border-white/25 bg-white/15 text-center text-xs font-bold tabular-nums text-foreground backdrop-blur-md outline-none transition focus:border-white/45 focus:bg-white/25 focus:ring-1 focus:ring-white/35 dark:border-white/15 dark:bg-white/10 dark:focus:bg-white/18"
                         />
                         <button
                           type="button"
@@ -1300,16 +1412,7 @@ export function ProductMobileBottomBar() {
               </AnimatePresence>
             </div>
 
-            {steps.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => goStep(1)}
-                aria-label="Next option"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-foreground/75 transition hover:bg-foreground/10 hover:text-foreground active:scale-90"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            ) : null}
+
           </div>
         ) : null}
 

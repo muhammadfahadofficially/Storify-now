@@ -117,21 +117,16 @@ export function RelatedProductsCarousel({
   return (
     <div>
       {appearance === "electronics" ? (
-        <div className="mb-6 sm:mb-8">
+        <div className="mb-3 sm:mb-5">
           <ElectronicsSectionHeading title={title} />
           {subtitle ? (
             <p className="mt-1 text-center text-xs text-muted-foreground">
               {subtitle}
             </p>
           ) : null}
-          {/* The rule runs full width whether or not the arrows are there,
-              so a short shelf and a long one share the same silhouette. */}
-          <div className="mt-3 flex min-h-9 items-center justify-end pb-1">
-            {arrows}
-          </div>
         </div>
       ) : (
-        <div className="mb-4 flex items-center justify-between gap-6 sm:mb-8">
+        <div className="mb-3 flex items-center justify-between gap-6 sm:mb-5">
           <div className="min-w-0">
             <h2 className="text-xl font-semibold tracking-tight text-foreground">
               {title}
@@ -140,7 +135,6 @@ export function RelatedProductsCarousel({
               <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
             )}
           </div>
-          {arrows}
         </div>
       )}
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Check } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/hooks/use-locale-navigation";
 import {
@@ -8,6 +10,12 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   hasLocationCoordinates,
   normalizeDistanceSortForLocation,
@@ -109,6 +117,7 @@ export function ProductsSort({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   // Same rule the sidebar and the storefront query apply: distance ordering is
   // bound to coordinates in the URL, never to a saved cookie location, so a
@@ -165,20 +174,66 @@ export function ProductsSort({
   const triggerLabel =
     value === defaultSort ? labels.label : (optionLabels[value] ?? labels.label);
 
+  const sortChoices: { value: string; label: string }[] = [
+    ...(canSortByRelevance && labels.bestMatch
+      ? [{ value: "relevance", label: labels.bestMatch }]
+      : []),
+    { value: "popular", label: labels.mostPopular },
+    ...(canSortByDistance && labels.nearest
+      ? [{ value: "distance", label: labels.nearest }]
+      : []),
+    { value: "rating", label: labels.bestRating },
+    { value: "createdAt", label: labels.newest },
+    { value: "price-asc", label: labels.priceLowHigh },
+    { value: "price-desc", label: labels.priceHighLow },
+  ];
+
   const options = (
     <SelectContent position="popper" align="end" sideOffset={6}>
-      {canSortByRelevance ? (
-        <SelectItem value="relevance">{labels.bestMatch}</SelectItem>
-      ) : null}
-      <SelectItem value="popular">{labels.mostPopular}</SelectItem>
-      {canSortByDistance ? (
-        <SelectItem value="distance">{labels.nearest}</SelectItem>
-      ) : null}
-      <SelectItem value="rating">{labels.bestRating}</SelectItem>
-      <SelectItem value="createdAt">{labels.newest}</SelectItem>
-      <SelectItem value="price-asc">{labels.priceLowHigh}</SelectItem>
-      <SelectItem value="price-desc">{labels.priceHighLow}</SelectItem>
+      {sortChoices.map((opt) => (
+        <SelectItem key={opt.value} value={opt.value}>
+          {opt.label}
+        </SelectItem>
+      ))}
     </SelectContent>
+  );
+
+  const mobileSheet = (
+    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      <SheetContent
+        side="bottom"
+        className="mx-auto flex w-full max-w-lg flex-col gap-0 rounded-t-3xl border-t border-border/60 bg-background/92 p-0 backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-950/92"
+      >
+        <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-muted-foreground/25" />
+        <SheetHeader className="border-b border-border/50 px-5 py-3.5">
+          <SheetTitle>{labels.label}</SheetTitle>
+        </SheetHeader>
+        <div className="flex flex-col gap-1.5 p-4 pb-6">
+          {sortChoices.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  handleChange(opt.value);
+                  setMobileOpen(false);
+                }}
+                className={cn(
+                  "flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-medium transition-colors",
+                  active
+                    ? "bg-primary/12 text-primary ring-1 ring-primary/30"
+                    : "bg-muted/35 text-foreground hover:bg-muted/70",
+                )}
+              >
+                <span>{opt.label}</span>
+                {active ? <Check className="size-4 shrink-0" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 
   if (variant === "labeled") {
@@ -202,29 +257,37 @@ export function ProductsSort({
   }
 
   return (
-    <Select value={value} onValueChange={handleChange}>
-      <SelectTrigger
+    <>
+      <button
+        type="button"
         aria-label={labels.label}
-        // Height carries the same `data-[size=default]` variant the base trigger
-        // uses, so tailwind-merge drops its h-9 instead of leaving two rules
-        // whose winner is decided by stylesheet order.
+        onClick={() => setMobileOpen(true)}
         className={cn(
-          "gap-2 rounded-full px-5 font-medium shadow-none data-[size=default]:h-10",
+          "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border/50 bg-background/60 px-5 text-sm font-medium shadow-sm backdrop-blur-xl transition-colors hover:bg-background/80 focus-visible:ring-[3px] focus-visible:ring-ring dark:border-white/15 dark:bg-zinc-900/60 dark:hover:bg-zinc-900/80 lg:hidden",
           triggerClassName,
+          "h-11",
         )}
-        icon={<SortMark className="size-4 shrink-0 opacity-70" />}
       >
-        {/* Own text rather than <SelectValue>, which can only print the chosen
-            option and has no way to say "nothing chosen yet" for a control
-            whose default is a real sort. */}
         <span className="truncate">{triggerLabel}</span>
-      </SelectTrigger>
-      {/* Popper, not the library default: item-aligned positioning measures
-          against the node <SelectValue> registers, and with no <SelectValue> in
-          the trigger it bails out and drops the menu, unpositioned, at the foot
-          of the page. Dropping below the pill is also the right shape for a
-          control that reads as a button. */}
-      {options}
-    </Select>
+        <SortMark className="size-4 shrink-0 opacity-75" />
+      </button>
+      {mobileSheet}
+
+      <div className="hidden lg:inline-flex">
+        <Select value={value} onValueChange={handleChange}>
+          <SelectTrigger
+            aria-label={labels.label}
+            className={cn(
+              "gap-2 rounded-full border-border/50 bg-background/65 px-5 font-medium shadow-sm backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900/65 data-[size=default]:h-10",
+              triggerClassName,
+            )}
+            icon={<SortMark className="size-4 shrink-0 opacity-70" />}
+          >
+            <span className="truncate">{triggerLabel}</span>
+          </SelectTrigger>
+          {options}
+        </Select>
+      </div>
+    </>
   );
 }

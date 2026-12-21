@@ -4366,7 +4366,7 @@ function CheckoutForm({
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-transparent">
       <Form {...form}>
         <form
           onSubmit={(event) =>

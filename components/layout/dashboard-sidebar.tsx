@@ -13,6 +13,7 @@ import {
   Store,
   Package,
   Tags,
+  Award,
   Tag,
   ShoppingCart,
   Settings,
@@ -112,6 +113,7 @@ const iconMap: Record<string, LucideIcon> = {
   Store,
   Package,
   Tags,
+  Award,
   Tag,
   ShoppingCart,
   Settings,
@@ -379,6 +381,11 @@ const adminNavGroups: {
             label: "admin.sidebar.brands",
             href: "/admin/brands",
             icon: "Tag",
+          },
+          {
+            label: "admin.sidebar.productBadges",
+            href: "/admin/product-badges",
+            icon: "Award",
           },
           {
             label: "admin.sidebar.inventory",

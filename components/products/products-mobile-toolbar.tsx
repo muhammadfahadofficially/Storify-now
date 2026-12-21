@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * halves keep the same reading order in RTL.
  */
 export const PRODUCTS_MOBILE_TOOLBAR_SORT_CLASS =
-  "w-full flex-row-reverse justify-center rounded-none rounded-e-md border-0 px-3 data-[size=default]:h-11";
+  "w-full flex-row-reverse justify-center rounded-full border border-border/50 bg-background/60 px-4 shadow-sm backdrop-blur-xl transition-colors hover:bg-background/80 dark:border-white/15 dark:bg-zinc-900/60 dark:hover:bg-zinc-900/80 data-[size=default]:h-11";
 
 /**
  * Filters and sort as one row, for phone-width listings.
@@ -53,7 +53,7 @@ export function ProductsMobileToolbar({
   return (
     <div
       className={cn(
-        "mb-5 grid rounded-md border bg-background shadow-xs lg:hidden",
+        "mb-5 grid gap-2.5 lg:hidden",
         sort ? "grid-cols-2" : "grid-cols-1",
         className,
       )}
@@ -61,7 +61,7 @@ export function ProductsMobileToolbar({
       <button
         type="button"
         onClick={onOpenFilters}
-        className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-s-md text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+        className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-border/50 bg-background/60 px-4 text-sm font-medium shadow-sm backdrop-blur-xl outline-none transition-colors hover:bg-background/80 focus-visible:ring-[3px] focus-visible:ring-ring dark:border-white/15 dark:bg-zinc-900/60 dark:hover:bg-zinc-900/80"
       >
         <SlidersHorizontal className="size-4" aria-hidden="true" />
         {filtersLabel}
@@ -70,9 +70,7 @@ export function ProductsMobileToolbar({
         ) : null}
       </button>
 
-      {/* The divider rides the sort half rather than sitting between the two
-          as an element of its own, so the row stays exactly two columns. */}
-      {sort ? <div className="flex border-s border-border">{sort}</div> : null}
+      {sort ? <div className="flex">{sort}</div> : null}
     </div>
   );
 }

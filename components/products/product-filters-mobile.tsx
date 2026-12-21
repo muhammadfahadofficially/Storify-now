@@ -75,10 +75,11 @@ export function ProductFiltersMobile({
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
-          side="left"
-          className="w-[88%] gap-0 p-0 sm:max-w-sm"
+          side="bottom"
+          className="mx-auto flex max-h-[84dvh] w-full max-w-lg flex-col gap-0 rounded-t-3xl border-t border-border/60 bg-background/92 p-0 backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-950/92"
         >
-          <SheetHeader className="border-b">
+          <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-muted-foreground/25" />
+          <SheetHeader className="border-b border-border/50 px-5 py-3.5">
             <SheetTitle>
               {t("common.filters")}
             </SheetTitle>
@@ -88,9 +89,9 @@ export function ProductFiltersMobile({
             <ProductFilters {...props} />
           </div>
 
-          <SheetFooter className="border-t">
+          <SheetFooter className="border-t border-border/50 p-4">
             <SheetClose asChild>
-              <Button className="w-full">
+              <Button className="w-full rounded-full">
                 {t("productsPage.filters.showResults")}
               </Button>
             </SheetClose>

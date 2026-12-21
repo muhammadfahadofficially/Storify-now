@@ -1,5 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { RelatedProducts } from "@/components/products/related-products";
+import { RecentlyViewedSection } from "@/components/products/recently-viewed-section";
+import { RecentlyViewedTracker } from "@/components/products/recently-viewed-tracker";
+import type { ModernProduct } from "@/lib/products/modern-product";
 import { RelatedProductsSkeleton } from "@/components/products/product-details-skeleton";
 import { lt } from "../localized";
 import type { LocalizedText, SectionDefinition } from "../types";
@@ -41,18 +44,26 @@ function renderWith(
         );
 
     return (
-      <section
-        id="customers-also-purchased"
-        className="container mx-auto mt-2 px-4 py-2"
-      >
-        <RelatedProducts
-          productId={String(product._id)}
-          categoryId={categoryId as string}
+      <>
+        <RecentlyViewedTracker product={product as unknown as ModernProduct} />
+        <section
+          id="customers-also-purchased"
+          className="container mx-auto mt-0 px-4 pt-0 pb-2"
+        >
+          <RelatedProducts
+            productId={String(product._id)}
+            categoryId={categoryId as string}
+            locale={ctx.locale}
+            title={title}
+            appearance={appearance}
+          />
+        </section>
+        <RecentlyViewedSection
           locale={ctx.locale}
-          title={title}
-          appearance={appearance}
+          excludeProductId={String(product._id)}
+          limit={4}
         />
-      </section>
+      </>
     );
   };
 }

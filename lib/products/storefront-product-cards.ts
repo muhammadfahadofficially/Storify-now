@@ -45,6 +45,12 @@ export type StorefrontProductCardQuery = {
    */
   vendorId?: string;
   featured?: boolean;
+  customBadges?: Array<{
+    badgeId?: string;
+    name: string;
+    color?: string;
+    textColor?: string;
+  }>;
   onSale?: boolean;
   /**
    * Drop products nothing can be bought from. Used by the sponsored lane's
@@ -101,6 +107,7 @@ export const PRODUCT_CARD_SELECT = [
   "orderQuantityPolicy",
   "preorder",
   "featured",
+  "customBadges",
   "status",
   "options",
   "variants",

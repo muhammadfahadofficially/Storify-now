@@ -248,6 +248,7 @@ export const TEAM_PAGE_RULES: readonly { prefix: string; anyOf: readonly string[
   { prefix: "/admin/global-variants", anyOf: ANY.products },
   { prefix: "/admin/categories", anyOf: ANY.categories },
   { prefix: "/admin/brands", anyOf: ANY.brands },
+  { prefix: "/admin/product-badges", anyOf: ANY.products },
   { prefix: "/admin/reviews", anyOf: ANY.reviews },
   { prefix: "/admin/inventory", anyOf: ANY.inventory },
   { prefix: "/admin/inventory/finance", anyOf: areas.finance.read },

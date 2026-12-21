@@ -74,7 +74,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
   ].filter(Boolean) as string[];
 
   return (
-    <article className="bg-background">
+    <article className="bg-transparent">
       <BlogPostViewTracker slug={slug} />
 
       {/* The reading progress bar under the header measures this span: the
@@ -182,7 +182,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
       </ReadingProgress>
 
       {related && related.length > 0 ? (
-        <section className="border-t bg-muted/20 py-12">
+        <section className="border-t border-border/30 bg-transparent py-12">
           <div className={COLUMN}>
             <h2 className="mb-6 text-xl font-semibold tracking-tight">
               Related articles

@@ -85,7 +85,7 @@ export default async function BlogIndexPage({
   };
 
   return (
-    <main className="bg-background">
+    <main className="bg-transparent">
       <div className="container mx-auto max-w-[1310px] px-4 pb-8 pt-6 md:pb-16 md:pt-14">
         <StoreBreadcrumb
           className="mb-6 md:mb-8"
