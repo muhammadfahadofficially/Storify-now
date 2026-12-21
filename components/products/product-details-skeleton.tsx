@@ -94,7 +94,6 @@ export function ProductDetailsSkeleton() {
               ))}
             </div>
 
-
             {/* collapsible sections */}
             <div className="space-y-2">
               {Array.from({ length: 2 }).map((_, i) => (

@@ -999,6 +999,7 @@ export function ProductMobileBottomBar() {
                   </motion.button>
                 </>
               ) : (
+                <>
                 <motion.button
                   ref={attachCartRef ? cartBtnRef : undefined}
                   type="button"
@@ -1069,6 +1070,7 @@ export function ProductMobileBottomBar() {
                       {inCartQuantity > 999 ? "999+" : inCartQuantity}
                     </span>
                   ) : null}
+                </>
               )}
             </div>
           ) : null}
