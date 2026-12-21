@@ -515,7 +515,7 @@ export function StoreFooter({
               <li key={`${link.id}-${linkIdx}`}>
                 <Link
                   href={resolveHref(link.url)}
-                  prefetch={false}
+                  prefetch={true}
                   className="text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
                   style={mutedStyle}
                 >
@@ -677,7 +677,7 @@ export function StoreFooter({
           <Link
             key={item.id}
             href={resolveHref(url)}
-            prefetch={false}
+            prefetch={true}
             aria-label={item.imageAlt || undefined}
             className="block w-full transition-opacity hover:opacity-90"
             style={inset}

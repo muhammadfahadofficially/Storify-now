@@ -56,7 +56,7 @@ export function PromotionBanner({
 
       {hasCopy ? (
         <div className="absolute inset-0 flex items-center bg-gradient-to-r from-black/55 via-black/25 to-transparent">
-          <div className="max-w-xl space-y-3 px-6 py-6 text-white sm:px-10">
+          <div className="min-h-[175px] max-w-xl space-y-3 px-6 pb-6 pt-8 text-white sm:min-h-[215px] sm:px-10 sm:pt-10">
             {heading ? (
               <h2 className="text-2xl font-bold tracking-tight sm:text-4xl">
                 {heading}
@@ -104,7 +104,7 @@ export function PromotionBanner({
     );
 
   return (
-    <section className="py-5 lg:py-8">
+    <section className="py-2 lg:py-4">
       {fullWidth ? (
         content
       ) : (

@@ -42,6 +42,7 @@ import type {
 import { ProductImageGallery } from "./product-image-gallery";
 import { ProductMobileBottomBar } from "./product-mobile-bottom-bar";
 import { OptionValueSelector } from "./option-value-selector";
+import { AutoMarqueeLine } from "./auto-marquee-line";
 import {
   isSizeOptionName,
   normalizeOptionLabel,
@@ -295,7 +296,12 @@ export function PurchasePriceRow() {
 
   return (
     <div className="space-y-1 lg:space-y-2.5">
-      <div className="flex flex-nowrap items-center justify-center gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5 lg:flex-wrap lg:justify-start">
+      <AutoMarqueeLine
+        pauseSeconds={5}
+        speedPxPerSec={30}
+        centerWhenFits
+        innerClassName="gap-1.5 sm:gap-2.5"
+      >
         {quoteOnly ? (
           <QuotePrice
             className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight text-foreground sm:text-2xl"
@@ -336,44 +342,33 @@ export function PurchasePriceRow() {
             })}
           </span>
         ) : null}
-        <span
-          className={cn(
-            "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs",
-            preorderPurchase
-              ? "bg-status-info text-status-on-info"
-              : inStock
-                ? "bg-status-positive text-status-on-positive"
-                : "bg-status-negative text-status-on-negative",
-          )}
-          style={stockChipCss(
-            sty,
-            preorderPurchase ? "preorder" : inStock ? "in" : "out",
-          )}
-        >
+        {preorderPurchase || inStock ? (
           <span
             className={cn(
-              "relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full",
+              "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs",
               preorderPurchase
-                ? "bg-blue-500/20"
-                : inStock
-                  ? "bg-emerald-500/20"
-                  : "bg-red-500/20",
+                ? "bg-status-info text-status-on-info"
+                : "bg-status-positive text-status-on-positive",
             )}
+            style={stockChipCss(sty, preorderPurchase ? "preorder" : "in")}
           >
-            <motion.span
-              aria-hidden="true"
-              className={cn("h-1.5 w-1.5 rounded-full will-change-transform", dotColorClass)}
-              animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.65, 1, 0.65] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-            />
+            <span
+              className={cn(
+                "relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full",
+                preorderPurchase ? "bg-blue-500/20" : "bg-emerald-500/20",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn("h-1.5 w-1.5 rounded-full", dotColorClass)}
+              />
+            </span>
+            {preorderPurchase
+              ? tf("product.preorder", "Pre-order")
+              : t("product.inStock")}
           </span>
-          {preorderPurchase
-            ? tf("product.preorder", "Pre-order")
-            : inStock
-              ? t("product.inStock")
-              : t("product.outOfStock")}
-        </span>
-      </div>
+        ) : null}
+      </AutoMarqueeLine>
       {/* What the chosen variant and quantity will earn in loyalty points; on a
           price on request there is no amount to earn from. */}
       {!quoteOnly ? <EarnPointsNote variant="item" amount={displayedPrice * quantity} className="hidden xl:flex" /> : null}

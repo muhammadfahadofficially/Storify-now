@@ -13,6 +13,7 @@ import Link from "@/components/language/link";
 import { AppImage } from "@/components/ui/app-image";
 import { Badge } from "@/components/ui/badge";
 import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
+import { AutoMarqueeLine } from "@/components/products/auto-marquee-line";
 import { VendorExternalChannels } from "@/components/chat/vendor-external-channels";
 import { type Locale } from "@/config/i18n.config";
 import {
@@ -506,10 +507,12 @@ export async function ProductDetails({
       case "title":
         return (
           <h1
-            className="line-clamp-2 text-center text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl md:text-2xl lg:text-left"
+            className="w-full text-center text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl md:text-2xl lg:text-left"
             style={typographyCss(typo.product)}
           >
-            {product.name}
+            <AutoMarqueeLine pauseSeconds={5} speedPxPerSec={32} centerWhenFits>
+              {product.name}
+            </AutoMarqueeLine>
           </h1>
         );
       case "vendor": {
@@ -683,7 +686,7 @@ export async function ProductDetails({
         detail={detail}
       >
         <div
-          data-product-page="true"
+          data-product-page="true" style={{ overflowX: "clip" }}
           className={cn(
             "space-y-6 lg:space-y-14",
             sty.contentMaxWidth > 0 && "mx-auto w-full",

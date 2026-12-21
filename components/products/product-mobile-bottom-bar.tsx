@@ -12,6 +12,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
+  ArrowUp,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -150,14 +151,18 @@ function SwipeToBuyControl({
 
   // Straight-line horizontal motion driven directly by press + swipe input:
   // pressing immediately nudges 6px right, then smoothly follows the user's finger.
-  const pressNudge = pressed && !reducedMotion ? 6 : 0;
   const travelPx = Math.min(
     maxTravelRef.current,
-    Math.round(progress * maxTravelRef.current + (progress === 0 ? pressNudge : 0)),
+    Math.round(progress * maxTravelRef.current),
   );
-  // Press-driven lightning bend/tilt: tilts forward on press and leans further while swiping
-  const boltTiltDeg = pressed && !reducedMotion ? 13 + Math.round(progress * 11) : 0;
-  const boltSkewDeg = pressed && !reducedMotion ? -5 - Math.round(progress * 4) : 0;
+  // Hand-driven gradual rotation: gently leans top-right as hand starts moving,
+  // rotating smoothly all the way to 360deg as the user finishes the swipe.
+  const boltTiltDeg = !reducedMotion
+    ? pressed
+      ? Math.round(14 + progress * 346)
+      : 0
+    : 0;
+  const boltSkewDeg = 0;
 
   const thumbStyle: CSSProperties = {
     position: "absolute",
@@ -325,7 +330,7 @@ function SwipeToBuyControl({
         <Zap
           className="h-[19px] w-[19px] fill-current transition-transform duration-150 will-change-transform"
           style={{
-            transform: `rotate(${boltTiltDeg}deg) skewX(${boltSkewDeg}deg) scale(${pressed ? 1.08 : 1})`,
+            transform: `rotate(${boltTiltDeg}deg) scale(${pressed ? 1.06 : 1})`, transition: dragging ? "none" : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
           strokeWidth={2.2}
         />
@@ -626,6 +631,7 @@ export function ProductMobileBottomBar() {
     detail,
     quoteOnly,
     preorderPurchase,
+    inStock,
     selectedOptions,
     selectOptionValue,
     selectedVariant,
@@ -647,6 +653,7 @@ export function ProductMobileBottomBar() {
 
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDir, setStepDir] = useState<1 | -1>(1);
+  const userTouchedStepsRef = useRef(false);
 
   // Direct keyboard-editable quantity input state (always synced to product purchase state)
   const [qtyDraft, setQtyDraft] = useState(String(quantity));
@@ -884,10 +891,35 @@ export function ProductMobileBottomBar() {
    * - Add to Cart closes from right -> round circle while its primary-colored icon glides left once.
    * - Immediately after Add to Cart finishes closing, Swipe to Buy Now opens smoothly.
    */
+  // Auto-cycle untouched specification steps (Color -> Size -> Quantity) every 3.8s
+  useEffect(() => {
+    if (reducedMotion || steps.length <= 1) return;
+    const id = window.setInterval(() => {
+      if (userTouchedStepsRef.current || qtyInputFocusedRef.current || isInteracting) return;
+      setStepDir(1);
+      setStepIndex((prev) => (prev + 1) % steps.length);
+    }, 3800);
+    return () => window.clearInterval(id);
+  }, [reducedMotion, steps.length, isInteracting]);
+
   const renderActionRow = (attachCartRef: boolean) => {
     if (quoteOnly) {
       return (
         <QuoteButton className="h-[52px] w-full rounded-full text-sm font-bold" />
+      );
+    }
+
+    if (!inStock && !preorderPurchase) {
+      return (
+        <div className="w-full overflow-visible px-0.5 pb-2.5 pt-1">
+          <div
+            role="status"
+            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full border border-red-500/40 bg-red-500/14 px-4 text-[14px] font-bold tracking-tight text-red-600 shadow-[0_6px_18px_rgba(239,68,68,0.18)] backdrop-blur-md dark:border-red-400/35 dark:bg-red-500/20 dark:text-red-300"
+          >
+            <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+            <span>Out of Stock</span>
+          </div>
+        </div>
       );
     }
 
@@ -904,7 +936,7 @@ export function ProductMobileBottomBar() {
 
     return (
       <div
-        className="w-full overflow-visible px-0.5 py-1"
+        className="w-full overflow-visible px-0.5 pb-2.5 pt-1"
         onPointerDown={() => markInteracting(true)}
         onPointerUp={() => markInteracting(false)}
       >
@@ -913,7 +945,7 @@ export function ProductMobileBottomBar() {
           {showCartSlot ? (
             <div
               className={cn(
-                "flex h-[52px] items-center gap-1.5 overflow-hidden transition-[flex-grow,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "relative flex h-[52px] items-center gap-1.5 overflow-visible transition-[flex-grow,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 cartExpanded || !showBuySlot ? "min-w-0 flex-1" : "w-[52px] shrink-0",
               )}
             >
@@ -934,7 +966,7 @@ export function ProductMobileBottomBar() {
                   >
                     <ShoppingCart className="h-4 w-4 shrink-0 text-primary" />
                     <span className="whitespace-nowrap">Go to Cart</span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                    <ArrowUp className="h-3.5 w-3.5 shrink-0 opacity-85" />
                   </motion.button>
 
                   <motion.button
@@ -1031,12 +1063,12 @@ export function ProductMobileBottomBar() {
                       </motion.span>
                     ) : null}
                   </AnimatePresence>
+                </motion.button>
                   {!cartExpanded && isInCart && cartStatus === "idle" ? (
-                    <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white shadow-sm tabular-nums dark:text-neutral-950">
+                    <span className="pointer-events-none absolute -right-1 -top-1 z-20 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground shadow-md tabular-nums">
                       {inCartQuantity > 999 ? "999+" : inCartQuantity}
                     </span>
                   ) : null}
-                </motion.button>
               )}
             </div>
           ) : null}
@@ -1045,7 +1077,7 @@ export function ProductMobileBottomBar() {
           {showBuySlot ? (
             <div
               className={cn(
-                "flex h-[52px] items-center overflow-hidden transition-[flex-grow,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "relative flex h-[52px] items-center overflow-visible transition-[flex-grow,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 buyExpanded ? "min-w-0 flex-1" : "w-[52px] shrink-0",
               )}
             >
@@ -1108,7 +1140,7 @@ export function ProductMobileBottomBar() {
       >
         {/* Boxless Color / Size / Attributes / Editable Quantity Selector */}
         {activeStep ? (
-          <div className="flex min-h-[38px] w-full items-center gap-1 py-0.5">
+          <div onPointerDown={() => { userTouchedStepsRef.current = true; }} className="flex min-h-[38px] w-full items-center gap-1 py-0.5">
             {steps.length > 1 ? (
               <button
                 type="button"
@@ -1280,7 +1312,7 @@ export function ProductMobileBottomBar() {
         ) : null}
 
         {/* Inline Cart + Swipe-to-Buy-Now Row */}
-        <div className="w-full">{renderActionRow(true)}</div>
+        <div className="w-full overflow-visible pb-1">{renderActionRow(true)}</div>
 
         {/* Boxless 9s Rotating Info Line */}
         {!quoteOnly ? (

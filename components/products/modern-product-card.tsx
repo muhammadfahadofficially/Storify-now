@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import {
   Heart,
-  Scale,
   Star,
   ShoppingCart,
   Loader2,
@@ -858,7 +857,6 @@ export const ModernProductCard = memo(function ModernProductCard({
             }}
             className={cn(
               "relative overflow-hidden",
-              showNotchCart && "storify-card-notch-mask",
               !cardStyle.previewBorder && PRODUCT_CARD_PREVIEW_BORDER_CLASS,
               !cardStyle.previewBackground &&
                 "bg-muted",
@@ -974,17 +972,10 @@ export const ModernProductCard = memo(function ModernProductCard({
                 disabled={isTogglingWishlist}
                 style={buttonRadius}
                 className={cn(
-                  // 28px is the drawn size on a phone; the pseudo-element
-                  // takes the REACH to 44px without moving the design. From
-                  // `sm` the control is 40px and needs no help.
-                  "absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full shadow-sm transition-all duration-300 active:scale-90 before:absolute before:-inset-2 before:content-[''] sm:right-3 sm:top-3 sm:h-10 sm:w-10 sm:before:hidden",
-                  // Revealed on hover only where a pointer can actually hover.
-                  // Touch devices never fire `group-hover`, so gating it there left
-                  // the control permanently unreachable.
-                  "[@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100",
+                  "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center border-0 bg-transparent shadow-none transition-transform duration-200 active:scale-90 before:absolute before:-inset-1.5 before:content-[''] sm:right-2.5 sm:top-2.5",
                   inWishlist
-                    ? "bg-red-50 text-red-500 dark:bg-red-500/20 dark:text-red-300"
-                    : "bg-background/80 text-muted-foreground hover:bg-background hover:text-foreground backdrop-blur border border-border/60",
+                    ? "text-red-500"
+                    : "text-neutral-900 drop-shadow-[0_1px_2px_rgba(255,255,255,0.8)] dark:text-white dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]",
                 )}
                 aria-label={
                   inWishlist
@@ -1005,64 +996,34 @@ export const ModernProductCard = memo(function ModernProductCard({
               </button>
             )}
 
-            {/* Compare toggle, stacked under the heart. Same reveal rules: a
-            hover-only control is unreachable on touch, so it is always
-            present where the pointer cannot hover. */}
-            {showCompare && (
+            {/* Compact transparent Bottom-Right Cart Icon cleanly inside image (Storify v3.3.11) */}
+            {showNotchCart && (
               <button
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (!inCompare && compareIsFull) {
-                    toast.error(t("compare.full"));
-                    return;
-                  }
-                  toggleCompare(product.slug);
-                }}
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isAddingToCart}
+                aria-label={
+                  preorderPurchaseAvailable
+                    ? preorderNowLabel
+                    : t("common.addToCart")
+                }
                 className={cn(
-                  "absolute right-2 top-11 flex h-7 w-7 items-center justify-center rounded-full shadow-sm transition-all duration-300 active:scale-90 before:absolute before:-inset-2 before:content-[''] sm:right-3 sm:top-16 sm:h-10 sm:w-10 sm:before:hidden",
-                  "[@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100",
-                  inCompare
-                    ? "bg-foreground text-background"
-                    : "border border-border/60 bg-background/80 text-muted-foreground backdrop-blur hover:bg-background hover:text-foreground",
+                  "absolute bottom-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent shadow-none transition-transform duration-200 before:absolute before:-inset-1.5 before:content-[''] active:scale-90 sm:bottom-2.5 sm:right-2.5",
+                  justAddedToCart
+                    ? "text-emerald-500"
+                    : "text-neutral-900 drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)] dark:text-white dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]",
                 )}
-                aria-pressed={inCompare}
-                aria-label={inCompare ? t("compare.remove") : t("compare.add")}
-                style={buttonRadius}
               >
-                <Scale className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+                {isAddingToCart ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : justAddedToCart ? (
+                  <Check className="h-4 w-4" strokeWidth={2.8} />
+                ) : (
+                  <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={2.1} />
+                )}
               </button>
             )}
-
           </div>
-
-          {/* Sculpted Concave-Notch Bottom-Right Live Animated Cart Button (Storify v3.3.9) */}
-          {showNotchCart && (
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={isAddingToCart}
-              aria-label={
-                preorderPurchaseAvailable
-                  ? preorderNowLabel
-                  : t("common.addToCart")
-              }
-              className={cn(
-                "storify-card-cart-btn absolute bottom-0 right-0 z-10 grid h-10 w-10 place-items-center rounded-full transition-all duration-300 before:absolute before:-inset-1.5 before:content-[''] hover:scale-105 active:scale-90",
-                justAddedToCart
-                  ? "scale-105 border border-emerald-400/60 bg-emerald-500 text-white shadow-[0_0_16px_rgba(16,185,129,0.55)]"
-                  : "border border-primary/35 bg-background/95 text-primary shadow-[0_4px_14px_color-mix(in_srgb,var(--primary)_28%,rgba(0,0,0,0.22))] backdrop-blur-xl hover:bg-primary hover:text-white dark:bg-zinc-900/95 dark:hover:bg-primary dark:hover:text-neutral-950",
-              )}
-            >
-              {isAddingToCart ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : justAddedToCart ? (
-                <Check className="h-4 w-4" strokeWidth={3} />
-              ) : (
-                <ShoppingCart className="storify-card-cart-icon h-[17px] w-[17px]" />
-              )}
-            </button>
-          )}
           </div>
         );
       }

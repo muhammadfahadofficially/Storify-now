@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { CartProvider } from "@/hooks/use-cart";
 import { type Locale } from "@/config/i18n.config";
 import { setRequestLocale } from "next-intl/server";
 import { StoreSections } from "@/components/store/store-sections";
 import { StoreThemeBodySync } from "@/components/store/store-theme-body-sync";
 import { GlobalAmbientBackdrop } from "@/components/store/global-ambient-backdrop";
+import { InstantNavBar } from "@/components/store/instant-nav-bar";
 import { getGroupSections } from "@/lib/storefront/pages/get-template";
 import type { SectionRenderContext } from "@/lib/storefront/sections/types";
 import { getStorefrontSettings } from "@/lib/storefront/storefront-settings";
@@ -71,7 +73,8 @@ export default async function AuthLayout({ children, params }: LayoutProps) {
             dangerouslySetInnerHTML={{ __html: theme.customCss }}
           />
         ) : null}
-        <GlobalAmbientBackdrop />
+        <Suspense fallback={null}><InstantNavBar /></Suspense>
+            <GlobalAmbientBackdrop />
         {/* "contents", as on the store: a real box would bound the sticky
             header bar to its own height and it would never stick. */}
         <StoreSections

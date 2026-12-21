@@ -289,9 +289,9 @@ export function ProductFanCarousel({
     if (count <= 1) return;
     const offset = info.offset.x;
     const velocity = info.velocity.x;
-    if (offset < -38 || velocity < -300) {
+    if (offset < -26 || velocity < -180) {
       goTo(safeIndex + 1);
-    } else if (offset > 38 || velocity > 300) {
+    } else if (offset > 26 || velocity > 180) {
       goTo(safeIndex - 1);
     }
   };
@@ -405,14 +405,14 @@ export function ProductFanCarousel({
                   ? { duration: 0.18 }
                   : {
                       type: "spring",
-                      stiffness: 280,
-                      damping: 28,
-                      mass: 0.85,
+                      stiffness: 210,
+                      damping: 24,
+                      mass: 0.72,
                     }
               }
               drag={isFront && count > 1 ? "x" : false}
               dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.32}
+              dragElastic={0.85}
               onDragStart={() => {
                 pauseOnInteraction();
                 setIsDragging(true);
@@ -431,7 +431,7 @@ export function ProductFanCarousel({
                 }
               }}
               className={cn(
-                "absolute overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] transition-[width,height,max-width] duration-300 ease-out dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]",
+                "absolute overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]",
                 (ratiosById[item.id] ?? frontRatio ?? 1) > 1.12
                   ? "h-[252px] w-[78%] max-w-[308px] sm:h-[312px] sm:max-w-[368px] lg:h-[354px] lg:max-w-[416px]"
                   : (ratiosById[item.id] ?? frontRatio ?? 1) < 0.88

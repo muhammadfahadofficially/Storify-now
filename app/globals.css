@@ -2406,40 +2406,16 @@ body[data-store-theme]
   );
 }
 
-@keyframes storify-card-cart-sheen {
-  0%, 78%, 100% {
-    transform: translateX(-140%) skewX(-22deg);
-    opacity: 0;
-  }
-  84% {
-    opacity: 0.55;
-  }
-  94% {
-    transform: translateX(160%) skewX(-22deg);
-    opacity: 0;
-  }
+/* Mobile GPU scroll-tearing & overflow-cut guard (Storify v3.3.11) */
+html,
+body {
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
 }
 
 .storify-card-cart-btn {
   position: relative;
-  overflow: hidden;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 28%, rgba(0, 0, 0, 0.16));
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
-}
-
-.storify-card-cart-btn::after {
-  content: "";
-  position: absolute;
-  inset: -20% -30%;
-  width: 55%;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.55) 50%,
-    transparent 100%
-  );
-  animation: storify-card-cart-sheen 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .storify-card-cart-btn:active {

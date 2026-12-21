@@ -1,113 +1,124 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useProductPurchase } from "./product-purchase";
 
-export type ProductDetailsSection =
-  | "overview"
-  | "product-details"
-  | "description"
-  | "reviews";
+type SectionTabId = "overview" | "product-details" | "description" | "reviews";
 
 /**
- * Slim single-row marketplace section bar (Storify v3.3.10):
- * - Fits all 4 sections cleanly in one compact floating capsule on phones (no scroll, no 2x2 boxes, no divider lines).
- * - Smooth sliding primary-color pill indicator with crisp marketplace typography.
+ * Vertical Exclusive Accordion for Product Page Sections (Storify v3.3.11):
+ * - Vertically stacked: Overview, Product Details, Description, Reviews.
+ * - Clean `+` button on the right (rotates smoothly into `×` when open).
+ * - ALL closed by default (`active = null`).
+ * - Opening any item automatically closes the previously open one, and positions
+ *   its section content right beneath the tapped row with zero divider lines.
  */
 export function ProductSectionTabs({
   sectionTargets,
 }: {
   sectionTargets: { specifications: boolean; reviews: boolean };
 }) {
-  const { tf } = useProductPurchase();
-  const [active, setActive] = useState<ProductDetailsSection>("overview");
+  // All 4 closed by default
+  const [active, setActive] = useState<SectionTabId | null>(null);
   const homeRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const originalParentsRef = useRef<
+    Map<HTMLElement, { parent: Node; nextSibling: Node | null }>
+  >(new Map());
 
-  const sectionTabs: {
-    id: ProductDetailsSection;
-    label: string;
-    mobileLabel: string;
-  }[] = [
-    {
-      id: "overview",
-      label: tf("product.overview", "Overview"),
-      mobileLabel: tf("product.overview", "Overview"),
-    },
+  const sectionTabs: { id: SectionTabId; label: string }[] = [
+    { id: "overview", label: "Overview" },
     ...(sectionTargets.specifications
-      ? [
-          {
-            id: "product-details" as const,
-            label: tf("product.productDetails", "Product Details"),
-            mobileLabel: tf("product.productDetails", "Details"),
-          },
-        ]
+      ? [{ id: "product-details" as const, label: "Product Details" }]
       : []),
-    {
-      id: "description",
-      label: tf("product.description", "Description"),
-      mobileLabel: tf("product.description", "Description"),
-    },
+    { id: "description", label: "Description" },
     ...(sectionTargets.reviews
-      ? [
-          {
-            id: "reviews" as const,
-            label: tf("product.reviews", "Reviews"),
-            mobileLabel: tf("product.reviews", "Reviews"),
-          },
-        ]
+      ? [{ id: "reviews" as const, label: "Reviews" }]
       : []),
   ];
 
-  const applyTabVisibility = useCallback((tab: ProductDetailsSection) => {
-    const page = homeRef.current?.closest("section");
-    const descEl = page?.querySelector<HTMLElement>('[data-section="description"]');
-    const overviewEl = page?.querySelector<HTMLElement>('[data-section="overview"]');
-    const detailsEl = page?.querySelector<HTMLElement>('[data-section="product-details"]');
-    const inlineSpecEl = page?.querySelector<HTMLElement>('[data-section="specifications"]');
-    const specSectionEl = document.getElementById("specifications");
-    const revEl = document.getElementById("reviews");
+  const rememberAndMove = useCallback(
+    (el: HTMLElement | null | undefined, targetSlot: HTMLDivElement | null) => {
+      if (!el || !targetSlot) return;
+      if (!originalParentsRef.current.has(el) && el.parentNode) {
+        originalParentsRef.current.set(el, {
+          parent: el.parentNode,
+          nextSibling: el.nextSibling,
+        });
+      }
+      if (el.parentNode !== targetSlot) {
+        targetSlot.appendChild(el);
+      }
+    },
+    [],
+  );
 
-    const setShown = (el: HTMLElement | null | undefined, show: boolean) => {
-      if (!el) return;
-      el.style.display = show ? "" : "none";
-      el.setAttribute("aria-hidden", show ? "false" : "true");
-    };
-
-    setShown(overviewEl, tab === "overview");
-    setShown(detailsEl, tab === "product-details");
-    setShown(inlineSpecEl, tab === "product-details");
-    setShown(specSectionEl, tab === "product-details");
-    setShown(descEl, tab === "description");
-    setShown(revEl, tab === "reviews");
-
-    window.dispatchEvent(
-      new CustomEvent("storify:product-tab-change", { detail: { tab } }),
-    );
-  }, []);
-
-  useEffect(() => {
-    applyTabVisibility(active);
-  }, [active, applyTabVisibility]);
-
-  useEffect(() => {
-    const page = homeRef.current?.closest("section");
-    return () => {
-      const descEl = page?.querySelector<HTMLElement>('[data-section="description"]');
+  const applyAccordionState = useCallback(
+    (openId: SectionTabId | null) => {
+      const page = homeRef.current?.closest("section");
       const overviewEl = page?.querySelector<HTMLElement>('[data-section="overview"]');
       const detailsEl = page?.querySelector<HTMLElement>('[data-section="product-details"]');
       const inlineSpecEl = page?.querySelector<HTMLElement>('[data-section="specifications"]');
+      const descEl = page?.querySelector<HTMLElement>('[data-section="description"]');
       const specSectionEl = document.getElementById("specifications");
       const revEl = document.getElementById("reviews");
-      for (const el of [overviewEl, detailsEl, inlineSpecEl, specSectionEl, descEl, revEl]) {
-        if (!el) continue;
-        el.style.display = "";
-        el.removeAttribute("aria-hidden");
+
+      const setShown = (el: HTMLElement | null | undefined, show: boolean) => {
+        if (!el) return;
+        el.classList.remove("hidden");
+        el.style.display = show ? "" : "none";
+        el.setAttribute("aria-hidden", show ? "false" : "true");
+      };
+
+      // Move active section content directly under its accordion row
+      if (openId === "overview") {
+        rememberAndMove(overviewEl, slotRefs.current["overview"]);
+      } else if (openId === "product-details") {
+        rememberAndMove(detailsEl, slotRefs.current["product-details"]);
+        rememberAndMove(specSectionEl, slotRefs.current["product-details"]);
+      } else if (openId === "description") {
+        rememberAndMove(descEl, slotRefs.current["description"]);
+      } else if (openId === "reviews") {
+        rememberAndMove(revEl, slotRefs.current["reviews"]);
       }
+
+      setShown(overviewEl, openId === "overview");
+      setShown(detailsEl, openId === "product-details");
+      setShown(inlineSpecEl, openId === "product-details");
+      setShown(specSectionEl, openId === "product-details");
+      setShown(descEl, openId === "description");
+      setShown(revEl, openId === "reviews");
+    },
+    [rememberAndMove],
+  );
+
+  useEffect(() => {
+    applyAccordionState(active);
+  }, [active, applyAccordionState]);
+
+  // Restore any moved DOM nodes cleanly on unmount
+  useEffect(() => {
+    const savedMap = originalParentsRef.current;
+    return () => {
+      savedMap.forEach(({ parent, nextSibling }, el) => {
+        try {
+          el.style.display = "";
+          el.removeAttribute("aria-hidden");
+          if (nextSibling && nextSibling.parentNode === parent) {
+            parent.insertBefore(el, nextSibling);
+          } else {
+            parent.appendChild(el);
+          }
+        } catch {
+          // Ignore if parent already unmounted
+        }
+      });
+      savedMap.clear();
     };
   }, []);
 
+  // Only open automatically if user explicitly tapped a #reviews / #specifications anchor link
   useEffect(() => {
     const syncHash = () => {
       if (window.location.hash === "#reviews" && sectionTargets.reviews) {
@@ -126,73 +137,51 @@ export function ProductSectionTabs({
     return () => window.removeEventListener("hashchange", syncHash);
   }, [sectionTargets.reviews, sectionTargets.specifications]);
 
-  useEffect(() => {
-    const onSelectTab = (event: Event) => {
-      const tab = (event as CustomEvent<{ tab?: ProductDetailsSection }>).detail
-        ?.tab;
-      if (
-        tab === "overview" ||
-        tab === "description" ||
-        (tab === "product-details" && sectionTargets.specifications) ||
-        (tab === "reviews" && sectionTargets.reviews)
-      ) {
-        setActive(tab);
-      }
-    };
-    window.addEventListener("storify:select-product-tab", onSelectTab);
-    return () =>
-      window.removeEventListener("storify:select-product-tab", onSelectTab);
-  }, [sectionTargets.reviews, sectionTargets.specifications]);
-
-  const handleSelect = (id: ProductDetailsSection) => {
-    setActive(id);
+  const toggleSection = (id: SectionTabId) => {
+    setActive((prev) => (prev === id ? null : id));
   };
 
   return (
-    <div ref={homeRef} className="mb-3 border-0">
-      <div
-        role="tablist"
-        aria-label="Product sections"
-        className={cn(
-          "grid w-full items-center gap-1 rounded-full bg-foreground/[0.055] p-1 backdrop-blur-md dark:bg-white/[0.07]",
-          sectionTabs.length === 2 && "grid-cols-2",
-          sectionTabs.length === 3 && "grid-cols-3",
-          sectionTabs.length >= 4 && "grid-cols-4",
-        )}
-      >
-        {sectionTabs.map(({ id, label, mobileLabel }) => {
-          const isActive = active === id;
-          return (
+    <div ref={homeRef} className="mb-2 flex w-full flex-col gap-2 border-0">
+      {sectionTabs.map(({ id, label }) => {
+        const isOpen = active === id;
+        return (
+          <div
+            key={id}
+            className="w-full overflow-hidden rounded-2xl border-0 bg-foreground/[0.04] transition-colors dark:bg-white/[0.05]"
+          >
             <button
-              key={id}
               type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => handleSelect(id)}
-              className={cn(
-                "relative flex h-9 w-full items-center justify-center rounded-full border-0 px-1.5 text-[12px] font-semibold tracking-tight transition-colors duration-200 focus-visible:outline-none sm:h-10 sm:px-3 sm:text-[13px]",
-                isActive
-                  ? "text-primary-foreground"
-                  : "text-foreground/70 hover:text-foreground",
-              )}
+              aria-expanded={isOpen}
+              onClick={() => toggleSection(id)}
+              className="flex w-full items-center justify-between gap-3 border-0 px-4 py-3 text-left text-[14px] font-semibold tracking-tight text-foreground transition-colors active:opacity-80"
             >
-              {isActive ? (
-                <motion.span
-                  layoutId="storify-pdp-section-pill"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-primary shadow-[0_4px_12px_color-mix(in_srgb,var(--primary)_32%,transparent)]"
-                />
-              ) : null}
-              <span className="relative z-10 truncate sm:hidden">
-                {mobileLabel}
-              </span>
-              <span className="relative z-10 hidden truncate sm:inline">
-                {label}
+              <span>{label}</span>
+              <span
+                className={cn(
+                  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  isOpen
+                    ? "rotate-45 bg-primary text-primary-foreground"
+                    : "bg-foreground/[0.07] text-foreground/80 dark:bg-white/[0.1]",
+                )}
+                aria-hidden="true"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.4} />
               </span>
             </button>
-          );
-        })}
-      </div>
+
+            <div
+              ref={(el) => {
+                slotRefs.current[id] = el;
+              }}
+              className={cn(
+                "border-0 px-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                isOpen ? "pb-4 pt-1 opacity-100" : "max-h-0 overflow-hidden py-0 opacity-0",
+              )}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }

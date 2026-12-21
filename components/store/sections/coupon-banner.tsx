@@ -75,7 +75,7 @@ export async function CouponBanner({
   const meta = [condition, endsOn].filter(Boolean).join(" · ");
 
   return (
-    <section className="py-5 lg:py-8">
+    <section className="py-2 lg:py-4">
       <div className="container mx-auto px-4">
         <div
           // The dark plate stays UNDER whatever is chosen: a colour or a
@@ -98,7 +98,7 @@ export async function CouponBanner({
               condition, then meets the code and the button as one cluster.
               A short band, not a hero — the padding is what keeps it from
               growing into one. */}
-          <div className="relative flex flex-col gap-4 p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-8 sm:py-6">
+          <div className="relative flex min-h-[148px] flex-col justify-center gap-4 px-5 pb-6 pt-7 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-8 sm:py-6">
             <div className="min-w-0 space-y-1">
               <h2 className="text-[length:var(--sec-title,1.5rem)] font-bold tracking-tight sm:text-[length:var(--sec-title-lg,1.875rem)]">
                 {offer}

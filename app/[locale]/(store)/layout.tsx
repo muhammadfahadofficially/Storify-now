@@ -13,6 +13,7 @@ import { type Locale } from "@/config/i18n.config";
 import { setRequestLocale } from "next-intl/server";
 import { StoreBottomNav } from "@/components/layout/store-bottom-nav";
 import { GlobalAmbientBackdrop } from "@/components/store/global-ambient-backdrop";
+import { InstantNavBar } from "@/components/store/instant-nav-bar";
 import { CartFlyAnimator } from "@/components/layout/cart-fly-animator";
 import { CompareBar } from "@/components/store/compare/compare-bar";
 import { StoreSections } from "@/components/store/store-sections";
@@ -273,7 +274,8 @@ export default async function StoreLayout({ children, params }: LayoutProps) {
               dangerouslySetInnerHTML={{ __html: theme.customCss }}
             />
           ) : null}
-          <GlobalAmbientBackdrop />
+          <Suspense fallback={null}><InstantNavBar /></Suspense>
+            <GlobalAmbientBackdrop />
           <CartFlyAnimator />
           <div data-store-chrome="header" className="contents">
             <StoreSections
