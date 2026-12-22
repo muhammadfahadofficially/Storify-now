@@ -25,6 +25,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { getProductPriceRange } from "@/lib/products/price-display";
 import {
   PRODUCT_GRID_DESKTOP_COLUMN_CLASSES,

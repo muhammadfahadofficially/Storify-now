@@ -325,7 +325,7 @@ function StoreHeaderBar({
     [showVendorSignup, allLinkedMenus],
   );
   const { items: wishlistItems } = useWishlist();
-  const { storeName, logoUrl, darkModeLogoUrl, defaultLanguage } = useAppSettings();
+  const { storeName, logoUrl, darkModeLogoUrl, faviconUrl, defaultLanguage } = useAppSettings();
   const { isDark, setTheme } = useAppTheme();
   const { currency } = useCurrency();
   const { language, languages } = useLanguage();
