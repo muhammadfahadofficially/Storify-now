@@ -137,7 +137,7 @@ function canScrollInSwipeDirection(
 function SheetContent({
   className,
   children,
-  side = "right",
+  side: requestedSide = "bottom",
   showCloseButton = false,
   swipeable = true,
   style,
@@ -147,6 +147,8 @@ function SheetContent({
   showCloseButton?: boolean
   swipeable?: boolean
 }) {
+  // v3.4.1: All side popups (admin, staff, seller, storefront) open smoothly from the bottom
+  const side: "top" | "bottom" = requestedSide === "top" ? "top" : "bottom"
   const closeSheet = React.useContext(SheetCloseContext)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   const overlayRef = React.useRef<HTMLDivElement | null>(null)
@@ -323,17 +325,13 @@ function SheetContent({
           ...style,
         }}
         className={cn(
-          "fixed z-[90] flex flex-col gap-4 overscroll-contain border-white/25 bg-background/76 shadow-2xl outline-none backdrop-blur-2xl backdrop-saturate-150 dark:border-white/12 dark:bg-background/74",
+          "fixed z-[90] flex flex-col gap-4 overscroll-contain border-border/50 bg-background/94 shadow-2xl outline-none backdrop-blur-md dark:border-white/12 dark:bg-zinc-950/94",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
-          "ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=open]:duration-300 data-[state=closed]:duration-200",
-          side === "right" &&
-            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-[86%] max-w-[400px] rounded-l-2xl border-l sm:max-w-sm",
-          side === "left" &&
-            "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-[86%] max-w-[400px] rounded-r-2xl border-r sm:max-w-sm",
+          "ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=open]:duration-250 data-[state=closed]:duration-180",
           side === "top" &&
             "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 max-h-[88dvh] rounded-b-[26px] border-b",
           side === "bottom" &&
-            "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 max-h-[90dvh] rounded-t-[26px] border-t pb-[env(safe-area-inset-bottom)]",
+            "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full max-w-2xl rounded-t-[26px] border-t pb-[env(safe-area-inset-bottom)]",
           className,
         )}
         {...props}

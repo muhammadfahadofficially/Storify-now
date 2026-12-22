@@ -1,8 +1,8 @@
-// Brand icons for the OAuth sign-in buttons, shared by login and register.
+// Brand icons for the OAuth sign-in buttons, shared by login, register, and auth popup.
 
 export function GoogleIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       <path
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
         fill="#4285F4"
@@ -25,10 +25,30 @@ export function GoogleIcon({ className }: { className?: string }) {
 
 export function FacebookIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       <path
         d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"
         fill="#1877F2"
+      />
+    </svg>
+  );
+}
+
+export function AppleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
+    </svg>
+  );
+}
+
+export function ShopIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="6" fill="#5A31F4" />
+      <path
+        d="M15.65 9.15c-.22-.55-.86-.9-1.78-.9-1.05 0-1.7.46-1.7 1.12 0 .64.54.96 1.84 1.24 1.98.42 3.08 1.13 3.08 2.68 0 1.72-1.44 2.86-3.78 2.86-1.88 0-3.32-.78-3.92-2.16l1.72-.82c.36.78 1.14 1.25 2.22 1.25 1.12 0 1.82-.45 1.82-1.15 0-.67-.54-1.02-1.92-1.3-1.98-.42-2.98-1.18-2.98-2.62 0-1.64 1.38-2.75 3.58-2.75 1.66 0 2.94.64 3.52 1.82l-1.7.73z"
+        fill="#FFFFFF"
       />
     </svg>
   );

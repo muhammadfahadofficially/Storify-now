@@ -62,6 +62,7 @@ import {
 import { isOptionVisual } from "@/lib/products/option-visual";
 import type { LocationInventory } from "@/types";
 import { toast } from "@/components/ui/toast-notification";
+import { QuickAddBadgeDialog } from "@/components/admin/quick-add-badge-dialog";
 import { useCurrency } from "@/providers/currency-provider";
 import { useSession } from "@/lib/auth/auth-client";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -222,6 +223,7 @@ export function ProductForm({
   const [availableBadges, setAvailableBadges] = useState<
     Array<{ _id: string; name: string; color: string; textColor: string }>
   >([]);
+  const [badgeDialogOpen, setBadgeDialogOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -2639,7 +2641,7 @@ export function ProductForm({
                   />
                 )}
 
-                {availableBadges.length > 0 && (
+                {(
                   <FormField
                     control={form.control}
                     name="customBadges"
@@ -2687,9 +2689,25 @@ export function ProductForm({
                       };
                       return (
                         <FormItem className="space-y-2 rounded-lg border p-3">
-                          <FormLabel className="text-sm font-medium">
-                            Product Badges
-                          </FormLabel>
+                          <div className="flex items-center justify-between gap-2">
+                            <FormLabel className="text-sm font-medium">
+                              Product Badges
+                            </FormLabel>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 rounded-lg px-2.5 text-xs"
+                              onClick={() => setBadgeDialogOpen(true)}
+                            >
+                              + Add Badge
+                            </Button>
+                          </div>
+                          {availableBadges.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                              No badges yet. Click &ldquo;+ Add Badge&rdquo; to create one.
+                            </p>
+                          ) : null}
                           <div className="flex flex-wrap gap-1.5">
                             {availableBadges.map((b) => {
                               const active = selected.some(
@@ -2724,6 +2742,15 @@ export function ProductForm({
                               );
                             })}
                           </div>
+                          <QuickAddBadgeDialog
+                            open={badgeDialogOpen}
+                            onOpenChange={setBadgeDialogOpen}
+                            displayOrder={availableBadges.length}
+                            onCreated={(created) => {
+                              setAvailableBadges((prev) => [...prev, created]);
+                              toggleBadge(created);
+                            }}
+                          />
                         </FormItem>
                       );
                     }}

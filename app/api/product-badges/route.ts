@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
 import * as z from "zod";
 import { withApi } from "@/lib/api/handler";
 import { validateBody } from "@/lib/api/validate";
 import { createdResponse, successResponse } from "@/lib/api/response";
+import { CACHE_TAGS, revalidateCacheTags } from "@/lib/cache-invalidation";
 import { ProductBadge } from "@/models";
 
 const BadgeCreateSchema = z.object({
@@ -38,6 +38,7 @@ function slugifyBadge(name: string): string {
  * - Public: returns active badges
  */
 export const GET = withApi(
+  { auth: "optional" },
   async ({ request, session }) => {
     const { searchParams } = new URL(request.url);
     const assignable = searchParams.get("assignable") === "true";
@@ -72,7 +73,6 @@ export const GET = withApi(
       })),
     });
   },
-  { auth: "optional" },
 );
 
 /**
@@ -80,13 +80,12 @@ export const GET = withApi(
  * Admin-only: create a new custom product badge.
  */
 export const POST = withApi(
+  { auth: "admin" },
   async ({ request }) => {
-    const parsed = await validateBody(request, BadgeCreateSchema);
-    if (!parsed.ok) return parsed.response;
-    const data = parsed.data;
+    const data = await validateBody(request, BadgeCreateSchema);
 
     let slug = slugifyBadge(data.name);
-    const existing = await ProductBadge.findOne({ slug }).lean();
+    const existing = await ProductBadge.findOne({ slug }).select("_id").lean();
     if (existing) {
       slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     }
@@ -101,6 +100,8 @@ export const POST = withApi(
       displayOrder: data.displayOrder ?? 0,
     });
 
+    revalidateCacheTags([CACHE_TAGS.products], "background");
+
     return createdResponse({
       badge: {
         _id: String(badge._id),
@@ -114,5 +115,4 @@ export const POST = withApi(
       },
     });
   },
-  { auth: "admin" },
 );

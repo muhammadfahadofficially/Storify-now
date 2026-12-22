@@ -99,6 +99,7 @@ export const TEAM_API_RULES: readonly TeamRouteRule[] = [
   { prefix: "/api/admin/boosts", ...areas.boosts },
   { prefix: "/api/admin/affiliates", ...areas.affiliates },
   { prefix: "/api/admin/brands", ...staff("brands") },
+  { prefix: "/api/product-badges", ...staff("products") },
   { prefix: "/api/admin/campaign-banners", ...staff("banners") },
   { prefix: "/api/admin/categories", ...staff("categories") },
   { prefix: "/api/admin/collections", ...staff("products") },

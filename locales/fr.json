@@ -2518,7 +2518,8 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Paiements affiliés",
       "riderApplications": "Candidatures",
-      "riderPayouts": "Versements"
+      "riderPayouts": "Versements",
+      "productBadges": "Badges produits"
     },
     "users": "Utilisateurs",
     "usersDesc": "Gérer les utilisateurs et les rôles",

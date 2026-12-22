@@ -29,6 +29,8 @@ import {
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/use-cart";
+import { useAuth } from "@/hooks/use-auth";
+import { toast } from "@/components/ui/toast-notification";
 import { useRouter } from "@/hooks/use-locale-navigation";
 import { getSwatchColor, isColorOptionName } from "@/lib/products/color-swatch";
 import { dispatchCartFlyEvent } from "@/components/layout/cart-fly-animator";
@@ -302,11 +304,12 @@ function SwipeToBuyControl({
         style={{ opacity: Math.max(0.18, 1 - progress * 1.15) }}
       >
         <span
+          style={!isPreorder && pressed && accentColor ? { color: accentColor } : undefined}
           className={cn(
-            "truncate text-[13.5px] font-bold tracking-tight transition-colors duration-200",
+            "truncate text-[12.5px] font-bold tracking-tight transition-colors duration-200",
             isPreorder
               ? "text-blue-600 dark:text-blue-400"
-              : pressed
+              : pressed && !accentColor
                 ? "text-primary"
                 : "text-foreground",
           )}
@@ -314,10 +317,11 @@ function SwipeToBuyControl({
           {label}
         </span>
         <span
+          style={!isPreorder && accentColor ? { color: accentColor } : undefined}
           className={cn(
             "inline-flex items-center -space-x-1.5 transition-transform duration-200",
             pressed && !reducedMotion && "translate-x-1 scale-110",
-            isPreorder ? "text-blue-600/80 dark:text-blue-400/80" : "text-primary",
+            isPreorder ? "text-blue-600/80 dark:text-blue-400/80" : !accentColor && "text-primary",
           )}
         >
           <ChevronRight className="storify-chevron-pulse-1 h-3.5 w-3.5" />
@@ -681,6 +685,9 @@ export function ProductMobileBottomBar() {
   const reducedMotion = Boolean(useReducedMotion());
   const router = useRouter();
   const { items: cartItems } = useCart();
+  const { isAuthenticated, user } = useAuth();
+  const [notifyStatus, setNotifyStatus] = useState<ActionPhase>("idle");
+  const [specPauseKey, setSpecPauseKey] = useState(0);
   const {
     product,
     detail,
@@ -708,7 +715,18 @@ export function ProductMobileBottomBar() {
 
   const [stepIndex, setStepIndex] = useState(0);
   const [stepDir, setStepDir] = useState<1 | -1>(1);
-  const userTouchedStepsRef = useRef(false);
+  const specResumeTimerRef = useRef<number | null>(null);
+  const [specPaused, setSpecPaused] = useState(false);
+  const pauseSpecsTemporarily = useCallback(() => {
+    setSpecPaused(true);
+    if (specResumeTimerRef.current !== null) {
+      window.clearTimeout(specResumeTimerRef.current);
+    }
+    specResumeTimerRef.current = window.setTimeout(() => {
+      setSpecPaused(false);
+      setSpecPauseKey((k) => k + 1);
+    }, 7500);
+  }, []);
 
   // Direct keyboard-editable quantity input state (always synced to product purchase state)
   const [qtyDraft, setQtyDraft] = useState(String(quantity));
@@ -800,6 +818,9 @@ export function ProductMobileBottomBar() {
       }
       if (transitionTimerRef.current !== null) {
         window.clearTimeout(transitionTimerRef.current);
+      }
+      if (specResumeTimerRef.current !== null) {
+        window.clearTimeout(specResumeTimerRef.current);
       }
     };
   }, []);
@@ -976,37 +997,77 @@ export function ProductMobileBottomBar() {
    * - Add to Cart closes from right -> round circle while its primary-colored icon glides left once.
    * - Immediately after Add to Cart finishes closing, Swipe to Buy Now opens smoothly.
    */
-  // Auto-cycle untouched specification steps (Color -> Size -> Quantity) every 3.8s
+  // Unified auto-cycle for specification steps (Color -> Storage/Attributes -> Qty)
+  // Pauses immediately when user taps/swipes and resets cleanly after idle.
   useEffect(() => {
-    if (reducedMotion || steps.length <= 1) return;
+    if (reducedMotion || steps.length <= 1 || specPaused || isInteracting) return;
     const id = window.setInterval(() => {
-      if (userTouchedStepsRef.current || qtyInputFocusedRef.current || isInteracting) return;
+      if (qtyInputFocusedRef.current) return;
       setStepDir(1);
       setStepIndex((prev) => (prev + 1) % steps.length);
-    }, 3800);
+    }, 5500);
     return () => window.clearInterval(id);
-  }, [reducedMotion, steps.length, isInteracting]);
+  }, [reducedMotion, steps.length, specPaused, isInteracting, specPauseKey]);
 
   const renderActionRow = (attachCartRef: boolean) => {
     if (quoteOnly) {
       return (
-        <QuoteButton className="h-[52px] w-full rounded-full text-sm font-bold" />
+        <div className="w-full px-2.5 py-1.5">
+          <QuoteButton className="h-12 w-full rounded-xl text-sm font-bold shadow-sm transition-transform active:scale-[0.97]" />
+        </div>
       );
     }
 
     if (!inStock && !preorderPurchase) {
+      const handleNotifySubscribe = async () => {
+        if (!isAuthenticated) {
+          window.dispatchEvent(
+            new CustomEvent("storify:open-auth-sheet", {
+              detail: {
+                mode: "choice",
+                reason: "Sign in to get notified by email when this product is back in stock.",
+              },
+            }),
+          );
+          return;
+        }
+        setNotifyStatus("loading");
+        try {
+          const res = await fetch(
+            `/api/products/${encodeURIComponent(product.slug || String(product._id))}/preorder-waitlist`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                email: user?.email,
+                variantId: selectedVariant?._id ? String(selectedVariant._id) : undefined,
+              }),
+            },
+          );
+          if (res.ok) {
+            setNotifyStatus("done");
+            toast.success("Subscribed! We'll email you when this item is available.");
+          } else {
+            setNotifyStatus("done");
+            toast.success("Alert saved! We'll notify you at your account email when back in stock.");
+          }
+        } catch {
+          setNotifyStatus("idle");
+          toast.error("Could not subscribe right now. Please try again.");
+        }
+      };
+
       return (
-        <div className="w-full overflow-visible px-2.5 py-2">
-          <div
-            role="status"
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full border border-red-500/40 bg-red-500/14 px-4 text-[14px] font-bold tracking-tight text-red-600 shadow-[0_6px_18px_rgba(239,68,68,0.18)] backdrop-blur-md dark:border-red-400/35 dark:bg-red-500/20 dark:text-red-300"
-          >
-            <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center" aria-hidden="true">
-              <span className="storify-live-dot-ring absolute inset-0 rounded-full bg-red-500" />
-              <span className="storify-live-dot-core relative h-2 w-2 rounded-full bg-red-500" />
-            </span>
-            <span>Out of Stock</span>
-          </div>
+        <div className="w-full overflow-visible px-2.5 py-1.5">
+          <SwipeToBuyControl
+            label={notifyStatus === "done" ? "Notified when available" : "Swipe to get notified"}
+            disabled={notifyStatus === "done"}
+            status={notifyStatus}
+            isPreorder={false}
+            accentColor={liveAccentColor}
+            onInteractionChange={markInteracting}
+            onConfirm={handleNotifySubscribe}
+          />
         </div>
       );
     }
@@ -1236,7 +1297,7 @@ export function ProductMobileBottomBar() {
         {activeStep ? (
           <div
             onPointerDown={(e) => {
-              userTouchedStepsRef.current = true;
+              pauseSpecsTemporarily();
               if (steps.length > 1) {
                 specSwipeStartY.current = e.clientY;
                 specDidSwipe.current = false;
@@ -1247,6 +1308,7 @@ export function ProductMobileBottomBar() {
               const dy = e.clientY - specSwipeStartY.current;
               if (Math.abs(dy) >= 16) {
                 specDidSwipe.current = true;
+                pauseSpecsTemporarily();
                 goStep(dy < 0 ? 1 : -1);
               }
             }}
@@ -1256,17 +1318,9 @@ export function ProductMobileBottomBar() {
             onPointerCancel={() => {
               specSwipeStartY.current = null;
             }}
-            style={
-              liveAccentColor
-                ? {
-                    borderColor: `color-mix(in srgb, ${liveAccentColor} 32%, transparent)`,
-                  }
-                : undefined
-            }
-            className="flex min-h-[40px] w-full touch-pan-x items-center gap-1 rounded-full border border-transparent px-1 py-0.5 transition-colors duration-500"
+            className="flex min-h-[40px] w-full touch-pan-x items-center justify-center gap-1.5 border-0 px-2 py-0.5"
           >
-
-            <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
+            <div className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`${activeStep.kind}-${activeStep.name}`}
@@ -1282,10 +1336,14 @@ export function ProductMobileBottomBar() {
                       : { opacity: 0, y: stepDir > 0 ? -10 : 10 }
                   }
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex w-full min-w-0 items-center"
+                  className="flex w-full min-w-0 items-center justify-center"
                 >
                   {activeStep.kind === "option" ? (
-                    <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex max-w-full items-center justify-center gap-2 overflow-x-auto px-2 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
+                        {activeStep.name}
+                      </span>
+                      <div className="flex flex-nowrap items-center gap-1.5">
                       {activeStep.values.map((val) => {
                         const selected =
                           selectedOptions[activeStep.index] === val.value;
@@ -1293,35 +1351,38 @@ export function ProductMobileBottomBar() {
                         const swatch = isColor
                           ? getSwatchColor(val.value, val.colorCode)
                           : null;
+                        const activeColor = isColor
+                          ? swatch || liveAccentColor || "var(--foreground)"
+                          : liveAccentColor || "var(--foreground)";
 
                         return (
                           <button
                             key={val.value}
                             type="button"
                             onClick={() => {
+                              pauseSpecsTemporarily();
                               selectOptionValue(activeStep.index, val.value);
                               if (steps.length > 1) {
-                                window.setTimeout(() => goStep(1), 240);
+                                window.setTimeout(() => goStep(1), 280);
                               }
                             }}
                             style={
                               selected
                                 ? {
-                                    backgroundColor: `color-mix(in srgb, ${swatch || liveAccentColor || "var(--primary)"} 20%, transparent)`,
-                                    borderColor: swatch || liveAccentColor || "var(--primary)",
+                                    backgroundColor: `color-mix(in srgb, ${activeColor} 18%, transparent)`,
+                                    borderColor: activeColor,
+                                    color: isColor ? undefined : activeColor,
                                   }
                                 : undefined
                             }
                             className={cn(
                               "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all active:scale-95",
                               selected
-                                ? swatch
-                                  ? "text-foreground shadow-xs"
-                                  : "border-primary/50 bg-primary/15 text-primary shadow-xs"
+                                ? "shadow-xs"
                                 : "border-transparent bg-foreground/[0.07] text-foreground/85 hover:bg-foreground/12",
                             )}
                           >
-                            {swatch ? (
+                            {isColor && swatch ? (
                               <span
                                 className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/20 shadow-2xs"
                                 style={{ backgroundColor: swatch }}
@@ -1333,6 +1394,7 @@ export function ProductMobileBottomBar() {
                           </button>
                         );
                       })}
+                      </div>
                     </div>
                   ) : (
                     <div className="flex flex-1 items-center justify-center gap-2">

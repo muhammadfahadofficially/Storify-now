@@ -20,6 +20,7 @@ interface MobileHeaderActionOrbProps {
   actions: MobileHeaderOrbAction[];
   isDark: boolean;
   isProductPage: boolean;
+  isVisible?: boolean;
   showShareButton: boolean;
   size: "compact" | "normal" | "large";
   glassy: boolean;
@@ -65,6 +66,7 @@ export function MobileHeaderActionOrb({
   actions,
   isDark,
   isProductPage,
+  isVisible = true,
   showShareButton,
   size,
   glassy,
@@ -219,16 +221,16 @@ export function MobileHeaderActionOrb({
     };
   }, [effectiveActions]);
 
-  // Auto-cycle every cycleIntervalMs (default 10,000ms = 10s)
+  // Auto-cycle every cycleIntervalMs — pauses when header is offscreen and resumes cleanly
   useEffect(() => {
-    if (effectiveActions.length <= 1) return;
+    if (effectiveActions.length <= 1 || !isVisible) return;
     const ms = Math.min(30000, Math.max(2000, Math.round(cycleIntervalMs || 10000)));
     const id = window.setInterval(() => {
       setDirection(1);
       setActiveIndex((prev) => (prev + 1) % effectiveActions.length);
     }, ms);
     return () => window.clearInterval(id);
-  }, [effectiveActions.length, cycleIntervalMs, cycleTick]);
+  }, [effectiveActions.length, cycleIntervalMs, cycleTick, isVisible]);
 
   const stepIcon = (dir: 1 | -1) => {
     if (effectiveActions.length <= 1) return;
@@ -320,7 +322,7 @@ export function MobileHeaderActionOrb({
         <IconLibraryGlyph name={act.icon} className={iconClass} />
       );
 
-    if (reducedMotion) return glyph;
+    if (reducedMotion || !isVisible) return glyph;
 
     if (act.type === "notifications") {
       if (notifCount <= 0) return glyph;

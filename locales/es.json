@@ -2521,7 +2521,8 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Pagos a afiliados",
       "riderApplications": "Solicitudes",
-      "riderPayouts": "Pagos"
+      "riderPayouts": "Pagos",
+      "productBadges": "Insignias de productos"
     },
     "users": "Usuarios",
     "usersDesc": "Gestiona usuarios y roles",

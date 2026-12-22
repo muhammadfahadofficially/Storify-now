@@ -105,6 +105,7 @@ const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const PAGE_BYPASS_PREFIXES = ["/admin", "/login", "/role-redirect", "/forbidden"];
 const API_BYPASS_PREFIXES = [
   "/api/admin",
+  "/api/product-badges",
   "/api/vendor",
   "/api/auth",
   "/api/payments/webhook",
@@ -130,7 +131,7 @@ const PROTECTED_API_PREFIXES = [
   "/api/user",
   "/api/rider-application",
 ];
-const MAINTENANCE_SETTINGS_TTL_MS = 15_000;
+const MAINTENANCE_SETTINGS_TTL_MS = 60_000;
 
 type MaintenanceSnapshot = {
   maintenance: ReturnType<typeof normalizeMaintenanceSettings>;

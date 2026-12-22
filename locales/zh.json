@@ -2530,7 +2530,8 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "联盟付款",
       "riderApplications": "申请",
-      "riderPayouts": "付款"
+      "riderPayouts": "付款",
+      "productBadges": "商品徽章"
     },
     "users": "用户",
     "usersDesc": "管理用户与角色",

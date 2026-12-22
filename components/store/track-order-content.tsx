@@ -288,7 +288,7 @@ export function TrackOrderContent({
   };
 
   return (
-    <div className="bg-background">
+    <div className="bg-transparent">
       <div className="container mx-auto max-w-5xl px-4 pb-12 pt-8 lg:pb-16 lg:pt-10">
         <StoreBreadcrumb
           className="mb-8"
@@ -309,7 +309,7 @@ export function TrackOrderContent({
 
         <form
           onSubmit={handleSubmit}
-          className="mt-8 rounded-lg border bg-card p-4 shadow-sm md:p-5"
+          className="mt-8 rounded-2xl border border-border/50 bg-transparent p-4 backdrop-blur-md md:p-5"
         >
           <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
             <div className="space-y-2">
@@ -402,7 +402,7 @@ export function TrackOrderContent({
                 </p>
               </div>
 
-              <div className="mt-5 rounded-lg border bg-card p-5 shadow-sm">
+              <div className="mt-5 rounded-2xl border border-border/50 bg-transparent p-5 backdrop-blur-md">
                 <div
                   className="grid gap-6 md:px-10 md:[grid-template-columns:repeat(var(--step-count),minmax(0,1fr))]"
                   style={
@@ -578,7 +578,7 @@ export function TrackOrderContent({
             ) : (
             <section>
               <h2 className="text-xl font-semibold">Items from the order</h2>
-              <div className="mt-5 overflow-hidden rounded-lg border bg-card shadow-sm [&_[data-slot=table-container]]:overflow-hidden [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
+              <div className="mt-5 overflow-hidden rounded-2xl border border-border/50 bg-transparent backdrop-blur-md [&_[data-slot=table-container]]:overflow-hidden [&_td]:px-3 [&_th]:px-3 sm:[&_td]:px-4 sm:[&_th]:px-4">
                 <Table className="table-fixed">
                   <TableHeader className="bg-muted/40">
                     <TableRow>
@@ -640,7 +640,7 @@ export function TrackOrderContent({
             )}
 
             <section className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-lg border bg-card p-5 shadow-sm">
+              <div className="rounded-2xl border border-border/50 bg-transparent p-5 backdrop-blur-md">
                 <TotalRow label="Discount" value={`-${formatPrice(order.discount)}`} />
                 <Separator className="my-3" />
                 <TotalRow
@@ -648,7 +648,7 @@ export function TrackOrderContent({
                   value={formatPrice(order.shippingCost)}
                 />
               </div>
-              <div className="rounded-lg border bg-card p-5 shadow-sm">
+              <div className="rounded-2xl border border-border/50 bg-transparent p-5 backdrop-blur-md">
                 <TotalRow label="Subtotal" value={formatPrice(order.subtotal)} />
                 {order.serviceFee && order.serviceFee.amount > 0 ? (
                   <>
@@ -754,7 +754,7 @@ function PackageCard({
   const carrierName = shipment.carrier || "carrier";
 
   return (
-    <article className="overflow-hidden rounded-lg border bg-card shadow-sm">
+    <article className="overflow-hidden rounded-2xl border border-border/50 bg-transparent backdrop-blur-md">
       <header className="flex flex-col gap-2 border-b bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
           <Package className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "motion/react";
-import { ArrowUpRight, Star } from "lucide-react";
+import { ArrowUpRight, Heart, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   GalleryMediaFrame,
@@ -33,6 +33,9 @@ interface ProductFanCarouselProps {
   ribbonBadges?: Array<{ label: string; color?: string; textColor?: string }>;
   /** Public live preview URL for digital products (cycles with Reviews pill every 10s). */
   livePreviewUrl?: string;
+  /** Double-click / double-tap inside CarouselGallery toggles wishlist heart. */
+  onDoubleTapWishlist?: () => void;
+  isWishlisted?: boolean;
 }
 
 /**
@@ -52,7 +55,8 @@ function HangingDiscountTag({
   const [badgeIdx, setBadgeIdx] = useState(0);
   const currentBadge = badges[badgeIdx % Math.max(1, badges.length)] ?? badges[0];
   const fullText = currentBadge?.label || "";
-  const [typedLen, setTypedLen] = useState(fullText.length);
+  const [typedLen, setTypedLen] = useState(reducedMotion ? fullText.length : 1);
+  const swipeStartYRef = useRef<number | null>(null);
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
@@ -83,8 +87,8 @@ function HangingDiscountTag({
     let stepInterval: number | null = null;
 
     const runCycle = () => {
-      idx = 0;
-      setTypedLen(0);
+      idx = 1;
+      setTypedLen(1);
       stepInterval = window.setInterval(() => {
         idx += 1;
         setTypedLen(idx);
@@ -128,6 +132,7 @@ function HangingDiscountTag({
           height: cordLength,
           rotate: cordAngle,
           transformOrigin: "top center",
+          ...(currentBadge?.color ? { backgroundColor: currentBadge.color } : {}),
         }}
         className="pointer-events-none absolute left-1/2 top-0 w-[2px] -translate-x-1/2 rounded-full bg-store-sale/85 shadow-xs"
       />
@@ -135,7 +140,22 @@ function HangingDiscountTag({
       {/* Draggable tag body (never goes above top, snaps straight back if pulled outside carousel) */}
       <motion.div
         drag={!reducedMotion}
-        dragConstraints={{ left: -12, right: 180, top: 0, bottom: 180 }}
+        dragConstraints={boundsRef}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          swipeStartYRef.current = e.clientY;
+        }}
+        onPointerUp={(e) => {
+          if (swipeStartYRef.current !== null && badges.length > 1) {
+            const dy = e.clientY - swipeStartYRef.current;
+            if (dy <= -14) {
+              setBadgeIdx((prev) => (prev + 1) % badges.length);
+            } else if (dy >= 14) {
+              setBadgeIdx((prev) => (prev - 1 + badges.length) % badges.length);
+            }
+          }
+          swipeStartYRef.current = null;
+        }}
         dragElastic={0.18}
         dragMomentum={false}
         onDragStart={() => setDragging(true)}
@@ -211,7 +231,12 @@ export function ProductFanCarousel({
   ratingColor,
   ribbonBadges,
   livePreviewUrl,
+  onDoubleTapWishlist,
+  isWishlisted = false,
 }: ProductFanCarouselProps) {
+  const [heartPopKey, setHeartPopKey] = useState(0);
+  const lastTapAtRef = useRef(0);
+  const singleTapTimerRef = useRef<number | null>(null);
   const reducedMotion = Boolean(useReducedMotion());
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(true);
@@ -280,6 +305,9 @@ export function ProductFanCarousel({
     return () => {
       if (resumeTimerRef.current !== null) {
         window.clearTimeout(resumeTimerRef.current);
+      }
+      if (singleTapTimerRef.current !== null) {
+        window.clearTimeout(singleTapTimerRef.current);
       }
     };
   }, []);
@@ -382,14 +410,14 @@ export function ProductFanCarousel({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onPointerDown={pauseOnInteraction}
-      className={cn("relative mx-auto flex w-full max-w-full flex-col items-center px-2 select-none focus-visible:outline-none", isDraggingRatingPill ? "z-[9999] overflow-visible" : "overflow-x-clip")}
+      className={cn("relative mx-auto flex w-full max-w-full flex-col items-center px-4 pb-2 select-none focus-visible:outline-none", isDraggingRatingPill ? "z-[9999] overflow-visible" : "overflow-visible")}
     >
       {/* Balanced 3D Fanned Card Stage — subtle adaptive height for wide vs tall products */}
       <div
         style={{ transform: "translate3d(0,0,0)" }}
         className={cn(
           "relative flex w-full items-start justify-center pt-0.5 transition-[height] duration-300 ease-out",
-          isDraggingRatingPill ? "z-[9999] overflow-visible" : "overflow-x-clip",
+          isDraggingRatingPill ? "z-[9999] overflow-visible" : "overflow-visible",
           frontShape === "landscape"
             ? "h-[316px] sm:h-[380px] lg:h-[424px]"
             : frontShape === "portrait"
@@ -469,12 +497,32 @@ export function ProductFanCarousel({
                 pauseOnInteraction();
                 if (!isFront) {
                   goTo(index);
-                } else {
-                  onOpenFullscreen();
+                  return;
                 }
+                const now = Date.now();
+                if (now - lastTapAtRef.current < 280) {
+                  lastTapAtRef.current = 0;
+                  if (singleTapTimerRef.current !== null) {
+                    window.clearTimeout(singleTapTimerRef.current);
+                    singleTapTimerRef.current = null;
+                  }
+                  if (onDoubleTapWishlist) {
+                    onDoubleTapWishlist();
+                    setHeartPopKey((k) => k + 1);
+                  }
+                  return;
+                }
+                lastTapAtRef.current = now;
+                if (singleTapTimerRef.current !== null) {
+                  window.clearTimeout(singleTapTimerRef.current);
+                }
+                singleTapTimerRef.current = window.setTimeout(() => {
+                  singleTapTimerRef.current = null;
+                  onOpenFullscreen();
+                }, 260);
               }}
               className={cn(
-                "absolute overflow-visible rounded-[26px] border border-border/50 bg-card shadow-[0_14px_34px_rgba(0,0,0,0.14)] dark:border-white/15 dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)]",
+                "absolute overflow-visible rounded-[26px] border-0 bg-card shadow-[0_10px_24px_-8px_rgba(0,0,0,0.14)] dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.42)]",
                 (ratiosById[item.id] ?? frontRatio ?? 1) > 1.12
                   ? "h-[284px] w-[83%] max-w-[332px] sm:h-[346px] sm:max-w-[396px] lg:h-[388px] lg:max-w-[446px]"
                   : (ratiosById[item.id] ?? frontRatio ?? 1) < 0.88
@@ -514,8 +562,24 @@ export function ProductFanCarousel({
 
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-[26px] ring-1 ring-inset ring-white/25 dark:ring-white/10"
+                  className="pointer-events-none absolute inset-0 rounded-[26px]"
                 />
+                {isFront && heartPopKey > 0 ? (
+                  <motion.div
+                    key={`dbl-heart-${heartPopKey}`}
+                    initial={{ opacity: 0, scale: 0.4 }}
+                    animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.25, 1.05, 1.4] }}
+                    transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+                    className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"
+                  >
+                    <Heart
+                      className={cn(
+                        "h-16 w-16 drop-shadow-[0_6px_18px_rgba(244,63,94,0.45)]",
+                        isWishlisted ? "fill-rose-500 text-rose-500" : "fill-white/80 text-white",
+                      )}
+                    />
+                  </motion.div>
+                ) : null}
               </div>
 
               {/* TOP-LEFT: Hanging ("Doori") Discount Tag with stretchy cord & boundary snap-back */}
@@ -534,8 +598,9 @@ export function ProductFanCarousel({
                   type="button"
                   aria-label="Open reviews"
                   drag={!reducedMotion}
+                  dragConstraints={containerRef}
                   dragSnapToOrigin
-                  dragElastic={0.45}
+                  dragElastic={0.12}
                   dragMomentum={false}
                   dragTransition={{ bounceStiffness: 460, bounceDamping: 22 }}
                   onPointerDown={(e) => {
@@ -583,7 +648,7 @@ export function ProductFanCarousel({
                   }}
                   style={{ willChange: "transform", touchAction: "none" }}
                   className={cn(
-                    "absolute -bottom-4 right-2.5 inline-flex cursor-grab select-none items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1.5 text-[11px] font-bold text-foreground shadow-[0_8px_22px_rgba(0,0,0,0.18)] active:cursor-grabbing dark:border-white/20 dark:bg-zinc-900/95 dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)]",
+                    "absolute bottom-2.5 right-2.5 inline-flex cursor-grab select-none items-center gap-1.5 rounded-full border border-border/40 bg-background/90 px-2.5 py-1 text-[11px] font-bold text-foreground shadow-sm backdrop-blur-md active:cursor-grabbing dark:border-white/15 dark:bg-zinc-900/90",
                     isDraggingRatingPill ? "z-[9999]" : "z-50",
                   )}
                 >

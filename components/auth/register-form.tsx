@@ -29,7 +29,8 @@ import {
   type Translate,
 } from "@/lib/auth/auth-error-message";
 import { RegisterSchema, type RegisterInput } from "@/lib/validations/auth";
-import { FacebookIcon, GoogleIcon } from "@/components/auth/oauth-icons";
+import { AppleIcon, FacebookIcon, GoogleIcon, ShopIcon } from "@/components/auth/oauth-icons";
+import { toast } from "@/components/ui/toast-notification";
 import type { OAuthEnabled } from "@/components/auth/login-form";
 
 /**
@@ -216,42 +217,76 @@ export function RegisterOAuthButtons({
 }) {
   const t = useTranslations();
 
-  if (!oauthEnabled.google && !oauthEnabled.facebook) return null;
+  const showComingSoon = (provider: string) => {
+    toast.info(`${provider} sign-in is coming soon!`);
+  };
 
   return (
     <>
-      {oauthEnabled.google && (
+      <div className="grid grid-cols-1 gap-2">
         <Button
           type="button"
           variant="outline"
-          className="w-full gap-2"
-          onClick={state.handleGoogleSignIn}
+          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
+          onClick={
+            oauthEnabled.google
+              ? state.handleGoogleSignIn
+              : () => showComingSoon("Google")
+          }
           disabled={state.busy}
         >
           {state.isGoogleLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <GoogleIcon className="h-4 w-4" />
+            <GoogleIcon className="h-4 w-4 shrink-0" />
           )}
-          {t("auth.continueWithGoogle")}
+          <span>Continue with Google</span>
         </Button>
-      )}
-      {oauthEnabled.facebook && (
+
         <Button
           type="button"
           variant="outline"
-          className="w-full gap-2 mt-2"
-          onClick={state.handleFacebookSignIn}
+          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
+          onClick={() => showComingSoon("Apple")}
+          disabled={state.busy}
+        >
+          <AppleIcon className="h-4 w-4 shrink-0" />
+          <span>Continue with Apple</span>
+        </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
+          onClick={
+            oauthEnabled.facebook
+              ? state.handleFacebookSignIn
+              : () => showComingSoon("Facebook")
+          }
           disabled={state.busy}
         >
           {state.isFacebookLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <FacebookIcon className="h-4 w-4" />
+            <FacebookIcon className="h-4 w-4 shrink-0" />
           )}
-          {t("auth.continueWithFacebook")}
+          <span>Continue with Facebook</span>
         </Button>
-      )}
+
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
+          onClick={() => showComingSoon("Shop.com")}
+          disabled={state.busy}
+        >
+          <ShopIcon className="h-4 w-4 shrink-0" />
+          <span>Continue with Shop.com</span>
+          <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            Coming soon
+          </span>
+        </Button>
+      </div>
       <div className="relative my-4">
         <div className="absolute inset-0 flex items-center">
           <Separator />
@@ -349,7 +384,7 @@ export function RegisterFields({ state }: { state: RegisterFormState }) {
           )}
         />
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <Button type="submit" className="h-11 w-full rounded-xl font-semibold" disabled={isLoading}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -371,11 +406,11 @@ export function RegisterTermsNotice() {
   return (
     <p className="text-center text-sm text-muted-foreground">
       {t("auth.termsAgreement")}{" "}
-      <Link href="/terms" className="text-store-link hover:underline">
+      <Link href="/terms" className="text-foreground underline underline-offset-4 hover:text-primary">
         {t("auth.termsOfService")}
       </Link>{" "}
       {t("auth.and")}{" "}
-      <Link href="/privacy" className="text-store-link hover:underline">
+      <Link href="/privacy" className="text-foreground underline underline-offset-4 hover:text-primary">
         {t("auth.privacyPolicy")}
       </Link>
     </p>

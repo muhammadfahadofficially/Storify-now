@@ -61,7 +61,7 @@ export function BlogArticleCard({
       </Link>
       <div className="flex flex-1 flex-col p-3.5 sm:p-5 lg:p-6">
         <Link href={href}>
-          <h3 className="mb-2 line-clamp-2 text-sm font-bold leading-snug text-foreground transition-colors hover:text-store-link sm:mb-4 sm:text-[19px]">
+          <h3 className="mb-2 line-clamp-2 text-sm font-bold leading-snug text-foreground transition-colors hover:text-primary sm:mb-4 sm:text-[19px]">
             {article.title}
           </h3>
         </Link>
@@ -89,7 +89,7 @@ export function BlogArticleCard({
             </div>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-foreground sm:text-sm">
-                {article.authorName}
+                By {article.authorName}
               </p>
               <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
                 {formatDate(article.publishedAt)}

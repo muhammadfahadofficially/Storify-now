@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Award, Edit2, Plus, Trash2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
   Card,
@@ -14,17 +13,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast-notification";
+import {
+  QuickAddBadgeDialog,
+  type CreatedProductBadge,
+} from "@/components/admin/quick-add-badge-dialog";
 
-export interface AdminProductBadge {
-  _id: string;
-  name: string;
-  slug: string;
-  color: string;
-  textColor: string;
-  isActive: boolean;
-  allowSellers: boolean;
-  displayOrder: number;
-}
+export type AdminProductBadge = CreatedProductBadge;
 
 const QUICK_PRESETS = [
   { name: "Best Seller", color: "#f59e0b", textColor: "#ffffff" },
@@ -38,13 +32,7 @@ export function ProductBadgesManager() {
   const [badges, setBadges] = useState<AdminProductBadge[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  // Create form state
-  const [name, setName] = useState("");
-  const [color, setColor] = useState("#10b981");
-  const [textColor, setTextColor] = useState("#ffffff");
-  const [allowSellers, setAllowSellers] = useState(true);
-  const [isActive, setIsActive] = useState(true);
+  const [addOpen, setAddOpen] = useState(false);
 
   // Inline edit state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -56,6 +44,7 @@ export function ProductBadgesManager() {
     setLoading(true);
     try {
       const res = await fetch("/api/product-badges", { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed to load product badges");
       const json = await res.json();
       const list = json?.data?.badges ?? json?.badges ?? [];
       setBadges(Array.isArray(list) ? list : []);
@@ -69,47 +58,6 @@ export function ProductBadgesManager() {
   useEffect(() => {
     void fetchBadges();
   }, [fetchBadges]);
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) {
-      toast.error("Please enter a badge name");
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await fetch("/api/product-badges", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: trimmed,
-          color,
-          textColor,
-          isActive,
-          allowSellers,
-          displayOrder: badges.length,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json?.error || "Could not create badge");
-        return;
-      }
-      const created = json?.data?.badge ?? json?.badge;
-      if (created) {
-        setBadges((prev) => [...prev, created]);
-      } else {
-        await fetchBadges();
-      }
-      setName("");
-      toast.success(`Badge "${trimmed}" created`);
-    } catch {
-      toast.error("Could not create badge");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleQuickPreset = async (preset: (typeof QUICK_PRESETS)[number]) => {
     if (badges.some((b) => b.name.toLowerCase() === preset.name.toLowerCase())) {
@@ -128,11 +76,17 @@ export function ProductBadgesManager() {
           displayOrder: badges.length,
         }),
       });
+      const json = await res.json();
       if (res.ok) {
-        await fetchBadges();
+        const created = json?.data?.badge ?? json?.badge;
+        if (created) {
+          setBadges((prev) => [...prev, created]);
+        } else {
+          await fetchBadges();
+        }
         toast.success(`Added "${preset.name}"`);
       } else {
-        toast.error(`Could not add "${preset.name}"`);
+        toast.error(json?.message || `Could not add "${preset.name}"`);
       }
     } catch {
       toast.error(`Could not add "${preset.name}"`);
@@ -156,11 +110,15 @@ export function ProductBadgesManager() {
         body: JSON.stringify({ [field]: value }),
       });
       if (!res.ok) {
-        await fetchBadges();
+        setBadges((prev) =>
+          prev.map((b) => (b._id === badge._id ? { ...b, [field]: !value } : b)),
+        );
         toast.error("Failed to update badge");
       }
     } catch {
-      await fetchBadges();
+      setBadges((prev) =>
+        prev.map((b) => (b._id === badge._id ? { ...b, [field]: !value } : b)),
+      );
       toast.error("Failed to update badge");
     }
   };
@@ -175,6 +133,16 @@ export function ProductBadgesManager() {
   const saveEdit = async (id: string) => {
     const trimmed = editName.trim();
     if (!trimmed) return;
+    const prevBadges = badges;
+    setBadges((prev) =>
+      prev.map((b) =>
+        b._id === id
+          ? { ...b, name: trimmed, color: editColor, textColor: editTextColor }
+          : b,
+      ),
+    );
+    setEditingId(null);
+
     try {
       const res = await fetch(`/api/product-badges/${id}`, {
         method: "PATCH",
@@ -186,19 +154,13 @@ export function ProductBadgesManager() {
         }),
       });
       if (res.ok) {
-        setBadges((prev) =>
-          prev.map((b) =>
-            b._id === id
-              ? { ...b, name: trimmed, color: editColor, textColor: editTextColor }
-              : b,
-          ),
-        );
-        setEditingId(null);
         toast.success("Badge updated");
       } else {
+        setBadges(prevBadges);
         toast.error("Failed to update badge");
       }
     } catch {
+      setBadges(prevBadges);
       toast.error("Failed to update badge");
     }
   };
@@ -207,134 +169,59 @@ export function ProductBadgesManager() {
     if (!window.confirm(`Delete badge "${badge.name}"? It will also be removed from products.`)) {
       return;
     }
+    const prevBadges = badges;
+    setBadges((prev) => prev.filter((b) => b._id !== badge._id));
     try {
       const res = await fetch(`/api/product-badges/${badge._id}`, {
         method: "DELETE",
       });
       if (res.ok) {
-        setBadges((prev) => prev.filter((b) => b._id !== badge._id));
         toast.success(`Deleted "${badge.name}"`);
       } else {
+        setBadges(prevBadges);
         toast.error("Failed to delete badge");
       }
     } catch {
+      setBadges(prevBadges);
       toast.error("Failed to delete badge");
     }
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <Award className="h-6 w-6 text-primary" />
-          Product Badges
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Create custom badges like Best Seller or Top Rated, and choose whether sellers can assign them to their products.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+            <Award className="h-6 w-6 text-primary" />
+            Product Badges
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Create custom badges like Best Seller or Top Rated, and choose whether sellers can assign them.
+          </p>
+        </div>
+
+        <Button onClick={() => setAddOpen(true)} className="gap-1.5">
+          <Plus className="h-4 w-4" />
+          Add Badge
+        </Button>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Add New Badge</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Quick Add Presets</CardTitle>
           <CardDescription>
-            Badges appear smoothly one-by-one on product cards and product pages.
+            Tap any preset to add it instantly, or click Add Badge above for a custom badge.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="badge-name">Badge Name</Label>
-              <Input
-                id="badge-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Best Seller, Top Rated, Trending"
-                maxLength={40}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="badge-color">Badge Color</Label>
-              <div className="flex items-center gap-2">
-                <input
-                  id="badge-color"
-                  type="color"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  className="h-10 w-12 cursor-pointer rounded-md border bg-transparent p-1"
-                />
-                <Input
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  className="font-mono text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="badge-text-color">Text Color</Label>
-              <div className="flex items-center gap-2">
-                <input
-                  id="badge-text-color"
-                  type="color"
-                  value={textColor}
-                  onChange={(e) => setTextColor(e.target.value)}
-                  className="h-10 w-12 cursor-pointer rounded-md border bg-transparent p-1"
-                />
-                <Input
-                  value={textColor}
-                  onChange={(e) => setTextColor(e.target.value)}
-                  className="font-mono text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg border px-3 py-2">
-              <Label htmlFor="badge-active" className="cursor-pointer text-sm">
-                Active
-              </Label>
-              <Switch
-                id="badge-active"
-                checked={isActive}
-                onCheckedChange={setIsActive}
-              />
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg border px-3 py-2">
-              <Label htmlFor="badge-sellers" className="cursor-pointer text-sm">
-                Allow Sellers
-              </Label>
-              <Switch
-                id="badge-sellers"
-                checked={allowSellers}
-                onCheckedChange={setAllowSellers}
-              />
-            </div>
-
-            <div className="flex items-center gap-3 sm:col-span-2">
-              <span
-                className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold shadow-sm"
-                style={{ backgroundColor: color, color: textColor }}
-              >
-                {name.trim() || "Preview"}
-              </span>
-              <Button type="submit" disabled={saving} className="ml-auto gap-1.5">
-                <Plus className="h-4 w-4" />
-                Add Badge
-              </Button>
-            </div>
-          </form>
-
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
-            <span className="text-xs text-muted-foreground">Quick add:</span>
+        <CardContent>
+          <div className="flex flex-wrap items-center gap-2">
             {QUICK_PRESETS.map((preset) => (
               <button
                 key={preset.name}
                 type="button"
                 disabled={saving}
                 onClick={() => void handleQuickPreset(preset)}
-                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:bg-muted"
+                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition hover:bg-muted active:scale-[0.97]"
               >
                 <span
                   className="h-2.5 w-2.5 rounded-full"
@@ -355,9 +242,20 @@ export function ProductBadgesManager() {
           {loading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Loading badges...</p>
           ) : badges.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              No badges yet. Add one above or tap a quick preset.
-            </p>
+            <div className="py-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                No badges yet. Tap Add Badge or pick a quick preset above.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAddOpen(true)}
+                className="mt-3 gap-1.5"
+              >
+                <Plus className="h-4 w-4" />
+                Add Badge
+              </Button>
+            </div>
           ) : (
             <div className="divide-y">
               {badges.map((badge) => {
@@ -367,7 +265,7 @@ export function ProductBadgesManager() {
                     key={badge._id}
                     className="flex flex-wrap items-center justify-between gap-3 py-3"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex min-w-0 items-center gap-3">
                       {isEditing ? (
                         <div className="flex flex-wrap items-center gap-2">
                           <Input
@@ -464,6 +362,13 @@ export function ProductBadgesManager() {
           )}
         </CardContent>
       </Card>
+
+      <QuickAddBadgeDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        displayOrder={badges.length}
+        onCreated={(created) => setBadges((prev) => [...prev, created])}
+      />
     </div>
   );
 }

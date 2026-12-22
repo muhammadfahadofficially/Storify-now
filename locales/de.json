@@ -2531,7 +2531,8 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Affiliate-Auszahlungen",
       "riderApplications": "Bewerbungen",
-      "riderPayouts": "Auszahlungen"
+      "riderPayouts": "Auszahlungen",
+      "productBadges": "Produkt-Badges"
     },
     "users": "Benutzer",
     "usersDesc": "Benutzer und Rollen verwalten",

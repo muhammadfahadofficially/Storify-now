@@ -2924,8 +2924,9 @@ function StoreHeaderBar({
                     <MobileHeaderLogoOrb
                       locale={locale}
                       brandName={brandName}
-                      mainLogoUrl={currentLogoUrl}
-                      mainLogoAlt={headerLogoAlt || storeName || "Logo"}
+                      mainLogoUrl={faviconUrl || currentLogoUrl}
+                      mainLogoAlt={headerLogoAlt || storeName || "App Icon"}
+                      isVisible={mobileHeaderVisible}
                       vendorName={productHeaderContext?.vendorName}
                       vendorSlug={productHeaderContext?.vendorSlug}
                       vendorLogoUrl={productHeaderContext?.vendorLogo}
@@ -2988,10 +2989,28 @@ function StoreHeaderBar({
                         productContext={productHeaderContext}
                         enableProductContext={mobileProductContextHeader}
                         cycleIntervalMs={Math.min(mobileCycleIntervalMs, 4800)}
+                        mainLogoUrl={currentLogoUrl}
+                        brandName={brandName}
+                        isVisible={mobileHeaderVisible}
                       />
                     ) : (
                       <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-                        {mobileShowBrandName ? (
+                        {currentLogoUrl ? (
+                          <Link
+                            href={`/${locale}`}
+                            aria-label={brandName}
+                            className="inline-flex min-w-0 items-center justify-center"
+                          >
+                            <AppImage
+                              src={currentLogoUrl}
+                              alt={headerLogoAlt || brandName || "Logo"}
+                              width={140}
+                              height={32}
+                              className="h-7 w-auto max-w-[136px] object-contain"
+                              priority
+                            />
+                          </Link>
+                        ) : mobileShowBrandName ? (
                           <Link
                             href={`/${locale}`}
                             className="min-w-0 truncate text-[15px] font-extrabold tracking-tight leading-none"
@@ -3023,8 +3042,9 @@ function StoreHeaderBar({
                   <MobileHeaderActionOrb
                     actions={mobileActions}
                     isDark={isDark}
-                    isProductPage={isProductPage}
-                    showShareButton={mobileShowShareButton}
+                    isProductPage={isProductPage || /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?vendors\/[^/]+/i.test(pathname || "")}
+                    showShareButton={mobileShowShareButton || /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?vendors\/[^/]+/i.test(pathname || "")}
+                    isVisible={mobileHeaderVisible}
                     size={mobileSize}
                     glassy={mobileGlassy}
                     bgOpacity={mobileBgOpacity}

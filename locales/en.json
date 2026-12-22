@@ -4402,7 +4402,8 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Affiliate payouts",
       "riderApplications": "Applications",
-      "riderPayouts": "Payouts"
+      "riderPayouts": "Payouts",
+      "productBadges": "Product Badges"
     },
     "pos": "Point of Sale",
     "posLocations": "POS Locations",

@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import { withApi } from "@/lib/api/handler";
 import { validateBody } from "@/lib/api/validate";
 import { errorResponse, successResponse } from "@/lib/api/response";
+import { afterResponse } from "@/lib/after-response";
+import { CACHE_TAGS, revalidateCacheTags } from "@/lib/cache-invalidation";
 import { Product, ProductBadge } from "@/models";
 
 const BadgeUpdateSchema = z.object({
@@ -26,16 +28,15 @@ const BadgeUpdateSchema = z.object({
  * PATCH /api/product-badges/[id]
  * Admin-only: update a custom product badge and keep denormalized product cards in sync.
  */
-export const PATCH = withApi(
+export const PATCH = withApi<{ id: string }>(
+  { auth: "admin" },
   async ({ request, params }) => {
     const id = params?.id;
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return errorResponse("Invalid badge ID", 400);
     }
 
-    const parsed = await validateBody(request, BadgeUpdateSchema);
-    if (!parsed.ok) return parsed.response;
-    const data = parsed.data;
+    const data = await validateBody(request, BadgeUpdateSchema);
 
     const updated = await ProductBadge.findByIdAndUpdate(
       id,
@@ -47,20 +48,28 @@ export const PATCH = withApi(
       return errorResponse("Badge not found", 404);
     }
 
-    // Sync denormalized badge label/colors on products referencing this badge
-    if (data.name !== undefined || data.color !== undefined || data.textColor !== undefined) {
-      await Product.updateMany(
-        { "customBadges.badgeId": id },
-        {
-          $set: {
-            "customBadges.$[elem].name": updated.name,
-            "customBadges.$[elem].color": updated.color,
-            "customBadges.$[elem].textColor": updated.textColor,
+    // Sync denormalized badge label/colors on products in the background so saves feel instant
+    if (
+      data.name !== undefined ||
+      data.color !== undefined ||
+      data.textColor !== undefined
+    ) {
+      afterResponse(async () => {
+        await Product.updateMany(
+          { "customBadges.badgeId": id },
+          {
+            $set: {
+              "customBadges.$[elem].name": updated.name,
+              "customBadges.$[elem].color": updated.color,
+              "customBadges.$[elem].textColor": updated.textColor,
+            },
           },
-        },
-        { arrayFilters: [{ "elem.badgeId": id }] },
-      );
+          { arrayFilters: [{ "elem.badgeId": id }] },
+        );
+      });
     }
+
+    revalidateCacheTags([CACHE_TAGS.products], "background");
 
     return successResponse({
       badge: {
@@ -75,14 +84,14 @@ export const PATCH = withApi(
       },
     });
   },
-  { auth: "admin" },
 );
 
 /**
  * DELETE /api/product-badges/[id]
  * Admin-only: delete a custom badge and remove it from products.
  */
-export const DELETE = withApi(
+export const DELETE = withApi<{ id: string }>(
+  { auth: "admin" },
   async ({ params }) => {
     const id = params?.id;
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
@@ -94,12 +103,15 @@ export const DELETE = withApi(
       return errorResponse("Badge not found", 404);
     }
 
-    await Product.updateMany(
-      { "customBadges.badgeId": id },
-      { $pull: { customBadges: { badgeId: id } } },
-    );
+    afterResponse(async () => {
+      await Product.updateMany(
+        { "customBadges.badgeId": id },
+        { $pull: { customBadges: { badgeId: id } } },
+      );
+    });
+
+    revalidateCacheTags([CACHE_TAGS.products], "background");
 
     return successResponse({ deleted: true, id });
   },
-  { auth: "admin" },
 );

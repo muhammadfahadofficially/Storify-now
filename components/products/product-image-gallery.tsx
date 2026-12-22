@@ -114,6 +114,8 @@ interface ProductGalleryAppearance {
   ratingColor?: string;
   ribbonBadges?: Array<{ label: string; color?: string; textColor?: string }>;
   livePreviewUrl?: string;
+  onDoubleTapWishlist?: () => void;
+  isWishlisted?: boolean;
 }
 
 interface ProductImageGalleryProps {
@@ -344,6 +346,8 @@ export function ProductImageGallery({
           ratingColor={look?.ratingColor}
           ribbonBadges={look?.ribbonBadges}
           livePreviewUrl={look?.livePreviewUrl}
+          onDoubleTapWishlist={look?.onDoubleTapWishlist}
+          isWishlisted={look?.isWishlisted}
         />
         <ProductBlurZoomViewer
           open={isFullscreenOpen}
