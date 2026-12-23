@@ -142,20 +142,6 @@ export function useRouter(): AppRouter {
     const visit = (href: string) => {
       const target = localeHref(href);
       rememberLocaleOf(target);
-      if (typeof window !== "undefined") {
-        try {
-          const next = new URL(target, window.location.href);
-          if (
-            next.origin === window.location.origin &&
-            (next.pathname !== window.location.pathname ||
-              next.search !== window.location.search)
-          ) {
-            window.dispatchEvent(new Event("storify:navigation-start"));
-          }
-        } catch {
-          // Ignore malformed relative hrefs
-        }
-      }
       return target;
     };
 

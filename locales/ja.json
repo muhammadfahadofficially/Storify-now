@@ -2503,6 +2503,7 @@
       "allOrders": "すべての注文",
       "allProducts": "すべての商品",
       "brands": "ブランド",
+      "productBadges": "商品バッジ",
       "globalVariants": "共通バリエーション",
       "inbox": "受信トレイ",
       "landmark": "メインメニュー",
@@ -2526,8 +2527,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "アフィリエイト支払い",
       "riderApplications": "応募",
-      "riderPayouts": "支払い",
-      "productBadges": "商品バッジ"
+      "riderPayouts": "支払い"
     },
     "home": "ホーム",
     "collections": "コレクション",

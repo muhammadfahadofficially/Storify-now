@@ -170,13 +170,6 @@ export function withApi<TParams = Record<string, never>>(
       let staff: StaffGrants | undefined;
       let team: TeamAccess | undefined;
 
-      // Kick off DB connection and params resolution concurrently with auth
-      // so Admin & User Panel saves never wait on sequential roundtrips.
-      const dbPromise = options.db !== false ? connectDB() : Promise.resolve();
-      const paramsPromise = context?.params
-        ? context.params
-        : Promise.resolve({} as TParams);
-
       if (options.auth) {
         session = await auth.api.getSession({ headers: await headers() });
         if (options.auth !== "optional") {
@@ -199,39 +192,41 @@ export function withApi<TParams = Record<string, never>>(
         }
       }
 
-      // Check demo mode before running rate-limit / team checks
+      if (session && isAdmin(session.user)) {
+        team = await enforceTeamRole(request, session.user.id, {
+          adminOnly: options.auth === "admin",
+          teamPermissions: options.teamPermissions,
+        });
+      }
+
+      // After auth so anonymous callers still get a 401 rather than a demo
+      // notice, and before rate limiting so a refused call costs no quota.
       const demoBlock = getDemoModeMutationResponse({
         when: isDemoRefused(options.demo, request.method),
         ...(options.demoMessage ? { message: options.demoMessage } : {}),
       });
       if (demoBlock) return demoBlock;
 
-      // Run team role check, rate limit, DB connection, and route params in parallel
-      const [resolvedTeam, , , params] = await Promise.all([
-        session && isAdmin(session.user)
-          ? enforceTeamRole(request, session.user.id, {
-              adminOnly: options.auth === "admin",
-              teamPermissions: options.teamPermissions,
-            })
-          : Promise.resolve(undefined),
-        options.rateLimit
-          ? (() => {
-              const preset = options.rateLimit.preset ?? "lenient";
-              return session
-                ? rateLimitByUser(
-                    request,
-                    session.user.id,
-                    options.rateLimit.action,
-                    preset,
-                    session.user.role,
-                  )
-                : rateLimitByIP(request, preset);
-            })()
-          : Promise.resolve(),
-        dbPromise,
-        paramsPromise,
-      ]);
-      team = resolvedTeam;
+      if (options.rateLimit) {
+        const preset = options.rateLimit.preset ?? "lenient";
+        if (session) {
+          await rateLimitByUser(
+            request,
+            session.user.id,
+            options.rateLimit.action,
+            preset,
+            session.user.role,
+          );
+        } else {
+          await rateLimitByIP(request, preset);
+        }
+      }
+
+      if (options.db !== false) await connectDB();
+
+      const params = context?.params
+        ? await context.params
+        : ({} as TParams);
 
       // The overloads guarantee handlers only see a non-null session when
       // they declared auth: "user" | "admin" | "admin-or-staff"; the cast

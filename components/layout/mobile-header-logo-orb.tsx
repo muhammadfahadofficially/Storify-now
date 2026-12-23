@@ -16,7 +16,6 @@ interface MobileHeaderLogoOrbProps {
   vendorSlug?: string;
   vendorLogoUrl?: string;
   enableVendorCycle?: boolean;
-  isVisible?: boolean;
   cycleIntervalMs?: number;
   sizeClass: string;
   surfaceStyle: CSSProperties;
@@ -49,7 +48,6 @@ export function MobileHeaderLogoOrb({
   vendorSlug,
   vendorLogoUrl,
   enableVendorCycle = false,
-  isVisible = true,
   cycleIntervalMs = 5500,
   sizeClass,
   surfaceStyle,
@@ -94,14 +92,14 @@ export function MobileHeaderLogoOrb({
   }, [signature]);
 
   useEffect(() => {
-    if (slides.length <= 1 || !isVisible) return;
+    if (slides.length <= 1) return;
     const ms = Math.min(15000, Math.max(2800, Math.round(cycleIntervalMs || 5500)));
     const id = window.setInterval(() => {
       setDirection(1);
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, ms);
     return () => window.clearInterval(id);
-  }, [slides.length, cycleIntervalMs, signature, isVisible]);
+  }, [slides.length, cycleIntervalMs, signature]);
 
   const stepLogo = (dir: 1 | -1) => {
     if (slides.length <= 1) return;

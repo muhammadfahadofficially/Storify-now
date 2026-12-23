@@ -254,9 +254,53 @@ export function ThemeProvider({
         Math.max(y, window.innerHeight - y),
       );
 
-      // v3.4.1: Always commit theme directly + GPU radial wave instead of
-      // document.startViewTransition root snapshots, which clip/hide fixed
-      // headers on mobile Chrome when toggling light/dark theme.
+      const startViewTransition = (
+        document as unknown as {
+          startViewTransition?: (cb: () => void) => {
+            ready: Promise<void>;
+            finished: Promise<void>;
+          };
+        }
+      ).startViewTransition;
+
+      // Real circular expanding reveal from the tapped button — now lag-free because
+      // universal `* { transition-duration: 0.3s }` was removed and `.storify-theme-switching`
+      // prevents any competing CSS transitions during the single snapshot swap.
+      if (typeof startViewTransition === "function") {
+        try {
+          htmlEl.classList.add("storify-theme-switching");
+          const transition = startViewTransition.call(document, () => {
+            commit();
+          });
+          void transition.ready
+            .then(() => {
+              htmlEl.animate(
+                {
+                  clipPath: [
+                    `circle(0px at ${x}px ${y}px)`,
+                    `circle(${endRadius}px at ${x}px ${y}px)`,
+                  ],
+                },
+                {
+                  duration: 640,
+                  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                  pseudoElement: "::view-transition-new(root)",
+                },
+              );
+            })
+            .catch(() => {
+              // Ignore aborted transitions
+            });
+          void transition.finished
+            .catch(() => {})
+            .finally(() => {
+              htmlEl.classList.remove("storify-theme-switching");
+            });
+          return;
+        } catch {
+          htmlEl.classList.remove("storify-theme-switching");
+        }
+      }
 
       // Fallback for browsers without View Transitions API: instant flip + GPU radial wave
       instantFlip();

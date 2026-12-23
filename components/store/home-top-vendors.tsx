@@ -1,5 +1,7 @@
+import { getTranslations } from "next-intl/server";
 import { type Locale } from "@/config/i18n.config";
-import { ClosingTiles } from "@/components/ui/closing-tiles-sphere";
+import { ClosingTilesSphere } from "@/components/ui/closing-tiles-sphere";
+import type { TopVendorsLabels } from "@/components/store/home-top-vendors-carousel";
 import { sectionEmptyState } from "@/components/store/sections/section-empty-state";
 import { fetchTopVendors } from "@/lib/storefront/section-data/top-vendors";
 import type {
@@ -31,18 +33,55 @@ interface HomeTopVendorsProps {
   preview?: boolean;
 }
 
+async function getLabels(locale: Locale): Promise<TopVendorsLabels> {
+  const tHome = await getTranslations({ locale, namespace: "home" });
+  const safe = (
+    key:
+      | "topVendorsRating"
+      | "topVendorsSold"
+      | "topVendorsPrice"
+      | "topVendorsGoToShop"
+      | "scrollLeft"
+      | "scrollRight",
+    fallback: string,
+  ) => {
+    try {
+      return tHome(key);
+    } catch {
+      return fallback;
+    }
+  };
+
+  return {
+    rating: safe("topVendorsRating", "rating"),
+    sold: safe("topVendorsSold", "sold"),
+    price: safe("topVendorsPrice", "Price"),
+    goToShop: safe("topVendorsGoToShop", "Go to Shop"),
+    scrollLeft: safe("scrollLeft", "Scroll left"),
+    scrollRight: safe("scrollRight", "Scroll right"),
+  };
+}
+
 export async function HomeTopVendors({
   locale,
   title,
+  subtitle,
+  ctaLabel,
+  viewAllLabel,
+  viewAllLink,
   query,
+  display,
   preview,
 }: HomeTopVendorsProps) {
-  const vendors = await fetchTopVendors(
-    Math.max(query.limit, 18),
-    query.source,
-    query.vendorIds.join(","),
-    query.hideEmptyStores,
-  );
+  const [vendors, labels] = await Promise.all([
+    fetchTopVendors(
+      query.limit,
+      query.source,
+      query.vendorIds.join(","),
+      query.hideEmptyStores,
+    ),
+    getLabels(locale),
+  ]);
 
   if (vendors.length === 0) {
     return sectionEmptyState(
@@ -57,5 +96,25 @@ export async function HomeTopVendors({
     );
   }
 
-  return <ClosingTiles locale={locale} vendors={vendors} />;
+  void locale;
+  void subtitle;
+  void ctaLabel;
+  void viewAllLabel;
+  void viewAllLink;
+  void display;
+  void labels;
+
+  return (
+    <ClosingTilesSphere
+      stores={vendors.map((v) => ({
+        id: v.id,
+        storeName: v.storeName,
+        slug: v.slug,
+        tagline: v.tagline,
+        logo: v.logo,
+        banner: v.banner,
+      }))}
+      ctaHref="/become-vendor"
+    />
+  );
 }

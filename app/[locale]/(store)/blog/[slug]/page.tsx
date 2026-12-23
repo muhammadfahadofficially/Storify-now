@@ -134,7 +134,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">By {author}</p>
+              <p className="text-sm font-semibold text-foreground">{author}</p>
               {meta.length > 0 ? (
                 <p className="text-sm text-muted-foreground">
                   {meta.join(" · ")}
@@ -206,7 +206,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                     ) : null}
                   </div>
                   <div className="p-4">
-                    <h3 className="line-clamp-2 font-semibold leading-snug group-hover:text-primary">
+                    <h3 className="line-clamp-2 font-semibold leading-snug group-hover:text-store-link">
                       {p.title}
                     </h3>
                     <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">

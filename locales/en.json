@@ -4346,6 +4346,7 @@
       "collections": "Collections",
       "categories": "Categories",
       "brands": "Brands",
+      "productBadges": "Product Badges",
       "inventory": "Inventory",
       "transfers": "Transfers",
       "customers": "Customers",
@@ -4402,8 +4403,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Affiliate payouts",
       "riderApplications": "Applications",
-      "riderPayouts": "Payouts",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Payouts"
     },
     "pos": "Point of Sale",
     "posLocations": "POS Locations",

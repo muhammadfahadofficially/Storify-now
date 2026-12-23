@@ -39,6 +39,7 @@ export { Brand } from "./brand.model";
 export { GlobalVariant } from "./global-variant.model";
 export { Product } from "./product.model";
 export { ProductBadge } from "./product-badge.model";
+export { StockNotification } from "./stock-notification.model";
 export { BarcodeRegistry } from "./barcode-registry.model";
 export { Cart } from "./cart.model";
 export { AbandonedCheckout } from "./abandoned-checkout.model";

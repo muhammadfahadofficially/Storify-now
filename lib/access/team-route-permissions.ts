@@ -99,7 +99,6 @@ export const TEAM_API_RULES: readonly TeamRouteRule[] = [
   { prefix: "/api/admin/boosts", ...areas.boosts },
   { prefix: "/api/admin/affiliates", ...areas.affiliates },
   { prefix: "/api/admin/brands", ...staff("brands") },
-  { prefix: "/api/product-badges", ...staff("products") },
   { prefix: "/api/admin/campaign-banners", ...staff("banners") },
   { prefix: "/api/admin/categories", ...staff("categories") },
   { prefix: "/api/admin/collections", ...staff("products") },
@@ -216,6 +215,7 @@ export const TEAM_API_RULES: readonly TeamRouteRule[] = [
   { prefix: "/api/blog-comments", write: areas.content.write },
   { prefix: "/api/menus", write: areas.onlineStore.write },
   { prefix: "/api/brands", write: WRITE.brands },
+  { prefix: "/api/product-badges", write: WRITE.products },
   { prefix: "/api/categories", write: WRITE.categories },
 
   // --- The store's inbox, as an administrator reads it -------------------

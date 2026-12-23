@@ -2079,6 +2079,7 @@
       "accessRequests": "Arịrịọ ohere",
       "allOrders": "Ọda niile",
       "brands": "Aha azụmahịa",
+      "productBadges": "Baajị Ngwaahịa",
       "globalVariants": "Ụdị a na-ekekọrịta",
       "inbox": "Igbe ozi",
       "landmark": "Menu isi",
@@ -2104,8 +2105,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Ịkwụ ụgwọ ndị mgbasa ozi",
       "riderApplications": "Ihe ndị a rịọrọ",
-      "riderPayouts": "Ụgwọ a kwụrụ",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Ụgwọ a kwụrụ"
     },
     "pos": "Apee n'ebe a",
     "posLocations": "Ebe POS",

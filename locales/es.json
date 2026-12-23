@@ -2498,6 +2498,7 @@
       "aiSalesAgent": "Agente de ventas",
       "allOrders": "Todos los pedidos",
       "brands": "Marcas",
+      "productBadges": "Insignias de productos",
       "globalVariants": "Variantes globales",
       "inbox": "Bandeja de entrada",
       "landmark": "Menú principal",
@@ -2521,8 +2522,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Pagos a afiliados",
       "riderApplications": "Solicitudes",
-      "riderPayouts": "Pagos",
-      "productBadges": "Insignias de productos"
+      "riderPayouts": "Pagos"
     },
     "users": "Usuarios",
     "usersDesc": "Gestiona usuarios y roles",

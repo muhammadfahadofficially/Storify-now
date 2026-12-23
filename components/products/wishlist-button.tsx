@@ -44,12 +44,6 @@ export function WishlistButton({
         if (success) {
           posthogClient.capture("wishlist_item_added", { product_id: productId });
           toast.success("Added to wishlist");
-        } else if (typeof window !== "undefined") {
-          window.dispatchEvent(
-            new CustomEvent("storify:open-auth-sheet", {
-              detail: { mode: "choose" },
-            }),
-          );
         } else {
           toast.error("Please login to add to wishlist");
         }
@@ -86,7 +80,7 @@ export function WishlistButton({
         disabled={isLoading}
         aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
       >
-        <Heart data-liked={inWishlist ? "true" : undefined} className={cn("storify-card-heart-icon", iconSizes[size], inWishlist && "fill-current")} />
+        <Heart className={cn(iconSizes[size], inWishlist && "fill-current")} />
       </Button>
     );
   }

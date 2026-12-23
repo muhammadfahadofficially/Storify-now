@@ -8,16 +8,11 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { ServiceBenefitsClient } from "@/components/store/sections/service-benefits-client";
 
 /**
  * The icon vocabulary the benefit block's `icon` select offers. Fixed list on
  * purpose: stored data carries a name from this set, never a component or
  * arbitrary import path.
- *
- * Kept in this Server-Component-safe module so section definitions and server
- * pages can read `SERVICE_BENEFIT_ICONS` and `SERVICE_BENEFIT_ICON_COMPONENTS`
- * directly without hitting Next.js client-reference proxy boundaries.
  */
 export const SERVICE_BENEFIT_ICONS = [
   "truck",
@@ -29,11 +24,9 @@ export const SERVICE_BENEFIT_ICONS = [
   "gift",
 ] as const;
 
-export type ServiceBenefitIconName = (typeof SERVICE_BENEFIT_ICONS)[number];
-
 /** Icon name → component; exported so the About page's values strip draws from the same set. */
 export const SERVICE_BENEFIT_ICON_COMPONENTS: Record<
-  ServiceBenefitIconName,
+  (typeof SERVICE_BENEFIT_ICONS)[number],
   LucideIcon
 > = {
   truck: Truck,
@@ -52,6 +45,46 @@ export interface ServiceBenefitItem {
   text: string;
 }
 
+/** The perks strip: free shipping / secure payment / easy returns columns. */
 export function ServiceBenefits({ items }: { items: ServiceBenefitItem[] }) {
-  return <ServiceBenefitsClient items={items} />;
+  const visible = items.filter((item) => item.title || item.text);
+  if (visible.length === 0) return null;
+
+  return (
+    <section className="py-5 lg:py-8">
+      <div className="container mx-auto px-4">
+        <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-1 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible lg:grid-cols-4">
+          {visible.map((item) => {
+            const Icon =
+              SERVICE_BENEFIT_ICON_COMPONENTS[
+                item.icon as (typeof SERVICE_BENEFIT_ICONS)[number]
+              ] ??
+              Truck;
+            return (
+              <div
+                key={item.id}
+                className="flex min-w-[230px] shrink-0 snap-start items-start gap-3 rounded-2xl border border-border/50 bg-card/65 p-3.5 shadow-xs backdrop-blur-md sm:min-w-0"
+              >
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  {item.title ? (
+                    <p className="text-sm font-semibold text-foreground">
+                      {item.title}
+                    </p>
+                  ) : null}
+                  {item.text ? (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {item.text}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
 }

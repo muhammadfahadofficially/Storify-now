@@ -123,7 +123,7 @@ export function OptionValueSelector({
   if (visual === "color" || visual === "color_label") {
     const withLabel = visual === "color_label" && !colorSwatchesOnly;
     return (
-      <div className="flex flex-wrap gap-2.5">
+      <div className={cn("flex items-center gap-2.5 px-0.5 py-0.5", values.length > 4 ? "overflow-x-auto scrollbar-hide snap-x snap-mandatory touch-pan-x sm:flex-wrap sm:overflow-visible" : "flex-wrap")}>
         {values.map((v) => {
           const isSelected = selectedValue === v.value;
           const color = colorOf(v);
@@ -137,9 +137,10 @@ export function OptionValueSelector({
                 onClick={() => onSelect(v.value)}
                 className={cn(
                   "inline-flex items-center gap-2 rounded-button border px-3 py-1.5 text-sm font-medium transition",
+                  "shrink-0 snap-start active:scale-[0.98]",
                   isSelected
-                    ? "border-foreground ring-1 ring-foreground"
-                    : "border-border hover:border-foreground/50",
+                    ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary"
+                    : "border-border hover:border-primary/50",
                 )}
                 aria-pressed={isSelected}
               >
@@ -159,11 +160,11 @@ export function OptionValueSelector({
               type="button"
               onClick={() => onSelect(v.value)}
               className={cn(
-                "relative flex items-center justify-center rounded-full border transition",
+                "relative flex shrink-0 snap-start items-center justify-center rounded-full border transition active:scale-[0.96]",
                 swatchSize,
                 isSelected
-                  ? "border-foreground ring-2 ring-foreground/20"
-                  : "border-transparent hover:border-border",
+                  ? "border-primary ring-2 ring-primary/35"
+                  : "border-transparent hover:border-primary/40",
                 isLight && "border-muted-foreground/20",
               )}
               style={{ backgroundColor: color || "#e5e7eb" }}
@@ -192,7 +193,7 @@ export function OptionValueSelector({
   // takes the theme's button radius like every other storefront button.
   const rounded = visual === "circle" ? "rounded-full" : "rounded-button";
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={cn("flex items-center gap-2 px-0.5 py-0.5", values.length > 4 ? "overflow-x-auto scrollbar-hide snap-x snap-mandatory touch-pan-x sm:flex-wrap sm:overflow-visible" : "flex-wrap")}>
       {values.map((v) => {
         const isSelected = selectedValue === v.value;
         return (
@@ -201,14 +202,14 @@ export function OptionValueSelector({
             type="button"
             onClick={() => onSelect(v.value)}
             className={cn(
-              "border font-medium transition",
+              "shrink-0 snap-start border font-medium transition active:scale-[0.98]",
               rounded,
               textBtn,
               visual === "circle" &&
                 (size === "xs" ? "min-w-9 text-center" : "min-w-[2.75rem] text-center"),
               isSelected
-                ? "border-foreground bg-foreground text-background"
-                : "border-border bg-background text-foreground/80 hover:border-foreground/50",
+                ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                : "border-border bg-background text-foreground/85 hover:border-primary/50",
             )}
             aria-pressed={isSelected}
           >

@@ -12,7 +12,6 @@ import { StoreChromeHeight } from "@/components/store/store-chrome-height";
 import { type Locale } from "@/config/i18n.config";
 import { setRequestLocale } from "next-intl/server";
 import { StoreBottomNav } from "@/components/layout/store-bottom-nav";
-import { AuthBottomSheet } from "@/components/auth/auth-bottom-sheet";
 import { GlobalAmbientBackdrop } from "@/components/store/global-ambient-backdrop";
 import { InstantNavBar } from "@/components/store/instant-nav-bar";
 import { CartFlyAnimator } from "@/components/layout/cart-fly-animator";
@@ -241,7 +240,9 @@ export default async function StoreLayout({ children, params }: LayoutProps) {
             the chrome on the first paint of any /checkout page — the late
             <style> inside CheckoutChrome (kept as a non-:has() fallback)
             used to arrive after the header had already painted. */}
-        <style>{`.store-surface:has([data-checkout-segment]) [data-store-chrome]{display:none}`}</style>
+        {checkoutSettings.layout.chrome === "focused" ? (
+          <style>{`.store-surface:has([data-checkout-segment]) [data-store-chrome]{display:none}`}</style>
+        ) : null}
         {/* The shop's own scrollbar, from Themes → Layout. It is built
             server-side and rendered here because the document scrollbar
             belongs to html, which the admin shares — and .store-surface is
@@ -300,15 +301,6 @@ export default async function StoreLayout({ children, params }: LayoutProps) {
               templates={demoTemplates}
             />
           ) : null}
-          <AuthBottomSheet
-            locale={locale as Locale}
-            oauthEnabled={{
-              google: authSettings.googleOAuthEnabled,
-              facebook: authSettings.facebookOAuthEnabled,
-            }}
-            demoCredentials={demoLoginCredentials(theme.id)}
-            emailVerificationRequired={authSettings.emailVerificationRequired}
-          />
           <div data-store-chrome="extras" className="shrink-0">
 
             <CompareBar locale={locale as Locale} />

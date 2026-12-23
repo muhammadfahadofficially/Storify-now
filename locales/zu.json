@@ -5133,6 +5133,7 @@
       "accessRequests": "Izicelo zokufinyelela",
       "allOrders": "Wonke ama-oda",
       "brands": "Amabhrendi",
+      "productBadges": "Amabheji Emikhiqizo",
       "dashboard": "Ideshibhodi",
       "globalVariants": "Izinhlobo ezabelwana ngazo",
       "inbox": "Ibhokisi lemilayezo",
@@ -5160,8 +5161,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Izinkokhelo zamaphathina",
       "riderApplications": "Izicelo",
-      "riderPayouts": "Izinkokhelo",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Izinkokhelo"
     },
     "seoChecklist": {
       "title": "Uhlu lokuhlola i-SEO",

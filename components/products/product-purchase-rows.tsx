@@ -16,8 +16,6 @@ import {
 } from "lucide-react";
 import Link from "@/components/language/link";
 import { Button } from "@/components/ui/button";
-import { useWishlist } from "@/hooks/use-wishlist";
-import { useAuth } from "@/hooks/use-auth";
 import { StorefrontChatButton } from "@/components/chat/storefront-chat-button";
 import { EarnPointsNote } from "@/components/loyalty/earn-points-note";
 import {
@@ -58,6 +56,14 @@ const PreorderWaitlistForm = dynamic(
   () =>
     import("@/components/products/preorder-waitlist-form").then(
       (module) => module.PreorderWaitlistForm,
+    ),
+  { loading: () => null },
+);
+
+const BackInStockForm = dynamic(
+  () =>
+    import("@/components/products/back-in-stock-form").then(
+      (module) => module.BackInStockForm,
     ),
   { loading: () => null },
 );
@@ -334,6 +340,62 @@ export function PurchasePriceRow() {
             ) : null}
           </>
         )}
+        {vis.discountChip && discountPercentage > 0 ? (
+          <span
+            className="inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-store-sale-surface px-2 py-0.5 text-[11px] font-bold text-store-on-sale-surface sm:px-2.5 sm:py-1 sm:text-xs"
+            style={discountChipCss(sty)}
+          >
+            {tf("product.percentOff", "{percent}% OFF", {
+              percent: discountPercentage,
+            })}
+          </span>
+        ) : null}
+        {preorderPurchase || inStock ? (
+          <span
+            className={cn(
+              "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs",
+              preorderPurchase
+                ? "bg-status-info text-status-on-info"
+                : "bg-status-positive text-status-on-positive",
+            )}
+            style={stockChipCss(sty, preorderPurchase ? "preorder" : "in")}
+          >
+            <span
+              className={cn(
+                "relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full",
+                preorderPurchase ? "bg-blue-500/20" : "bg-emerald-500/20",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn("storify-live-dot-ring absolute inset-0 rounded-full", dotColorClass)}
+              />
+              <span
+                aria-hidden="true"
+                className={cn("storify-live-dot-core relative h-1.5 w-1.5 rounded-full", dotColorClass)}
+              />
+            </span>
+            {preorderPurchase
+              ? tf("product.preorder", "Pre-order")
+              : t("product.inStock")}
+          </span>
+        ) : (
+          <span
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:bg-red-500/20 dark:text-red-300 sm:px-2.5 sm:py-1 sm:text-xs"
+          >
+            <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full bg-red-500/20">
+              <span
+                aria-hidden="true"
+                className="storify-live-dot-ring absolute inset-0 rounded-full bg-red-500"
+              />
+              <span
+                aria-hidden="true"
+                className="storify-live-dot-core relative h-1.5 w-1.5 rounded-full bg-red-500"
+              />
+            </span>
+            {t("common.outOfStock")}
+          </span>
+        )}
       </AutoMarqueeLine>
       {/* What the chosen variant and quantity will earn in loyalty points; on a
           price on request there is no amount to earn from. */}
@@ -348,6 +410,13 @@ export function PurchasePriceRow() {
               ? String(selectedVariant._id)
               : undefined
           }
+          locale={locale}
+          signedInEmail={signedInEmail}
+        />
+      ) : !inStock && !quoteOnly && !preorderPurchase ? (
+        <BackInStockForm
+          productKey={product.slug || String(product._id)}
+          variantId={selectedVariant?._id ? String(selectedVariant._id) : undefined}
           locale={locale}
           signedInEmail={signedInEmail}
         />
@@ -1266,30 +1335,10 @@ export function PurchaseGallery({
 }: {
   layout: "bottom" | "left" | "grid" | "carousel" | "vertical";
 }) {
-  const { product, detail, selectedImage, setSelectedImage, discountPercentage, preorderPurchase, inStock } =
+  const { product, detail, selectedImage, setSelectedImage, discountPercentage, preorderPurchase } =
     useProductPurchase();
-  const { isAuthenticated } = useAuth();
-  const { isInWishlist, toggleWishlist } = useWishlist();
-  const wishlisted = isInWishlist(String(product._id));
-  const handleDoubleTapWishlist = () => {
-    if (!isAuthenticated) {
-      window.dispatchEvent(
-        new CustomEvent("storify:open-auth-sheet", {
-          detail: {
-            mode: "choice",
-            reason: "Sign in or create an account to save this product to your favorites.",
-          },
-        }),
-      );
-      return;
-    }
-    void toggleWishlist(String(product._id));
-  };
   const { visibility: vis, style: sty } = detail;
   const ribbonBadges: Array<{ label: string; color?: string; textColor?: string }> = [];
-  if (!inStock && !preorderPurchase) {
-    ribbonBadges.push({ label: "Out of Stock", color: "#0a0a0a", textColor: "#ffffff" });
-  }
   if (discountPercentage > 0) {
     ribbonBadges.push({ label: `-${discountPercentage}% OFF` });
   }
@@ -1346,8 +1395,6 @@ export function PurchaseGallery({
         ratingColor: sty.ratingColor || undefined,
         ribbonBadges,
         livePreviewUrl,
-        onDoubleTapWishlist: handleDoubleTapWishlist,
-        isWishlisted: wishlisted,
       }}
     />
   );

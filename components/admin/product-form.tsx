@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Eye,
   History,
+  Plus,
   Trash2,
 } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
@@ -62,7 +63,6 @@ import {
 import { isOptionVisual } from "@/lib/products/option-visual";
 import type { LocationInventory } from "@/types";
 import { toast } from "@/components/ui/toast-notification";
-import { QuickAddBadgeDialog } from "@/components/admin/quick-add-badge-dialog";
 import { useCurrency } from "@/providers/currency-provider";
 import { useSession } from "@/lib/auth/auth-client";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -223,27 +223,100 @@ export function ProductForm({
   const [availableBadges, setAvailableBadges] = useState<
     Array<{ _id: string; name: string; color: string; textColor: string }>
   >([]);
-  const [badgeDialogOpen, setBadgeDialogOpen] = useState(false);
+  const [badgesLoading, setBadgesLoading] = useState(true);
+  const [badgesError, setBadgesError] = useState<string | null>(null);
+  const [quickBadgeOpen, setQuickBadgeOpen] = useState(false);
+  const [quickBadgeName, setQuickBadgeName] = useState("");
+  const [quickBadgeColor, setQuickBadgeColor] = useState("#18181b");
+  const [quickBadgeTextColor, setQuickBadgeTextColor] = useState("#ffffff");
+  const [quickBadgeSaving, setQuickBadgeSaving] = useState(false);
+
+  const loadAssignableBadges = useCallback(async () => {
+    setBadgesLoading(true);
+    setBadgesError(null);
+    try {
+      const res = await fetch("/api/product-badges?assignable=true", {
+        cache: "no-store",
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg =
+          (typeof json?.error === "string" && json.error) ||
+          `Failed to load product badges (${res.status})`;
+        setBadgesError(msg);
+        return;
+      }
+      const list = json?.data?.badges ?? json?.badges;
+      if (!Array.isArray(list)) {
+        setBadgesError("Unexpected badge response format");
+        return;
+      }
+      setAvailableBadges(list);
+    } catch {
+      setBadgesError("Could not load product badges. You can still save this product.");
+    } finally {
+      setBadgesLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/product-badges?assignable=true")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to load product badges");
-        return res.json();
-      })
-      .then((json) => {
-        if (!active) return;
-        const list = json?.data?.badges ?? json?.badges ?? [];
-        if (Array.isArray(list)) setAvailableBadges(list);
-      })
-      .catch(() => {
-        if (active) toast.error("Failed to load product badges");
+    void loadAssignableBadges();
+  }, [loadAssignableBadges]);
+
+  const handleQuickCreateBadge = async () => {
+    const trimmed = quickBadgeName.trim();
+    if (!trimmed) {
+      toast.error("Please enter a badge name");
+      return;
+    }
+    setQuickBadgeSaving(true);
+    try {
+      const res = await fetch("/api/product-badges", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: trimmed,
+          color: quickBadgeColor,
+          textColor: quickBadgeTextColor,
+          isActive: true,
+          allowSellers: true,
+          displayOrder: availableBadges.length,
+        }),
       });
-    return () => {
-      active = false;
-    };
-  }, []);
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(
+          (typeof json?.error === "string" && json.error) || "Could not create badge",
+        );
+        return;
+      }
+      const created = json?.data?.badge ?? json?.badge;
+      if (created && created._id) {
+        setAvailableBadges((prev) => [...prev, created]);
+        const current = form.getValues("customBadges") ?? [];
+        if (current.length < 12) {
+          form.setValue("customBadges", [
+            ...current,
+            {
+              badgeId: created._id,
+              name: created.name,
+              color: created.color,
+              textColor: created.textColor,
+            },
+          ]);
+        }
+      } else {
+        await loadAssignableBadges();
+      }
+      setQuickBadgeName("");
+      setQuickBadgeOpen(false);
+      toast.success(`Badge "${trimmed}" created`);
+    } catch {
+      toast.error("Could not create badge");
+    } finally {
+      setQuickBadgeSaving(false);
+    }
+  };
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [availableCollections, setAvailableCollections] = useState<
@@ -2641,73 +2714,138 @@ export function ProductForm({
                   />
                 )}
 
-                {(
-                  <FormField
-                    control={form.control}
-                    name="customBadges"
-                    render={({ field }) => {
-                      const selected: Array<{
-                        badgeId?: string;
-                        name: string;
-                        color?: string;
-                        textColor?: string;
-                      }> = Array.isArray(field.value) ? field.value : [];
-                      const toggleBadge = (b: {
-                        _id: string;
-                        name: string;
-                        color: string;
-                        textColor: string;
-                      }) => {
-                        const exists = selected.some(
-                          (item) =>
-                            item.badgeId === b._id ||
-                            item.name.toLowerCase() === b.name.toLowerCase(),
+                <FormField
+                  control={form.control}
+                  name="customBadges"
+                  render={({ field }) => {
+                    const selected: Array<{
+                      badgeId?: string;
+                      name: string;
+                      color?: string;
+                      textColor?: string;
+                    }> = Array.isArray(field.value) ? field.value : [];
+                    const toggleBadge = (b: {
+                      _id: string;
+                      name: string;
+                      color: string;
+                      textColor: string;
+                    }) => {
+                      const exists = selected.some(
+                        (item) =>
+                          item.badgeId === b._id ||
+                          item.name.toLowerCase() === b.name.toLowerCase(),
+                      );
+                      if (exists) {
+                        field.onChange(
+                          selected.filter(
+                            (item) =>
+                              item.badgeId !== b._id &&
+                              item.name.toLowerCase() !== b.name.toLowerCase(),
+                          ),
                         );
-                        if (exists) {
-                          field.onChange(
-                            selected.filter(
-                              (item) =>
-                                item.badgeId !== b._id &&
-                                item.name.toLowerCase() !== b.name.toLowerCase(),
-                            ),
-                          );
-                        } else {
-                          if (selected.length >= 12) {
-                            toast.error("A product can have up to 12 badges");
-                            return;
-                          }
-                          field.onChange([
-                            ...selected,
-                            {
-                              badgeId: b._id,
-                              name: b.name,
-                              color: b.color,
-                              textColor: b.textColor,
-                            },
-                          ]);
+                      } else {
+                        if (selected.length >= 12) {
+                          toast.error("A product can have up to 12 badges");
+                          return;
                         }
-                      };
-                      return (
-                        <FormItem className="space-y-2 rounded-lg border p-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <FormLabel className="text-sm font-medium">
-                              Product Badges
-                            </FormLabel>
+                        field.onChange([
+                          ...selected,
+                          {
+                            badgeId: b._id,
+                            name: b.name,
+                            color: b.color,
+                            textColor: b.textColor,
+                          },
+                        ]);
+                      }
+                    };
+                    return (
+                      <FormItem className="space-y-2 rounded-lg border p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <FormLabel className="text-sm font-medium">
+                            Product Badges
+                          </FormLabel>
+                          {!isVendor && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setQuickBadgeOpen((v) => !v)}
+                              className="h-7 gap-1 rounded-full px-2.5 text-xs"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Add Badge
+                            </Button>
+                          )}
+                        </div>
+                        {quickBadgeOpen && !isVendor && (
+                          <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Input
+                                value={quickBadgeName}
+                                onChange={(e) => setQuickBadgeName(e.target.value)}
+                                placeholder="Badge name"
+                                maxLength={40}
+                                className="h-8 flex-1 min-w-[140px] text-xs"
+                              />
+                              <input
+                                type="color"
+                                value={quickBadgeColor}
+                                onChange={(e) => setQuickBadgeColor(e.target.value)}
+                                className="h-8 w-9 cursor-pointer rounded border bg-transparent p-0.5"
+                                aria-label="Badge background color"
+                              />
+                              <input
+                                type="color"
+                                value={quickBadgeTextColor}
+                                onChange={(e) => setQuickBadgeTextColor(e.target.value)}
+                                className="h-8 w-9 cursor-pointer rounded border bg-transparent p-0.5"
+                                aria-label="Badge text color"
+                              />
+                            </div>
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 rounded-full text-xs"
+                                onClick={() => setQuickBadgeOpen(false)}
+                                disabled={quickBadgeSaving}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="h-7 rounded-full text-xs"
+                                onClick={() => void handleQuickCreateBadge()}
+                                disabled={quickBadgeSaving}
+                              >
+                                {quickBadgeSaving ? "Saving..." : "Save Badge"}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        {badgesLoading ? (
+                          <p className="text-xs text-muted-foreground">Loading badges...</p>
+                        ) : badgesError ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-2 text-xs text-destructive">
+                            <span>{badgesError}</span>
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-7 rounded-lg px-2.5 text-xs"
-                              onClick={() => setBadgeDialogOpen(true)}
+                              className="h-6 rounded-full px-2 text-xs"
+                              onClick={() => void loadAssignableBadges()}
                             >
-                              + Add Badge
+                              Retry
                             </Button>
                           </div>
-                          {availableBadges.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                              No badges yet. Click &ldquo;+ Add Badge&rdquo; to create one.
-                            </p>
-                          ) : null}
+                        ) : availableBadges.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">
+                            No badges available yet.
+                          </p>
+                        ) : (
                           <div className="flex flex-wrap gap-1.5">
                             {availableBadges.map((b) => {
                               const active = selected.some(
@@ -2723,39 +2861,24 @@ export function ProductForm({
                                   style={
                                     active
                                       ? { backgroundColor: b.color, color: b.textColor }
-                                      : undefined
+                                      : { borderColor: b.color }
                                   }
-                                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                                  className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold transition active:scale-[0.98] ${
                                     active
                                       ? "border-transparent shadow-sm"
-                                      : "border-border bg-muted/40 text-foreground hover:bg-muted"
+                                      : "bg-muted/40 text-foreground hover:bg-muted"
                                   }`}
                                 >
-                                  {!active && (
-                                    <span
-                                      className="h-2 w-2 rounded-full"
-                                      style={{ backgroundColor: b.color }}
-                                    />
-                                  )}
                                   {b.name}
                                 </button>
                               );
                             })}
                           </div>
-                          <QuickAddBadgeDialog
-                            open={badgeDialogOpen}
-                            onOpenChange={setBadgeDialogOpen}
-                            displayOrder={availableBadges.length}
-                            onCreated={(created) => {
-                              setAvailableBadges((prev) => [...prev, created]);
-                              toggleBadge(created);
-                            }}
-                          />
-                        </FormItem>
-                      );
-                    }}
-                  />
-                )}
+                        )}
+                      </FormItem>
+                    );
+                  }}
+                />
               </CardContent>
             </Card>
 

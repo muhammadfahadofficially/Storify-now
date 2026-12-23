@@ -2,86 +2,101 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Skeleton } from "@/components/ui/skeleton";
-
-const START_EVENT = "storify:navigation-start";
 
 /**
- * Zero-jank SPA smooth transfer bar + glassy skeleton overlay (Storify v3.4.3):
- * - Listens to real navigation events (`storify:navigation-start`) rather than
- *   hijacking every click, so tabs, popups, and buttons never misfire.
- * - Uses pure CSS GPU transitions (zero setInterval React re-renders while the
- *   browser is hydrating the incoming route).
- * - Shows a lightweight glassy skeleton only if a transition takes >260ms, so
- *   cached / fast transfers feel completely instantaneous.
+ * Lightweight SPA instant navigation feedback bar (Storify v3.3.11):
+ * - Appears the millisecond a user taps any internal link so slow mobile networks
+ *   always give immediate visual confirmation instead of feeling frozen.
  */
 export function InstantNavBar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [active, setActive] = useState(false);
-  const [showSkeleton, setShowSkeleton] = useState(false);
-  const skeletonDelayRef = useRef<number | null>(null);
-  const safetyRef = useRef<number | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const timerRef = useRef<number | null>(null);
+  const hideRef = useRef<number | null>(null);
 
   const clearTimers = () => {
-    if (skeletonDelayRef.current !== null) {
-      window.clearTimeout(skeletonDelayRef.current);
-      skeletonDelayRef.current = null;
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
     }
-    if (safetyRef.current !== null) {
-      window.clearTimeout(safetyRef.current);
-      safetyRef.current = null;
+    if (hideRef.current !== null) {
+      window.clearTimeout(hideRef.current);
+      hideRef.current = null;
     }
   };
 
   useEffect(() => {
+    // Route finished loading — complete bar cleanly
     clearTimers();
-    setShowSkeleton(false);
-    setActive(false);
+    if (visible) {
+      setProgress(100);
+      hideRef.current = window.setTimeout(() => {
+        setVisible(false);
+        setProgress(0);
+      }, 220);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, searchParams]);
 
   useEffect(() => {
-    const startNav = () => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (
+        !href ||
+        href.startsWith("#") ||
+        href.startsWith("mailto:") ||
+        href.startsWith("tel:") ||
+        anchor.target === "_blank"
+      ) {
+        return;
+      }
+      try {
+        const url = new URL(anchor.href, window.location.href);
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname && url.search === window.location.search) {
+          return;
+        }
+      } catch {
+        return;
+      }
+
       clearTimers();
-      setActive(true);
-      skeletonDelayRef.current = window.setTimeout(() => {
-        setShowSkeleton(true);
-      }, 260);
-      safetyRef.current = window.setTimeout(() => {
-        clearTimers();
-        setShowSkeleton(false);
-        setActive(false);
-      }, 7500);
+      setVisible(true);
+      setProgress(24);
+      timerRef.current = window.setInterval(() => {
+        setProgress((prev) => (prev < 86 ? prev + Math.max(2, (88 - prev) * 0.14) : prev));
+      }, 180);
     };
 
-    window.addEventListener(START_EVENT, startNav);
+    document.addEventListener("click", onClick, true);
     return () => {
-      window.removeEventListener(START_EVENT, startNav);
+      document.removeEventListener("click", onClick, true);
       clearTimers();
     };
   }, []);
 
-  if (!active && !showSkeleton) return null;
+  if (!visible) return null;
 
   return (
-    <>
-      {showSkeleton && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[115] flex flex-col bg-background/50 backdrop-blur-[4px] transition-opacity duration-200"
-        >
-          <div className="container mx-auto flex-1 space-y-5 px-4 pt-24 pb-10">
-            <Skeleton className="h-9 w-2/3 max-w-sm rounded-2xl" />
-            <Skeleton className="h-44 w-full rounded-3xl sm:h-56" />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              <Skeleton className="aspect-[4/5] w-full rounded-3xl" />
-              <Skeleton className="aspect-[4/5] w-full rounded-3xl" />
-              <Skeleton className="hidden aspect-[4/5] w-full rounded-3xl sm:block" />
-              <Skeleton className="hidden aspect-[4/5] w-full rounded-3xl lg:block" />
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[120] h-[3px] bg-transparent"
+    >
+      <div
+        className="h-full bg-primary shadow-[0_0_10px_var(--primary)] transition-[width,opacity] duration-200 ease-out"
+        style={{
+          width: `${Math.min(100, progress)}%`,
+          opacity: progress >= 100 ? 0 : 1,
+        }}
+      />
+    </div>
   );
 }

@@ -2054,6 +2054,7 @@
       "accessRequests": "Maombi ya ufikiaji",
       "allOrders": "Oda zote",
       "brands": "Chapa",
+      "productBadges": "Beji za Bidhaa",
       "globalVariants": "Aina zinazoshirikiwa",
       "inbox": "Kikasha",
       "landmark": "Menyu kuu",
@@ -2077,8 +2078,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Malipo ya Washirika",
       "riderApplications": "Maombi",
-      "riderPayouts": "Malipo",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Malipo"
     },
     "pos": "Point of Sale",
     "posLocations": "POS Locations",

@@ -4,11 +4,13 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   type DemoCredential,
   type OAuthEnabled,
 } from "@/components/auth/login-form";
 import { type Locale } from "@/config/i18n.config";
+import { cn } from "@/lib/utils";
 
 interface AccountDrawerProps {
   locale: Locale;
@@ -20,8 +22,6 @@ interface AccountDrawerProps {
   emailVerificationRequired: boolean;
 }
 
-// The forms (and react-hook-form + zod behind them) load when the drawer
-// opens, not with every storefront page — see account-drawer-content.tsx.
 const AccountDrawerContent = dynamic(
   () =>
     import("@/components/layout/account-drawer-content").then(
@@ -40,30 +40,16 @@ function AccountDrawerLoading() {
         </SheetTitle>
       </div>
       <div className="space-y-3 px-5 py-5" aria-busy="true">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-full" />
       </div>
     </div>
   );
 }
 
 /**
- * The guest half of the bottom nav's Account tab: the real sign-in and sign-up
- * forms, in a sheet.
- *
- * The tab used to link to /login, which threw a shopper off the page they were
- * browsing just to reach a form. Here they fill it in place — same hooks the
- * /login and /register pages use, so OAuth, 2FA, email verification and the
- * demo quick-login all behave identically.
- *
- * No `redirectTo` is passed: a shopper tapping "Account" asked for their own
- * area, not for the page underneath, so `useLoginForm` sends each role to the
- * place it is actually allowed to land — admin and vendor to their dashboards,
- * staff to theirs, a customer to /account.
- *
- * Guests only. Signed-in shoppers have a real /account page, so their tab stays
- * a link and this never mounts for them.
+ * Guest account sheet: opens as a bottom sheet on mobile and a side sheet on desktop.
+ * Presents a lightweight Login / Create account choice first before rendering the chosen form.
  */
 export function AccountDrawer({
   locale,
@@ -73,14 +59,20 @@ export function AccountDrawer({
   demoCredentials,
   emailVerificationRequired,
 }: AccountDrawerProps) {
+  const isMobile = useIsMobile();
   const close = () => setIsOpen(false);
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetContent
-        side="right"
+        side={isMobile ? "bottom" : "right"}
         showCloseButton={false}
-        className="w-[min(92vw,380px)] gap-0 overflow-y-auto p-0"
+        className={cn(
+          "gap-0 overflow-y-auto p-0",
+          isMobile
+            ? "max-h-[88dvh] rounded-t-3xl border-t bg-background/95 backdrop-blur-xl"
+            : "w-[min(92vw,380px)]",
+        )}
       >
         {isOpen ? (
           <AccountDrawerContent

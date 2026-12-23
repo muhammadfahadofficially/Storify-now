@@ -2620,6 +2620,7 @@
       "dispatch": "التوزيع",
       "riders": "المندوبون",
       "brands": "العلامات التجارية",
+      "productBadges": "شارات المنتجات",
       "inbox": "البريد الوارد",
       "shipping": "شحن",
       "aiSalesAgent": "وكيل المبيعات",
@@ -2655,8 +2656,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "دفعات المسوّقين بالعمولة",
       "riderApplications": "طلبات التقديم",
-      "riderPayouts": "مدفوعات المندوبين",
-      "productBadges": "شارات المنتجات"
+      "riderPayouts": "مدفوعات المندوبين"
     },
     "users": "المستخدمون",
     "usersDesc": "إدارة المستخدمين والأدوار",

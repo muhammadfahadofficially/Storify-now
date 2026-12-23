@@ -5626,6 +5626,7 @@
       "collections": "Koleksiyonlar",
       "categories": "Kategoriler",
       "brands": "Markalar",
+      "productBadges": "Ürün Rozetleri",
       "inventory": "Envanter",
       "transfers": "Transferler",
       "customers": "Müşteriler",
@@ -5683,8 +5684,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "İştirak Ödemeleri",
       "riderApplications": "Başvurular",
-      "riderPayouts": "Ödemeler",
-      "productBadges": "Ürün Rozetleri"
+      "riderPayouts": "Ödemeler"
     },
     "pos": "Satış Noktası",
     "posLocations": "POS Konumları",

@@ -1,446 +1,310 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Star, Store, Users, X, ShoppingBag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Store } from "lucide-react";
 import Link from "@/components/language/link";
-import { useRouter } from "@/hooks/use-locale-navigation";
 import { AppImage } from "@/components/ui/app-image";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useAppSettings } from "@/providers/app-settings-provider";
 import { cn } from "@/lib/utils";
-import type { TopVendorCard } from "@/lib/storefront/section-data/top-vendors";
 
-interface ClosingTilesProps {
-  vendors: TopVendorCard[];
-  locale: string;
+export interface ClosingTileStore {
+  id: string;
+  storeName: string;
+  slug: string;
+  tagline?: string;
+  logo?: string;
+  banner?: string;
+}
+
+interface ClosingTilesSphereProps {
+  stores: ClosingTileStore[];
+  ctaHref?: string;
   className?: string;
 }
 
-interface SpherePoint {
-  key: string;
-  vendor: TopVendorCard;
-  x: number;
-  y: number;
-  z: number;
-}
-
-function formatCompact(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return "0";
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return String(value);
-}
-
 /**
- * 3D interactive sphere of real marketplace vendor logos/DPs with a
- * swipe-to-build CTA and a centered modal dialog preview on tile click.
+ * Interactive Closing Tiles Sphere showcase for real Storify stores.
+ *
+ * - Feeds real store profile images and metadata (no placeholder stock photos).
+ * - Pauses orbit animation when offscreen, on hidden tabs, during pointer/touch
+ *   interaction, or when `prefers-reduced-motion` is enabled.
+ * - Clicking or activating any store tile opens a centered Dialog modal with
+ *   real store details and a Next.js Link ("View full profile").
  */
-export function ClosingTiles({ vendors, locale, className }: ClosingTilesProps) {
-  const router = useRouter();
-  const { faviconUrl, logoUrl, siteName } = useAppSettings();
-  const appIcon = faviconUrl || logoUrl || "";
+export function ClosingTilesSphere({
+  stores,
+  ctaHref = "/become-vendor",
+  className,
+}: ClosingTilesSphereProps) {
+  const { faviconUrl, logoUrl, storeName: appName } = useAppSettings();
+  const appIconSrc = faviconUrl || logoUrl || "";
 
-  const [selectedVendor, setSelectedVendor] = useState<TopVendorCard | null>(null);
-  const [rotation, setRotation] = useState({ rx: -0.18, ry: 0 });
-  const [isDraggingSphere, setIsDraggingSphere] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [selectedStore, setSelectedStore] = useState<ClosingTileStore | null>(null);
+  const [rotation, setRotation] = useState(0);
+  const [isVisible, setIsVisible] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-  // Swipe-to-build CTA state
-  const swipeTrackRef = useRef<HTMLDivElement | null>(null);
-  const [swipeX, setSwipeX] = useState(0);
-  const [swipingCta, setSwipingCta] = useState(false);
-  const swipeStartRef = useRef<{ x: number; max: number } | null>(null);
+  const draggingRef = useRef(false);
+  const dragStartXRef = useRef(0);
+  const dragStartRotRef = useRef(0);
+  const movedRef = useRef(false);
 
-  // Dragging refs for 3D sphere
-  const sphereDragRef = useRef<{
-    active: boolean;
-    moved: boolean;
-    startX: number;
-    startY: number;
-    baseRx: number;
-    baseRy: number;
-  }>({
-    active: false,
-    moved: false,
-    startX: 0,
-    startY: 0,
-    baseRx: -0.18,
-    baseRy: 0,
-  });
-
-  // Build Fibonacci sphere coordinates (at least 18 tiles for a lush 3D globe)
-  const points = useMemo<SpherePoint[]>(() => {
-    if (!vendors.length) return [];
-    const targetCount = Math.min(28, Math.max(18, vendors.length));
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    const result: SpherePoint[] = [];
-
-    for (let i = 0; i < targetCount; i++) {
-      const y = 1 - (i / Math.max(1, targetCount - 1)) * 2;
-      const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
-      const theta = goldenAngle * i;
-      const x = Math.cos(theta) * radiusAtY;
-      const z = Math.sin(theta) * radiusAtY;
-      const vendor = vendors[i % vendors.length];
-      result.push({
-        key: `${vendor.id}-${i}`,
-        vendor,
-        x,
-        y,
-        z,
-      });
-    }
-    return result;
-  }, [vendors]);
-
-  // Smooth auto-rotation paused while dragging or when modal is open
   useEffect(() => {
-    if (!points.length || selectedVendor || isDraggingSphere) return;
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setIsVisible(entries[0]?.isIntersecting ?? false);
+      },
+      { threshold: 0.1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || !isVisible || isPaused || stores.length <= 1) return;
     let rafId = 0;
     let last = performance.now();
 
     const tick = (now: number) => {
-      const dt = Math.min(48, now - last);
+      if (!document.hidden && !draggingRef.current) {
+        const dt = Math.min(50, now - last);
+        setRotation((prev) => (prev + dt * 0.014) % 360);
+      }
       last = now;
-      setRotation((prev) => ({
-        rx: prev.rx,
-        ry: prev.ry + dt * 0.00038,
-      }));
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [points.length, selectedVendor, isDraggingSphere]);
+  }, [reducedMotion, isVisible, isPaused, stores.length]);
 
-  // Close center modal on Escape
-  useEffect(() => {
-    if (!selectedVendor) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedVendor(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedVendor]);
+  if (stores.length === 0) return null;
 
-  const handleSpherePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      sphereDragRef.current = {
-        active: true,
-        moved: false,
-        startX: e.clientX,
-        startY: e.clientY,
-        baseRx: rotation.rx,
-        baseRy: rotation.ry,
-      };
-      setIsDraggingSphere(true);
-    },
-    [rotation.rx, rotation.ry],
-  );
+  const visibleStores = stores.slice(0, 12);
+  const count = visibleStores.length;
 
-  const handleSpherePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      const state = sphereDragRef.current;
-      if (!state.active) return;
-      const dx = e.clientX - state.startX;
-      const dy = e.clientY - state.startY;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-        state.moved = true;
-      }
-      setRotation({
-        rx: Math.max(-0.85, Math.min(0.85, state.baseRx - dy * 0.0065)),
-        ry: state.baseRy + dx * 0.0075,
-      });
-    },
-    [],
-  );
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    draggingRef.current = true;
+    movedRef.current = false;
+    dragStartXRef.current = e.clientX;
+    dragStartRotRef.current = rotation;
+    setIsPaused(true);
+  };
 
-  const handleSpherePointerUp = useCallback(() => {
-    sphereDragRef.current.active = false;
-    setIsDraggingSphere(false);
-  }, []);
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    const dx = e.clientX - dragStartXRef.current;
+    if (Math.abs(dx) > 6) movedRef.current = true;
+    setRotation((dragStartRotRef.current + dx * 0.35 + 360) % 360);
+  };
 
-  // Swipe-to-build handlers
-  const handleSwipeStart = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    const track = swipeTrackRef.current;
-    if (!track) return;
-    const max = Math.max(40, track.clientWidth - 52);
-    swipeStartRef.current = { x: e.clientX, max };
-    setSwipingCta(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }, []);
-
-  const handleSwipeMove = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    const st = swipeStartRef.current;
-    if (!st) return;
-    const delta = Math.max(0, Math.min(st.max, e.clientX - st.x));
-    setSwipeX(delta);
-  }, []);
-
-  const handleSwipeEnd = useCallback(
-    (e: React.PointerEvent<HTMLButtonElement>) => {
-      const st = swipeStartRef.current;
-      swipeStartRef.current = null;
-      setSwipingCta(false);
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-      if (!st) return;
-      const delta = Math.max(0, e.clientX - st.x);
-      if (delta >= st.max * 0.62 || delta < 6) {
-        // Trigger navigation on full swipe OR clean tap
-        setSwipeX(st.max);
-        router.push("/become-vendor");
-        window.setTimeout(() => setSwipeX(0), 450);
-      } else {
-        setSwipeX(0);
-      }
-    },
-    [router],
-  );
-
-  if (!vendors.length) return null;
-
-  const cosY = Math.cos(rotation.ry);
-  const sinY = Math.sin(rotation.ry);
-  const cosX = Math.cos(rotation.rx);
-  const sinX = Math.sin(rotation.rx);
-
-  const radius = 124;
-
-  const projected = points
-    .map((pt) => {
-      // Rotate around Y
-      const x1 = pt.x * cosY - pt.z * sinY;
-      const z1 = pt.x * sinY + pt.z * cosY;
-      // Rotate around X
-      const y2 = pt.y * cosX - z1 * sinX;
-      const z2 = pt.y * sinX + z1 * cosX;
-      const depth = (z2 + 1) / 2; // 0 (back) .. 1 (front)
-      return {
-        ...pt,
-        sx: x1 * radius,
-        sy: y2 * radius,
-        z2,
-        scale: 0.56 + depth * 0.52,
-        opacity: 0.28 + depth * 0.72,
-      };
-    })
-    .sort((a, b) => a.z2 - b.z2);
+  const onPointerUp = () => {
+    draggingRef.current = false;
+    setIsPaused(false);
+  };
 
   return (
-    <section className={cn("py-8 sm:py-12", className)}>
-      <div className="container mx-auto px-4">
-        <div className="relative overflow-hidden rounded-3xl border border-border/50 bg-background/70 px-5 py-8 shadow-sm backdrop-blur-md sm:px-8 sm:py-12">
-          {/* Soft ambient glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl"
-          />
+    <section
+      ref={containerRef}
+      className={cn(
+        "relative mx-auto my-6 w-full max-w-6xl overflow-hidden px-4 py-10 sm:py-14",
+        className,
+      )}
+      aria-label="Featured marketplace stores showcase"
+    >
+      <div className="relative mx-auto flex flex-col items-center rounded-[2rem] border border-border/50 bg-card/55 px-4 py-10 text-center shadow-sm backdrop-blur-xl sm:px-8 sm:py-14">
+        <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
+          Let&rsquo;s build yours
+        </h2>
 
-          <div className="relative mx-auto flex max-w-2xl flex-col items-center text-center">
-            {/* 3D Interactive Vendor Sphere */}
-            <div
-              onPointerDown={handleSpherePointerDown}
-              onPointerMove={handleSpherePointerMove}
-              onPointerUp={handleSpherePointerUp}
-              onPointerCancel={handleSpherePointerUp}
-              onPointerLeave={handleSpherePointerUp}
-              className="relative flex h-[280px] w-full max-w-[320px] select-none items-center justify-center touch-none cursor-grab active:cursor-grabbing sm:h-[310px]"
-              aria-label="Explore marketplace stores"
-            >
-              {projected.map((tile) => {
-                const initial =
-                  tile.vendor.storeName.trim().charAt(0).toUpperCase() || "S";
+        {/* Interactive orbital tile stage */}
+        <div
+          className="relative mt-8 flex h-[230px] w-full max-w-2xl touch-pan-y select-none items-center justify-center sm:h-[270px]"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onPointerLeave={() => {
+            if (draggingRef.current) onPointerUp();
+          }}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+        >
+          {reducedMotion ? (
+            <div className="flex w-full items-center gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory px-2 py-4">
+              {visibleStores.map((store) => (
+                <button
+                  key={store.id}
+                  type="button"
+                  onClick={() => setSelectedStore(store)}
+                  className="group relative flex h-24 w-24 shrink-0 snap-center flex-col items-center justify-center overflow-hidden rounded-2xl border border-border/70 bg-background/90 shadow-sm transition hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  aria-label={`View ${store.storeName}`}
+                >
+                  {store.logo || store.banner ? (
+                    <AppImage
+                      src={store.logo || store.banner || ""}
+                      alt={store.storeName}
+                      width={96}
+                      height={96}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Store className="h-7 w-7 text-primary" />
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="relative h-full w-full" style={{ perspective: "900px" }}>
+              {visibleStores.map((store, idx) => {
+                const angleDeg = (idx * (360 / count) + rotation) % 360;
+                const rad = (angleDeg * Math.PI) / 180;
+                const xPct = Math.sin(rad) * 38;
+                const zVal = Math.cos(rad); // -1 (back) .. +1 (front)
+                const yPct = Math.sin(rad * 2) * 10;
+                const scale = 0.66 + (zVal + 1) * 0.2;
+                const opacity = 0.35 + (zVal + 1) * 0.325;
+                const zIndex = Math.round((zVal + 1) * 20);
+                const imgSrc = store.logo || store.banner || "";
+
                 return (
                   <button
-                    key={tile.key}
+                    key={store.id}
                     type="button"
                     onClick={() => {
-                      if (!sphereDragRef.current.moved) {
-                        setSelectedVendor(tile.vendor);
-                      }
+                      if (movedRef.current) return;
+                      setSelectedStore(store);
                     }}
-                    title={tile.vendor.storeName}
-                    aria-label={`Preview ${tile.vendor.storeName}`}
                     style={{
-                      transform: `translate3d(${tile.sx.toFixed(1)}px, ${tile.sy.toFixed(1)}px, 0) scale(${tile.scale.toFixed(3)})`,
-                      opacity: tile.opacity,
-                      zIndex: Math.round((tile.z2 + 2) * 20),
+                      left: `${50 + xPct}%`,
+                      top: `${50 + yPct}%`,
+                      transform: `translate(-50%, -50%) scale(${scale.toFixed(3)})`,
+                      opacity: Number(opacity.toFixed(3)),
+                      zIndex,
                     }}
-                    className="absolute flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-white/60 bg-background/90 shadow-md transition-shadow hover:ring-2 hover:ring-primary/60 dark:border-white/15 sm:h-14 sm:w-14"
+                    className="group absolute flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-border/70 bg-background/95 shadow-md transition-shadow hover:border-primary hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-24 sm:w-24"
+                    aria-label={`Preview ${store.storeName}`}
+                    title={store.storeName}
                   >
-                    {tile.vendor.logo ? (
+                    {imgSrc ? (
                       <AppImage
-                        src={tile.vendor.logo}
-                        alt={tile.vendor.storeName}
-                        width={56}
-                        height={56}
+                        src={imgSrc}
+                        alt={store.storeName}
+                        width={96}
+                        height={96}
                         className="h-full w-full object-cover pointer-events-none"
                       />
                     ) : (
-                      <span className="grid h-full w-full place-items-center bg-primary/15 text-sm font-bold text-primary">
-                        {initial}
-                      </span>
+                      <div className="flex flex-col items-center justify-center gap-1 p-2 text-center">
+                        <Store className="h-6 w-6 text-primary" />
+                        <span className="line-clamp-1 text-[10px] font-semibold text-foreground">
+                          {store.storeName}
+                        </span>
+                      </div>
                     )}
                   </button>
                 );
               })}
-
-              {/* Center Storify App Icon Avatar */}
-              <div className="pointer-events-none relative z-30 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-background bg-background/95 shadow-lg ring-4 ring-primary/15">
-                {appIcon ? (
-                  <AppImage
-                    src={appIcon}
-                    alt={siteName || "Storify"}
-                    width={64}
-                    height={64}
-                    className="h-full w-full object-contain p-1.5"
-                  />
-                ) : (
-                  <Store className="h-7 w-7 text-primary" />
-                )}
-              </div>
             </div>
-
-            {/* Heading */}
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Let’s build yours
-            </h2>
-
-            {/* Swipe-to-Build CTA Pill */}
-            <div className="mt-5 w-full max-w-[300px]">
-              <div
-                ref={swipeTrackRef}
-                className="relative flex h-13 items-center rounded-full border border-border/60 bg-muted/60 p-1.5 shadow-inner backdrop-blur-md"
-              >
-                <button
-                  type="button"
-                  onPointerDown={handleSwipeStart}
-                  onPointerMove={handleSwipeMove}
-                  onPointerUp={handleSwipeEnd}
-                  onPointerCancel={handleSwipeEnd}
-                  style={{
-                    transform: `translate3d(${swipeX}px, 0, 0)`,
-                    transition: swipingCta
-                      ? "none"
-                      : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
-                  }}
-                  aria-label="Get it Now - Swipe to Build your Shop Now"
-                  className="z-10 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm active:scale-[0.97]"
-                >
-                  <Store className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Get it Now</span>
-                </button>
-
-                <Link
-                  href="/become-vendor"
-                  className="pointer-events-auto flex-1 truncate px-2 text-center text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Swipe to Build your Shop Now
-                </Link>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
-      </div>
 
-      {/* Centered Store Preview Modal Dialog (never a bottom sheet) */}
-      {selectedVendor ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="closing-tile-store-title"
-          onClick={() => setSelectedVendor(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in-0 duration-200"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-border/60 bg-background/95 p-6 text-center shadow-2xl backdrop-blur-xl animate-in zoom-in-95 duration-200"
+        {/* Exact CTA and supporting line */}
+        <div className="mt-6 flex flex-col items-center gap-2.5">
+          <Link
+            href={ctaHref}
+            className="group inline-flex items-center gap-2.5 rounded-full bg-primary py-2 pl-2.5 pr-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]"
           >
-            <button
-              type="button"
-              onClick={() => setSelectedVendor(null)}
-              aria-label="Close store preview"
-              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-primary/20 bg-muted shadow-md">
-              {selectedVendor.logo ? (
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background/95 shadow-xs">
+              {appIconSrc ? (
                 <AppImage
-                  src={selectedVendor.logo}
-                  alt={selectedVendor.storeName}
-                  width={80}
-                  height={80}
+                  src={appIconSrc}
+                  alt={appName || "App icon"}
+                  width={32}
+                  height={32}
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-2xl font-bold text-primary">
-                  {selectedVendor.storeName.charAt(0).toUpperCase()}
-                </span>
+                <Store className="h-4 w-4 text-primary" />
               )}
-            </div>
-
-            <h3
-              id="closing-tile-store-title"
-              className="mt-4 text-lg font-bold tracking-tight text-foreground"
-            >
-              {selectedVendor.storeName}
-            </h3>
-
-            {selectedVendor.tagline ? (
-              <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground sm:text-sm">
-                {selectedVendor.tagline}
-              </p>
-            ) : null}
-
-            <div className="mt-5 grid grid-cols-3 divide-x divide-border/60 rounded-2xl border border-border/50 bg-muted/40 py-2.5">
-              <div className="flex flex-col items-center px-2">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground sm:text-sm">
-                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  {selectedVendor.rating > 0
-                    ? selectedVendor.rating.toFixed(1)
-                    : "New"}
-                </span>
-                <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                  Rating
-                </span>
-              </div>
-              <div className="flex flex-col items-center px-2">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground sm:text-sm">
-                  <Users className="h-3.5 w-3.5 text-primary" />
-                  {formatCompact(selectedVendor.followerCount)}
-                </span>
-                <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                  Followers
-                </span>
-              </div>
-              <div className="flex flex-col items-center px-2">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground sm:text-sm">
-                  <ShoppingBag className="h-3.5 w-3.5 text-emerald-500" />
-                  {formatCompact(selectedVendor.unitsSold)}
-                </span>
-                <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                  Sold
-                </span>
-              </div>
-            </div>
-
-            <Button asChild className="mt-5 h-11 w-full rounded-xl font-semibold">
-              <Link
-                href={`/${locale}/vendors/${selectedVendor.slug}`}
-                onClick={() => setSelectedVendor(null)}
-              >
-                View full profile
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
+            </span>
+            <span>Get it Now</span>
+            <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </Link>
+          <p className="text-xs font-medium tracking-wide text-muted-foreground sm:text-sm">
+            Swipe to Build your Shop Now
+          </p>
         </div>
-      ) : null}
+      </div>
+
+      {/* Centered Store Preview Dialog */}
+      <Dialog
+        open={Boolean(selectedStore)}
+        onOpenChange={(open) => !open && setSelectedStore(null)}
+      >
+        <DialogContent className="max-w-[calc(100vw-2rem)] rounded-3xl sm:max-w-sm">
+          {selectedStore ? (
+            <>
+              <DialogHeader className="items-center text-center">
+                <div className="mb-2 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-border/70 bg-muted shadow-sm">
+                  {selectedStore.logo || selectedStore.banner ? (
+                    <AppImage
+                      src={selectedStore.logo || selectedStore.banner || ""}
+                      alt={selectedStore.storeName}
+                      width={80}
+                      height={80}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Store className="h-8 w-8 text-primary" />
+                  )}
+                </div>
+                <DialogTitle className="text-center text-lg font-bold">
+                  {selectedStore.storeName}
+                </DialogTitle>
+                {selectedStore.tagline ? (
+                  <DialogDescription className="line-clamp-3 text-center text-xs sm:text-sm">
+                    {selectedStore.tagline}
+                  </DialogDescription>
+                ) : null}
+              </DialogHeader>
+              <DialogFooter className="mt-2 sm:justify-center">
+                <Button asChild className="w-full rounded-full font-semibold">
+                  <Link
+                    href={`/vendors/${encodeURIComponent(selectedStore.slug)}`}
+                    onClick={() => setSelectedStore(null)}
+                  >
+                    View full profile
+                    <ArrowUpRight className="ml-1.5 h-4 w-4" />
+                  </Link>
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
-
-export { ClosingTiles as ClosingTilesSphere };

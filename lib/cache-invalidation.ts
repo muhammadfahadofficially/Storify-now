@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from "next/cache";
+import { locales } from "@/config/i18n.config";
 
 export const CACHE_TAGS = {
   /** The shopper app's own pages (Online Store → Mobile App). */
@@ -83,33 +84,9 @@ export function revalidateCacheTags(
 export function revalidateLocalizedPaths(
   paths: Array<string | null | undefined>,
 ) {
-  // Fast pattern-based revalidation instead of fanning out 18 synchronous
-  // revalidatePath calls per URL on every single Admin/User save.
-  const seen = new Set<string>();
   for (const path of uniqueStrings(paths).map(normalizePath)) {
-    if (path === "/") {
-      if (!seen.has("/[locale]")) {
-        seen.add("/[locale]");
-        revalidatePath("/[locale]", "page");
-      }
-      continue;
-    }
-    const pattern = path.startsWith("/products/")
-      ? "/[locale]/(store)/products/[slug]"
-      : path.startsWith("/categories/")
-        ? "/[locale]/(store)/categories/[slug]"
-        : path.startsWith("/brands/")
-          ? "/[locale]/(store)/brands/[slug]"
-          : path.startsWith("/collections/")
-            ? "/[locale]/(store)/collections/[slug]"
-            : path.startsWith("/blog/")
-              ? "/[locale]/(store)/blog/[slug]"
-              : path.startsWith("/pages/")
-                ? "/[locale]/(store)/pages/[slug]"
-                : `/[locale]/(store)${path}`;
-    if (!seen.has(pattern)) {
-      seen.add(pattern);
-      revalidatePath(pattern, "page");
+    for (const locale of locales) {
+      revalidatePath(path === "/" ? `/${locale}` : `/${locale}${path}`);
     }
   }
 }

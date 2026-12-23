@@ -2507,6 +2507,7 @@
       "allOrders": "全部订单",
       "allProducts": "全部商品",
       "brands": "品牌",
+      "productBadges": "商品徽章",
       "globalVariants": "全局规格",
       "inbox": "收件箱",
       "landmark": "主菜单",
@@ -2530,8 +2531,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "联盟付款",
       "riderApplications": "申请",
-      "riderPayouts": "付款",
-      "productBadges": "商品徽章"
+      "riderPayouts": "付款"
     },
     "users": "用户",
     "usersDesc": "管理用户与角色",

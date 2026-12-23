@@ -230,9 +230,13 @@ function AuthorMeta({ post }: { post: BlogListItem }) {
         )}
       </div>
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-foreground">
-          {post.authorName}
-        </p>
+        {post.authorName?.trim() ? (
+          <p className="truncate text-sm font-semibold text-foreground">
+            {/^by\s+/i.test(post.authorName.trim())
+              ? post.authorName.trim()
+              : `By ${post.authorName.trim()}`}
+          </p>
+        ) : null}
         <p className="truncate text-xs text-muted-foreground">
           {formatDate(post.publishedAt)}
         </p>

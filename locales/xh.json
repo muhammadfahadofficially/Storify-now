@@ -5383,6 +5383,7 @@
       "accessRequests": "Izicelo zokufikelela",
       "allOrders": "Zonke ii-odolo",
       "brands": "Iimpawu zorhwebo",
+      "productBadges": "Iibheji zeMveliso",
       "dashboard": "Ideshibhodi",
       "globalVariants": "Iintlobo ezabelwana ngazo",
       "inbox": "Ibhokisi yemiyalezo",
@@ -5410,8 +5411,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Iintlawulo zamarhwebeshane",
       "riderApplications": "Izicelo",
-      "riderPayouts": "Iintlawulo",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Iintlawulo"
     },
     "seoChecklist": {
       "title": "Uluhlu Lokuqinisekisa i-SEO",

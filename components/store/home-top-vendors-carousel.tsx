@@ -31,7 +31,6 @@ export interface TopVendorsLabels {
   rating: string;
   sold: string;
   price: string;
-  followers?: string;
   goToShop: string;
   scrollLeft: string;
   scrollRight: string;
@@ -49,9 +48,9 @@ interface HomeTopVendorsCarouselProps {
 }
 
 const CARD_STYLE_CLASS: Record<TopVendorsDisplay["cardStyle"], string> = {
-  bordered: "border border-border/50 hover:shadow-md",
-  shadow: "border border-border/30 shadow-md hover:shadow-lg",
-  flat: "border border-border/30",
+  bordered: "border border-border/40 hover:shadow-md",
+  shadow: "border border-transparent shadow-md hover:shadow-lg",
+  flat: "border border-transparent",
 };
 
 function formatCount(value: number): string {
@@ -66,6 +65,11 @@ function formatRating(value: number): string {
   return value.toFixed(1);
 }
 
+/**
+ * Column counts as CSS variables: tablets never take more than three cards
+ * a row, desktops take the merchant's count. The carousel turns them into
+ * card widths, the grid into tracks, so one setting drives both layouts.
+ */
 function columnVars(columns: number): CSSProperties {
   return {
     "--tv-cols-md": Math.min(3, columns),
@@ -145,11 +149,13 @@ export function HomeTopVendorsCarousel({
             {viewAll ? (
               <Link
                 href={viewAll.href}
-                className="whitespace-nowrap text-xs font-semibold text-primary underline underline-offset-4 sm:text-sm"
+                className="whitespace-nowrap text-xs font-semibold text-store-link hover:underline sm:text-sm"
               >
                 {viewAll.label}
               </Link>
             ) : null}
+            {/* Pointer-only, like the other home rails. A grid has nothing
+                to scroll, so it has no arrows at all. */}
             {isCarousel ? (
               <div className="hidden items-center gap-2 [@media(hover:hover)]:flex">
                 <Button
@@ -188,6 +194,8 @@ export function HomeTopVendorsCarousel({
             {vendors.map((vendor) => (
               <div
                 key={vendor.id}
+                // Each width leaves room for the gaps between the cards in
+                // view (1.25rem from sm up), so N cards fill the row exactly.
                 className="shrink-0 basis-[60%] sm:basis-[calc((100%_-_1.25rem)/2)] md:basis-[calc((100%_-_(var(--tv-cols-md)_-_1)*1.25rem)/var(--tv-cols-md))] lg:basis-[calc((100%_-_(var(--tv-cols-lg)_-_1)*1.25rem)/var(--tv-cols-lg))]"
               >
                 <VendorCard
@@ -258,12 +266,15 @@ function VendorCard({
       label: labels.sold,
       value: formatCount(vendor.unitsSold),
     },
-    display.showPrice && {
-      key: "followers",
-      label: labels.followers || "Followers",
-      value: formatCount(vendor.followerCount ?? 0),
-    },
+
   ].filter((stat) => stat !== false);
+
+  // Inner corners follow the card's, a step tighter, so a square card does
+  // not hold a rounded banner and a round one does not hold a sharp one.
+  const radiusVars = {
+    "--tv-radius": `${display.cardRadius}px`,
+    "--tv-radius-inner": `${Math.round(display.cardRadius * 0.75)}px`,
+  } as CSSProperties;
 
   const buttonColor = display.buttonColor;
   const buttonStyle: CSSProperties | undefined = buttonColor
@@ -278,14 +289,15 @@ function VendorCard({
 
   return (
     <article
+      style={radiusVars}
       className={cn(
-        "group relative flex h-full flex-col rounded-3xl bg-background/70 p-2.5 backdrop-blur-md transition-shadow sm:p-3.5",
+        "group relative flex h-full flex-col rounded-[var(--tv-radius)] bg-card p-2 transition-shadow sm:p-3",
         CARD_STYLE_CLASS[display.cardStyle],
       )}
     >
       <Link
         href={shopHref}
-        className="relative block aspect-293/132 w-full overflow-hidden rounded-2xl bg-muted"
+        className="relative block aspect-293/132 w-full overflow-hidden rounded-[var(--tv-radius-inner)] bg-muted"
         aria-label={vendor.storeName}
       >
         {vendor.banner ? (
@@ -303,6 +315,8 @@ function VendorCard({
         )}
       </Link>
 
+      {/* The logo straddles the banner's edge: half above, half below. The
+          body's top padding keeps the same gap under it at either size. */}
       <div className="relative flex flex-1 flex-col px-0.5 pb-0.5 pt-[31px] sm:px-1 sm:pb-1 sm:pt-10">
         <div className="absolute -top-[23px] left-0.5 flex h-[46px] w-[46px] items-center justify-center overflow-hidden rounded-full border-[3px] border-card bg-background shadow-sm sm:-top-[28px] sm:left-1 sm:h-[55px] sm:w-[55px] sm:border-4">
           {vendor.logo ? (
@@ -360,7 +374,7 @@ function VendorCard({
 
         {stats.length > 0 ? (
           <div
-            className="mt-3 grid divide-x divide-border rounded-2xl bg-muted/40 py-2 text-center sm:mt-4 sm:py-3"
+            className="mt-3 grid divide-x divide-border rounded-[var(--tv-radius-inner)] bg-muted/40 py-2 text-center sm:mt-4 sm:py-3"
             style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
           >
             {stats.map((stat) => (
@@ -371,6 +385,9 @@ function VendorCard({
 
         {display.showButton ? (
           <>
+            {/* Takes the slack: the button keeps its gap below the stats and
+                still sits at the bottom of a taller neighbour's row, so a
+                row of cards lines its buttons up whatever each one shows. */}
             <div className="min-h-3 flex-1 sm:min-h-4" aria-hidden />
             <Button
               asChild
@@ -380,6 +397,7 @@ function VendorCard({
                 display.buttonStyle === "solid"
                   ? "border-transparent bg-foreground text-background hover:bg-foreground/90 dark:border-white/25 dark:bg-transparent dark:text-white dark:hover:border-white/40 dark:hover:bg-white/10"
                   : "border-foreground/70 bg-transparent text-foreground hover:bg-foreground/5",
+                // An inline colour outranks the hover classes; dim it instead.
                 buttonColor && "hover:opacity-90",
               )}
             >

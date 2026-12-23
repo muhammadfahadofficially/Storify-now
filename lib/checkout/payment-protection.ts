@@ -253,7 +253,11 @@ export function protectionPoints(
     points.push({
       kind: "secure_payment",
       title: say("protection.secure.title", "Secure payment"),
-      text: "Online payments go through Reliable Gateways. This store never sees your card number or wallet PIN.",
+      text: say(
+        "protection.secure.text",
+        "Online payments go through {gateways}. This store never sees your card number or wallet PIN.",
+        { gateways: listOf(facts.gateways.map((id) => CHECKOUT_GATEWAY_LABELS[id]), locale) },
+      ),
     });
   }
 

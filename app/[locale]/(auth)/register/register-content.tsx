@@ -53,7 +53,7 @@ function RegisterContent({
   });
 
   return (
-    <Card className="rounded-3xl border-0 bg-transparent shadow-none">
+    <Card className="rounded-3xl border-0 bg-background/55 shadow-sm backdrop-blur-xl dark:bg-zinc-950/55">
       <CardHeader className="space-y-1 text-center">
         <CardTitle className="text-2xl font-bold">
           {t("auth.createAccount")}
@@ -61,7 +61,7 @@ function RegisterContent({
         <CardDescription>{t("auth.createAccountDescription")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <RegisterOAuthButtons state={state} oauthEnabled={oauthEnabled} dividerClassName="bg-background" />
+        <RegisterOAuthButtons state={state} oauthEnabled={oauthEnabled} />
         <RegisterFields state={state} />
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
@@ -75,7 +75,7 @@ function RegisterContent({
               {t("auth.wantToSell")}{" "}
               <Link
                 href="/become-vendor"
-                className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                className="text-store-link font-medium hover:underline"
               >
                 {t("auth.becomeVendor")}
               </Link>
@@ -111,7 +111,7 @@ function RegisterContent({
 
 function RegisterFallback() {
   return (
-    <Card className="rounded-3xl border-0 bg-transparent shadow-none">
+    <Card className="rounded-3xl border-0 bg-background/55 shadow-sm backdrop-blur-xl dark:bg-zinc-950/55">
       <CardContent className="flex flex-col items-center justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
         <p className="text-muted-foreground">Loading...</p>

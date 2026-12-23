@@ -1,6 +1,6 @@
 import Link from "@/components/language/link";
 import { getTranslations } from "next-intl/server";
-import { ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import { Lock, ShoppingBag, Store } from "lucide-react";
 import { AppImage } from "@/components/ui/app-image";
 import { appConfig } from "@/config/app.config";
 import type { CheckoutSettings } from "@/lib/checkout/checkout-config";
@@ -17,15 +17,24 @@ interface CheckoutChromeProps {
 }
 
 /**
- * Dedicated, unpinned checkout header & trusted checkout footer.
- * Hides the main storefront header, footer, and floating bottom nav so the
- * mobile checkout experience stays clean, fast, and distraction-free.
+ * Wraps the checkout (and success) page content in the admin-chosen chrome.
+ *
+ * "store" mode renders the children untouched — the normal storefront
+ * header/footer from the (store) layout stay visible. "focused" mode hides
+ * every layout chrome piece via the same [data-store-chrome] hook the draft
+ * preview uses, and renders a minimal logo + secure bar instead, so the
+ * shopper has nowhere to go but through the payment.
  */
 export async function CheckoutChrome({
   locale,
+  settings,
   brand,
   children,
 }: CheckoutChromeProps) {
+  if (settings.layout.chrome !== "focused") {
+    return <>{children}</>;
+  }
+
   const t = await getTranslations({ locale });
   const storeName = brand.storeName.trim() || appConfig.name;
   const logoUrl = brand.logoUrl.trim();
@@ -33,15 +42,17 @@ export async function CheckoutChrome({
 
   return (
     <>
-      <style>{`[data-store-chrome]{display:none !important}`}</style>
+      {/* Fallback hide for browsers without :has(). The primary hide is the
+          (store) layout's shell rule (scoped by the checkout segment's
+          marker layout), which applies on first paint — this tag streams
+          with the page chunk and would flash the header first on its own. */}
+      <style>{`[data-store-chrome]{display:none}`}</style>
 
-      {/* Unpinned clean checkout header — sits naturally above the form */}
-      <header className="w-full bg-transparent pt-5 pb-3">
-        <div className="container mx-auto flex items-center justify-between gap-4 px-4">
-          <div className="w-9 shrink-0" aria-hidden="true" />
+      <div className="border-b border-border/40 bg-transparent">
+        <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4">
           <Link
             href="/"
-            className="flex min-w-0 items-center justify-center gap-2 transition-opacity hover:opacity-85"
+            className="flex min-w-0 items-center gap-2"
             aria-label={storeName}
           >
             {logoUrl ? (
@@ -51,87 +62,58 @@ export async function CheckoutChrome({
                   alt={storeName}
                   className={
                     darkLogoUrl
-                      ? "h-8 w-auto max-w-[160px] object-contain dark:hidden"
-                      : "h-8 w-auto max-w-[160px] object-contain"
+                      ? "h-8 w-auto max-w-[160px] object-contain object-left dark:hidden"
+                      : "h-8 w-auto max-w-[160px] object-contain object-left"
                   }
-                  width={150}
-                  height={34}
+                  width={144}
+                  height={32}
                   priority
                 />
                 {darkLogoUrl ? (
                   <AppImage
                     src={darkLogoUrl}
                     alt={storeName}
-                    className="hidden h-8 w-auto max-w-[160px] object-contain dark:block"
-                    width={150}
-                    height={34}
+                    className="hidden h-8 w-auto max-w-[160px] object-contain object-left dark:block"
+                    width={144}
+                    height={32}
                     priority
                   />
                 ) : null}
               </>
             ) : (
               <>
-                <Store className="h-6 w-6 shrink-0 text-primary" />
-                <span className="truncate text-lg font-bold tracking-tight">
-                  {storeName}
-                </span>
+                <Store className="h-6 w-6 shrink-0 text-store-link" />
+                <span className="truncate text-xl font-bold">{storeName}</span>
               </>
             )}
           </Link>
 
-          <Link
-            href="/cart"
-            aria-label={t("checkout.editCart")}
-            title={t("checkout.editCart")}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border/50 bg-background/60 text-muted-foreground backdrop-blur-sm transition-all hover:bg-accent hover:text-foreground active:scale-95"
-          >
-            <ShoppingBag className="h-4 w-4" />
-          </Link>
-        </div>
-      </header>
-
-      <div className="flex-1">{children}</div>
-
-      {/* Dedicated unpinned Trusted Checkout Footer with soft background logo watermark */}
-      <footer className="relative mt-10 overflow-hidden border-t border-border/40 bg-transparent py-10">
-        {logoUrl ? (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none"
-          >
-            <AppImage
-              src={logoUrl}
-              alt=""
-              width={420}
-              height={120}
-              className={
-                darkLogoUrl
-                  ? "h-24 w-auto max-w-[75vw] object-contain opacity-[0.07] dark:hidden"
-                  : "h-24 w-auto max-w-[75vw] object-contain opacity-[0.07]"
-              }
-            />
-            {darkLogoUrl ? (
-              <AppImage
-                src={darkLogoUrl}
-                alt=""
-                width={420}
-                height={120}
-                className="hidden h-24 w-auto max-w-[75vw] object-contain opacity-[0.09] dark:block"
-              />
+          <div className="flex shrink-0 items-center gap-4">
+            {settings.trust.showSecureBadge ? (
+              <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground">
+                <Lock className="h-3.5 w-3.5" />
+                {t("product.secureCheckout")}
+              </span>
             ) : null}
+            <Link
+              href="/cart"
+              aria-label={t("checkout.editCart")}
+              title={t("checkout.editCart")}
+              className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <ShoppingBag className="h-5 w-5" />
+            </Link>
           </div>
-        ) : null}
-
-        <div className="container relative z-10 mx-auto flex flex-col items-center justify-center gap-2 px-4 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            <span>100% protected checkout</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            © {new Date().getFullYear()} {storeName} · Secure Checkout
-          </p>
         </div>
-      </footer>
+      </div>
+
+      {children}
+
+      <div className="border-t border-border/40 bg-transparent">
+        <p className="container mx-auto px-4 py-6 text-center text-xs text-muted-foreground">
+          © {new Date().getFullYear()} {storeName}
+        </p>
+      </div>
     </>
   );
 }

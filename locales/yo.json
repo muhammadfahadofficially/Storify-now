@@ -5104,6 +5104,7 @@
       "accessRequests": "Àwọn ìbéèrè ìwọlé",
       "allOrders": "Gbogbo àṣẹ",
       "brands": "Àwọn àmì ọjà",
+      "productBadges": "Awọn Baaji Ọja",
       "dashboard": "Dasibodu",
       "globalVariants": "Àwọn oríṣiríṣi tí a pín",
       "inbox": "Àpótí ìfiránṣẹ́",
@@ -5131,8 +5132,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Ìsanwó Afẹnukò",
       "riderApplications": "Àwọn ìbéèrè",
-      "riderPayouts": "Àwọn ìsanwó",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Àwọn ìsanwó"
     },
     "seoChecklist": {
       "title": "Àtòjọ àyẹ̀wò SEO",

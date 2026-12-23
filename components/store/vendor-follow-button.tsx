@@ -6,6 +6,7 @@ import { Check, Heart, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast-notification";
 import { cn } from "@/lib/utils";
+import { buildLoginUrl, currentBrowserPath } from "@/lib/auth/return-path";
 
 interface VendorFollowLabels {
   follow: string;
@@ -26,10 +27,21 @@ interface VendorFollowButtonProps {
   className?: string;
 }
 
+/**
+ * Follow / Following toggle for a vendor storefront.
+ *
+ * Optimistic: the label flips immediately and rolls back if the request fails,
+ * because a follow is trivially reversible and waiting on a round trip for it
+ * feels broken.
+ *
+ * A signed-out shopper is sent to login with a `callbackUrl` back to this store,
+ * rather than being shown a button that silently does nothing.
+ */
 export function VendorFollowButton({
   slug,
   initialIsFollowing,
   isAuthenticated,
+  locale,
   labels,
   className,
 }: VendorFollowButtonProps) {
@@ -40,16 +52,18 @@ export function VendorFollowButton({
 
   const handleClick = async () => {
     if (!isAuthenticated) {
-      window.dispatchEvent(
-        new CustomEvent("storify:open-auth-sheet", {
-          detail: { mode: "choice" },
-        }),
+      router.push(
+        buildLoginUrl(
+          locale,
+          currentBrowserPath() ?? `/${locale}/vendors/${slug}`,
+        ),
       );
       toast.info(labels.loginRequired);
       return;
     }
 
     const next = !isFollowing;
+    // Optimistic flip, rolled back if the request fails.
     setIsFollowing(next);
     setIsSaving(true);
 
@@ -67,9 +81,11 @@ export function VendorFollowButton({
         throw new Error(json.message || labels.error);
       }
 
+      // Trust the server's answer over the optimistic guess.
       setIsFollowing(json.data.isFollowing);
       toast.success(next ? labels.followed : labels.unfollowed);
 
+      // Refresh so anything else reading follow state on this page agrees.
       startTransition(() => router.refresh());
     } catch (error) {
       setIsFollowing(!next);
@@ -88,13 +104,7 @@ export function VendorFollowButton({
       onClick={handleClick}
       disabled={busy}
       aria-pressed={isFollowing}
-      className={cn(
-        "h-10 shrink-0 rounded-full px-5 text-sm font-semibold backdrop-blur-md transition-all active:scale-[0.96]",
-        isFollowing
-          ? "border-border/70 bg-background/70 text-foreground hover:bg-background/90"
-          : "border border-white/20 bg-primary/90 text-primary-foreground shadow-md hover:bg-primary",
-        className,
-      )}
+      className={cn("h-9 shrink-0", className)}
     >
       {busy ? (
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

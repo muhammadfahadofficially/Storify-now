@@ -95,7 +95,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
   // 2FA Verification Screen
   if (state.requires2FA) {
     return (
-      <Card className="rounded-3xl border-0 bg-transparent shadow-none">
+      <Card className="rounded-3xl border-0 bg-background/55 shadow-sm backdrop-blur-xl dark:bg-zinc-950/55">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-2">
             <Shield className="h-12 w-12 text-store-link" />
@@ -126,7 +126,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
           : "lg:grid-cols-[minmax(0,26rem)] lg:justify-center",
       )}
     >
-      <Card className="rounded-3xl border-0 bg-transparent shadow-none">
+      <Card className="rounded-3xl border-0 bg-background/55 shadow-sm backdrop-blur-xl dark:bg-zinc-950/55">
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold">
             {t("auth.welcomeBack")}
@@ -134,7 +134,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
           <CardDescription>{t("auth.signIn")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <LoginOAuthButtons state={state} oauthEnabled={oauthEnabled} dividerClassName="bg-background" />
+          <LoginOAuthButtons state={state} oauthEnabled={oauthEnabled} />
           <LoginFields state={state} error={visibleError} />
         </CardContent>
         <CardFooter className="flex flex-col gap-4">
@@ -164,7 +164,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
         </CardFooter>
       </Card>
       {showDemoCredentials && (
-        <Card className="h-fit gap-3 px-2 py-4 rounded-3xl border-0 bg-transparent shadow-none">
+        <Card className="h-fit gap-3 px-2 py-4 rounded-3xl border-0 bg-background/55 shadow-sm backdrop-blur-xl dark:bg-zinc-950/55">
           <CardHeader className="px-2 gap-1 text-center lg:text-left">
             <CardTitle className="text-base font-semibold">
               Demo account login credentials
@@ -184,7 +184,7 @@ function LoginContent({ oauthEnabled, demoCredentials }: LoginPageProps) {
 
 function LoginFallback() {
   return (
-    <Card className="rounded-3xl border-0 bg-transparent shadow-none">
+    <Card className="rounded-3xl border-0 bg-background/55 shadow-sm backdrop-blur-xl dark:bg-zinc-950/55">
       <CardContent className="flex flex-col items-center justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
         <p className="text-muted-foreground">Loading...</p>

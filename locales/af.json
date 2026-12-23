@@ -1796,6 +1796,7 @@
       "accessRequests": "Toegangsversoeke",
       "allOrders": "Alle bestellings",
       "brands": "Handelsmerke",
+      "productBadges": "Produkkentekens",
       "globalVariants": "Globale variante",
       "inbox": "Inkassie",
       "landmark": "Hoofkieslys",
@@ -1819,8 +1820,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Affiliate-uitbetalings",
       "riderApplications": "Aansoeke",
-      "riderPayouts": "Uitbetalings",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Uitbetalings"
     },
     "pos": "Punt van Verkoop",
     "posLocations": "POS Ligginge",

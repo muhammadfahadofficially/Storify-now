@@ -10,6 +10,7 @@ import {
 } from "@/lib/catalog/collections";
 import { markForMetaCatalog } from "@/lib/meta-catalog/mark-later";
 import { notifyPreorderWaitlistsForProduct } from "@/lib/orders/preorder-waitlist";
+import { notifyBackInStockForProduct } from "@/lib/inventory/back-in-stock-notify";
 import { deleteRemovedProductDigitalFiles } from "@/lib/products/digital-assets";
 import { moveOpenQuotesWithProduct } from "@/lib/quotes/quote-ownership";
 import { syncProductAggregates } from "@/models/product.model";
@@ -122,6 +123,7 @@ export async function runProductAfterSave(input: {
 
   // Best-effort: the daily sweep catches a miss.
   defer(() => notifyPreorderWaitlistsForProduct(String(id)));
+  defer(() => notifyBackInStockForProduct(String(id)));
 
   return { boostReleases };
 }

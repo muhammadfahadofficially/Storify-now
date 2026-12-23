@@ -90,7 +90,6 @@ const nextConfig: NextConfig = {
   // under node_modules/next/dist/docs are still there for anyone who wants
   // them.
   agentRules: false,
-  compress: true,
   skipTrailingSlashRedirect: true,
   // A second dev server in the same checkout (tooling, screenshot runs,
   // E2E against a scratch port) needs its own dist dir — Next refuses two

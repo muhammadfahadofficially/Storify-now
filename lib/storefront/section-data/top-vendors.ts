@@ -14,7 +14,7 @@ import {
   getVendorUnitsSoldMap,
 } from "@/lib/storefront/storefront-vendors";
 import { getExternalVendorFilter } from "@/lib/vendors/multi-vendor";
-import { Product, Vendor, VendorFollow } from "@/models";
+import { Product, Vendor } from "@/models";
 
 /** One store in the Top Vendors row. */
 export interface TopVendorCard {
@@ -29,8 +29,6 @@ export interface TopVendorCard {
   reviewCount: number;
   /** Units in delivered sub-orders. */
   unitsSold: number;
-  /** Total shoppers following this store. */
-  followerCount: number;
   priceTier: string;
 }
 
@@ -117,6 +115,19 @@ async function findPickedVendors(ids: string[]): Promise<VendorCandidate[]> {
   return valid.flatMap((id) => byId.get(id) ?? []);
 }
 
+/**
+ * The Top Vendors row: approved sellers — ranked (best rated, best selling
+ * or newest) or the merchant's picks in their order — optionally without
+ * stores that have nothing on sale. Empty on a single-seller store.
+ *
+ * The defaults are the row as it always read (best rated first, then best
+ * selling), so `readTopVendors(limit)` — the shopper app's home block —
+ * answers exactly what it did.
+ *
+ * Primitive arguments: they are the cache key, so the picks travel as one
+ * comma-joined string rather than an array. A failed read throws;
+ * `fetchTopVendors` is the storefront's reader, which answers an empty row.
+ */
 export const readTopVendors = unstable_cache(
   async (
     limit: number,
@@ -129,6 +140,9 @@ export const readTopVendors = unstable_cache(
     const enabled = await isStorefrontMultiVendorEnabled();
     if (!enabled) return [];
 
+    // Cached alongside the cards and invalidated by CACHE_TAGS.settings, so
+    // switching the store currency refreshes the bands with it. The throwing
+    // read: a fallback currency would be kept in this entry as the store's.
     const storeCurrency = await readStoreCurrency();
     const currencySymbol = storeCurrency.symbol || storeCurrency.code;
 
@@ -141,7 +155,7 @@ export const readTopVendors = unstable_cache(
 
     const vendorIds = candidates.map((v) => v._id);
 
-    const [aggregates, reviewStats, unitsSold, followerAggs] = await Promise.all([
+    const [aggregates, reviewStats, unitsSold] = await Promise.all([
       Product.aggregate<{
         _id: mongoose.Types.ObjectId;
         avgPrice: number;
@@ -161,24 +175,11 @@ export const readTopVendors = unstable_cache(
           },
         },
       ]),
+      // Shared with the vendor storefront page, so a store's rating reads the
+      // same in both places. `Vendor.rating` and `Vendor.totalSales` are not
+      // used: nothing writes them, so every card used to show 0.0 and no sales.
       getVendorReviewStatsMap(vendorIds),
       getVendorUnitsSoldMap(vendorIds),
-      VendorFollow.aggregate<{
-        _id: mongoose.Types.ObjectId;
-        count: number;
-      }>([
-        {
-          $match: {
-            vendorId: { $in: vendorIds },
-          },
-        },
-        {
-          $group: {
-            _id: "$vendorId",
-            count: { $sum: 1 },
-          },
-        },
-      ]),
     ]);
 
     const aggregateMap = new Map<
@@ -190,11 +191,6 @@ export const readTopVendors = unstable_cache(
         avgPrice: item.avgPrice,
         productCount: item.productCount,
       });
-    }
-
-    const followerMap = new Map<string, number>();
-    for (const item of followerAggs) {
-      followerMap.set(String(item._id), item.count);
     }
 
     const cards = candidates
@@ -218,7 +214,6 @@ export const readTopVendors = unstable_cache(
           rating: reviews.rating,
           reviewCount: reviews.reviewCount,
           unitsSold: unitsSold.get(key) ?? 0,
-          followerCount: followerMap.get(key) ?? 0,
           priceTier: priceTier(stats?.avgPrice, currencySymbol),
         };
       });

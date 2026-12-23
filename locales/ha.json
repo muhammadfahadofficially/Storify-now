@@ -2040,6 +2040,7 @@
       "accessRequests": "Buƙatun samun dama",
       "allOrders": "Duk oda",
       "brands": "Alamomin kasuwanci",
+      "productBadges": "Alamar Kayayyaki",
       "globalVariants": "Nau’o’in da ake rabawa",
       "inbox": "Akwatin saƙo",
       "landmark": "Babban menu",
@@ -2065,8 +2066,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Biyan kuɗin Mashirya",
       "riderApplications": "Buƙatun aiki",
-      "riderPayouts": "Biyan kuɗi",
-      "productBadges": "Product Badges"
+      "riderPayouts": "Biyan kuɗi"
     },
     "pos": "Point of Sale",
     "posLocations": "POS Locations",

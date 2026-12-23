@@ -1,8 +1,7 @@
 "use client";
 
 import { DEVICES, resolveDimensions, responsivePaddingStyle, viewportStyle } from "@/lib/site-config/responsive-dimensions";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Facebook,
@@ -21,6 +20,7 @@ import { StylishAccordionIcon } from "@/components/ui/stylish-accordion-icon";
 import { ElectronicsSectionHeading } from "@/components/store/sections/themes/electronics-section-heading";
 import { AutoMarqueeLine } from "@/components/products/auto-marquee-line";
 import Link from "@/components/language/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { appConfig } from "@/config/app.config";
 import { type Locale } from "@/config/i18n.config";
@@ -200,16 +200,11 @@ export function StoreFooter({
   const showVendorSignup = useVendorSignupVisible();
   const pathname = usePathname();
   const [openAccordionId, setOpenAccordionId] = useState<string | null>(null);
-  const [clickedLinkKey, setClickedLinkKey] = useState<string | null>(null);
-  const [footerTickerTrack, setFooterTickerTrack] = useState<0 | 1>(0);
-  const tickerSwipeStartY = useRef<number | null>(null);
-  const toggleAccordion = (id: string) =>
-    setOpenAccordionId((prev) => (prev === id ? null : id));
-
-  // Auto-close any open footer dropdown when the user navigates to another page
   useEffect(() => {
     setOpenAccordionId(null);
   }, [pathname]);
+  const toggleAccordion = (id: string) =>
+    setOpenAccordionId((prev) => (prev === id ? null : id));
 
   const resolvedStoreName =
     typeof storeName === "string" && storeName.trim()
@@ -535,33 +530,28 @@ export function StoreFooter({
                 : "flex w-full flex-col items-stretch space-y-1 text-left"
             }
           >
-            {links.map((link, linkIdx) => {
-              const linkKey = `${item.id}-${link.id}-${linkIdx}`;
-              const isClicked = clickedLinkKey === linkKey;
-              return (
-                <li key={`${link.id}-${linkIdx}`} className={isDropdownLinks ? "w-full" : undefined}>
-                  <Link
-                    href={resolveHref(link.url)}
-                    prefetch={true}
-                    onClick={() => {
-                      setClickedLinkKey(linkKey);
-                      window.setTimeout(() => setClickedLinkKey(null), 500);
-                    }}
-                    className={cn(
-                      "group inline-flex max-w-full items-center gap-1 rounded-lg py-1.5 text-xs text-muted-foreground underline underline-offset-4 decoration-current/45 transition-colors hover:text-foreground sm:text-sm",
-                      isClicked && "storify-footer-link-clicked",
-                    )}
-                    style={mutedStyle}
-                  >
-                    <span className="storify-footer-link-label truncate">{link.label}</span>
+            {links.map((link, linkIdx) => (
+              <li key={`${link.id}-${linkIdx}`} className={isDropdownLinks ? "w-full" : undefined}>
+                <Link
+                  href={resolveHref(link.url)}
+                  prefetch={true}
+                  className={
+                    isDropdownLinks
+                      ? "group flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                      : "text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                  }
+                  style={mutedStyle}
+                >
+                  <span className="truncate">{link.label}</span>
+                  {isDropdownLinks ? (
                     <ArrowUpRight
-                      className="storify-footer-link-arrow h-3.5 w-3.5 shrink-0 opacity-70"
+                      className="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
                       aria-hidden="true"
                     />
-                  </Link>
-                </li>
-              );
-            })}
+                  ) : null}
+                </Link>
+              </li>
+            ))}
             {item.id === cookieHostId ? (
               <li className={isDropdownLinks ? "w-full" : undefined}>
                 <button
@@ -569,8 +559,8 @@ export function StoreFooter({
                   onClick={openCookieSettings}
                   className={
                     isDropdownLinks
-                      ? "group inline-flex max-w-full items-center gap-1 rounded-lg py-1.5 text-xs text-muted-foreground underline underline-offset-4 decoration-current/45 transition-colors hover:text-foreground sm:text-sm"
-                      : "group inline-flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-4 decoration-current/45 transition-colors hover:text-foreground sm:text-sm"
+                      ? "group flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+                      : "text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
                   }
                   style={mutedStyle}
                 >
@@ -905,76 +895,6 @@ export function StoreFooter({
     );
   };
 
-  // Collect real admin-configured payment icons for the zoomed bottom ticker
-  const footerPaymentLogos = useMemo(() => {
-    const collected: { id: string; imageUrl: string; alt: string }[] = [];
-    for (const row of layout.rows) {
-      for (const col of row.columns) {
-        for (const item of col.items) {
-          if (item.type === "payments") {
-            if (item.imageUrl?.trim()) {
-              collected.push({
-                id: `${item.id}-strip`,
-                imageUrl: item.imageUrl.trim(),
-                alt: item.imageAlt || "Payment methods",
-              });
-            }
-            for (const logo of item.logos || []) {
-              if (logo.imageUrl?.trim()) {
-                collected.push({
-                  id: logo.id,
-                  imageUrl: logo.imageUrl.trim(),
-                  alt: logo.imageAlt || "Payment method",
-                });
-              }
-            }
-          }
-        }
-      }
-    }
-    return collected;
-  }, [layout]);
-
-  const hasBothTickerTracks = footerPaymentLogos.length > 0 && socialItems.length > 0;
-  const activeTickerTrack: 0 | 1 =
-    footerPaymentLogos.length === 0
-      ? 1
-      : socialItems.length === 0
-        ? 0
-        : footerTickerTrack;
-
-  useEffect(() => {
-    if (!hasBothTickerTracks) return;
-    const id = window.setInterval(() => {
-      setFooterTickerTrack((prev) => (prev === 0 ? 1 : 0));
-    }, 6500);
-    return () => window.clearInterval(id);
-  }, [hasBothTickerTracks]);
-
-  const handleTickerPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!hasBothTickerTracks) return;
-    tickerSwipeStartY.current = e.clientY;
-  };
-  const handleTickerPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    if (tickerSwipeStartY.current === null || !hasBothTickerTracks) return;
-    const dy = e.clientY - tickerSwipeStartY.current;
-    tickerSwipeStartY.current = null;
-    if (Math.abs(dy) >= 16) {
-      setFooterTickerTrack((prev) => (prev === 0 ? 1 : 0));
-    }
-  };
-
-  const socialBrandColor = (label: string): string => {
-    const key = label.toLowerCase();
-    if (key.includes("facebook")) return "#1877F2";
-    if (key.includes("instagram")) return "#E4405F";
-    if (key.includes("youtube")) return "#FF0000";
-    if (key.includes("linkedin")) return "#0A66C2";
-    if (key.includes("whatsapp")) return "#25D366";
-    if (key.includes("twitter")) return "#1DA1F2";
-    return "currentColor";
-  };
-
   return (
     <motion.footer
       initial={{ opacity: 0, y: 10 }}
@@ -990,92 +910,9 @@ export function StoreFooter({
     >
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-background/55 px-2 py-4 shadow-[0_8px_28px_rgba(0,0,0,0.04)] backdrop-blur-xl dark:bg-background/45 sm:px-4 sm:py-5">
         <div className="relative z-10">{layout.rows.map(renderRow)}</div>
-        {/* Zoomed horizontal ticker: real admin payment icons <-> clickable real social icons (swipe up/down to switch) */}
-        {(footerPaymentLogos.length > 0 || socialItems.length > 0) ? (
-          <div
-            onPointerDown={handleTickerPointerDown}
-            onPointerUp={handleTickerPointerUp}
-            className="relative z-10 mt-5 overflow-hidden rounded-2xl border border-border/35 bg-foreground/[0.03] px-3 py-3 select-none"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              {activeTickerTrack === 0 && footerPaymentLogos.length > 0 ? (
-                <motion.div
-                  key="footer-payments-track"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="w-full overflow-hidden"
-                >
-                  <AutoMarqueeLine
-                    pauseSeconds={1.2}
-                    speedPxPerSec={32}
-                    centerWhenFits
-                    className="w-full"
-                    innerClassName="inline-flex items-center gap-4 py-0.5"
-                  >
-                    <span className="inline-flex items-center gap-4">
-                      {footerPaymentLogos.map((logo) => (
-                        <span
-                          key={logo.id}
-                          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-background/75 px-3 shadow-xs ring-1 ring-border/30"
-                        >
-                          <AppImage
-                            src={logo.imageUrl}
-                            alt={logo.alt}
-                            width={110}
-                            height={44}
-                            className="h-8 w-auto max-w-[96px] object-contain"
-                          />
-                        </span>
-                      ))}
-                    </span>
-                  </AutoMarqueeLine>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="footer-social-track"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="w-full overflow-hidden"
-                >
-                  <AutoMarqueeLine
-                    pauseSeconds={1.2}
-                    speedPxPerSec={30}
-                    centerWhenFits
-                    className="w-full"
-                    innerClassName="inline-flex items-center gap-3 py-0.5"
-                  >
-                    <span className="inline-flex items-center gap-3">
-                      {socialItems.map((social) => (
-                        <a
-                          key={social.label}
-                          href={social.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={social.label}
-                          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-background/75 px-3.5 text-xs font-semibold text-foreground shadow-xs ring-1 ring-border/35 transition-transform hover:scale-[1.03] active:scale-95"
-                        >
-                          <social.icon
-                            className="h-5 w-5 shrink-0"
-                            style={{ color: socialBrandColor(social.label) }}
-                          />
-                          <span>{social.label}</span>
-                        </a>
-                      ))}
-                    </span>
-                  </AutoMarqueeLine>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ) : null}
-
-        {/* Single-line platform tagline at the very bottom of the footer */}
-        <div className="relative z-10 mt-4 pt-2 text-center">
-          <p className="truncate whitespace-nowrap text-[clamp(0.7rem,2.6vw,1.1rem)] font-black uppercase tracking-[0.14em] text-foreground/75">
+        {/* Exact bottom slogan */}
+        <div className="relative z-10 mt-5 select-none overflow-hidden border-t border-border/30 pb-1 pt-4 text-center">
+          <p className="mx-auto text-[clamp(0.85rem,3vw,1.25rem)] font-extrabold uppercase tracking-[0.12em] text-foreground/65 dark:text-foreground/70">
             YOUR ALL ECOMMERCE NEED ONE PLATFORM
           </p>
         </div>

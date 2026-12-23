@@ -12,28 +12,33 @@ import {
   type VendorStoreInfoData,
   type VendorStoreInfoLabels,
 } from "@/components/store/vendor-store-info";
-import { cn } from "@/lib/utils";
 import type { StorefrontVendor } from "@/lib/storefront/storefront-vendors";
 
 interface VendorAboutLabels {
   aboutHeading: string;
   noDescription: string;
   productsLabel: string;
+  /** Bare figure, e.g. "2" — the label supplies the noun. */
   productsValue: string;
   soldLabel: string;
+  /** Bare figure, e.g. "1.2k". */
   soldValue: string;
   memberLabel: string;
+  /** e.g. "Mar 2024". Empty when the join date is unknown. */
   memberValue: string;
   statusLabel: string;
+  /** The Status fact is rendered only when `vendor.verified`. */
   verified: string;
 }
 
 interface VendorShippingLabels {
   shippingHeading: string;
   processingHeading: string;
+  /** Resolved, e.g. "Ships in 1–2 days". Empty when not configured. */
   processing: string;
   processingHint: string;
   pickupHeading: string;
+  /** Resolved, e.g. "Ready in 1–2 days". Empty when not configured. */
   pickupReady: string;
   pickupUnavailable: string;
   locationHeading: string;
@@ -44,33 +49,30 @@ function Fact({
   icon: Icon,
   label,
   value,
-  toneClass,
 }: {
   icon: typeof MapPin;
   label: string;
   value: string;
-  toneClass: string;
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-border/60 bg-background/70 p-4 backdrop-blur-sm">
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-          toneClass,
-        )}
-      >
-        <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-      </span>
+    <div className="flex items-start gap-3 rounded-xl border bg-card p-4">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-store-link" aria-hidden="true" />
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           {label}
         </p>
-        <p className="mt-0.5 text-sm font-semibold text-foreground">{value}</p>
+        <p className="mt-0.5 text-sm font-medium">{value}</p>
       </div>
     </div>
   );
 }
 
+/**
+ * About panel: the store's own words, plus the facts a buyer uses to size it up.
+ * The full store-info card rides along so the address is reachable from here
+ * too — on the Products tab it lives in the sidebar, which this tab has no room
+ * for.
+ */
 export function VendorAboutPanel({
   vendor,
   labels,
@@ -85,10 +87,8 @@ export function VendorAboutPanel({
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-6">
-        <section className="rounded-2xl border border-border/60 bg-background/70 p-5 backdrop-blur-sm sm:p-6">
-          <h2 className="mb-2 text-base font-bold text-foreground">
-            {labels.aboutHeading}
-          </h2>
+        <section className="rounded-xl border bg-card p-5 sm:p-6">
+          <h2 className="mb-2 text-base font-bold">{labels.aboutHeading}</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {vendor.description || labels.noDescription}
           </p>
@@ -99,28 +99,27 @@ export function VendorAboutPanel({
             icon={Package}
             label={labels.productsLabel}
             value={labels.productsValue}
-            toneClass="bg-indigo-500/12 text-indigo-600 dark:text-indigo-400"
           />
           <Fact
             icon={Truck}
             label={labels.soldLabel}
             value={labels.soldValue}
-            toneClass="bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
           />
           {labels.memberValue ? (
             <Fact
               icon={CalendarDays}
               label={labels.memberLabel}
               value={labels.memberValue}
-              toneClass="bg-amber-500/12 text-amber-600 dark:text-amber-400"
             />
           ) : null}
+          {/* Omitted rather than shown as "not verified": the badge is a claim
+              the platform makes about sellers it has checked, and its absence
+              is not a claim about the rest. */}
           {vendor.verified ? (
             <Fact
               icon={BadgeCheck}
               label={labels.statusLabel}
               value={labels.verified}
-              toneClass="bg-sky-500/12 text-sky-600 dark:text-sky-400"
             />
           ) : null}
         </div>
@@ -131,6 +130,11 @@ export function VendorAboutPanel({
   );
 }
 
+/**
+ * Shipping & returns panel: dispatch window, pickup, and where the store ships
+ * from. Each section states the store's own setting, or says plainly that it has
+ * not published one — never a stand-in value.
+ */
 export function VendorShippingPanel({
   vendor,
   labels,
@@ -142,11 +146,9 @@ export function VendorShippingPanel({
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <section className="rounded-2xl border border-border/60 bg-background/70 p-5 backdrop-blur-sm">
-        <h2 className="mb-2 flex items-center gap-2.5 text-sm font-bold text-foreground">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-            <Clock className="h-4 w-4" aria-hidden="true" />
-          </span>
+      <section className="rounded-xl border bg-card p-5">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-bold">
+          <Clock className="h-4 w-4 text-store-link" aria-hidden="true" />
           {labels.processingHeading}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -154,11 +156,9 @@ export function VendorShippingPanel({
         </p>
       </section>
 
-      <section className="rounded-2xl border border-border/60 bg-background/70 p-5 backdrop-blur-sm">
-        <h2 className="mb-2 flex items-center gap-2.5 text-sm font-bold text-foreground">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-            <Store className="h-4 w-4" aria-hidden="true" />
-          </span>
+      <section className="rounded-xl border bg-card p-5">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-bold">
+          <Store className="h-4 w-4 text-store-link" aria-hidden="true" />
           {labels.pickupHeading}
         </h2>
         {vendor.pickup ? (
@@ -186,11 +186,9 @@ export function VendorShippingPanel({
         )}
       </section>
 
-      <section className="rounded-2xl border border-border/60 bg-background/70 p-5 backdrop-blur-sm sm:col-span-2">
-        <h2 className="mb-2 flex items-center gap-2.5 text-sm font-bold text-foreground">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
-            <MapPin className="h-4 w-4" aria-hidden="true" />
-          </span>
+      <section className="rounded-xl border bg-card p-5 sm:col-span-2">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-bold">
+          <MapPin className="h-4 w-4 text-store-link" aria-hidden="true" />
           {labels.locationHeading}
         </h2>
         <p className="text-sm text-muted-foreground">

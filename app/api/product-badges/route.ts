@@ -2,7 +2,6 @@ import * as z from "zod";
 import { withApi } from "@/lib/api/handler";
 import { validateBody } from "@/lib/api/validate";
 import { createdResponse, successResponse } from "@/lib/api/response";
-import { CACHE_TAGS, revalidateCacheTags } from "@/lib/cache-invalidation";
 import { ProductBadge } from "@/models";
 
 const BadgeCreateSchema = z.object({
@@ -65,7 +64,7 @@ export const GET = withApi(
         _id: String(b._id),
         name: b.name,
         slug: b.slug,
-        color: b.color || "#10b981",
+        color: b.color || "#18181b",
         textColor: b.textColor || "#ffffff",
         isActive: Boolean(b.isActive),
         allowSellers: Boolean(b.allowSellers),
@@ -82,10 +81,12 @@ export const GET = withApi(
 export const POST = withApi(
   { auth: "admin" },
   async ({ request }) => {
-    const data = await validateBody(request, BadgeCreateSchema);
+    const parsed = await validateBody(request, BadgeCreateSchema);
+    if (!parsed.ok) return parsed.response;
+    const data = parsed.data;
 
     let slug = slugifyBadge(data.name);
-    const existing = await ProductBadge.findOne({ slug }).select("_id").lean();
+    const existing = await ProductBadge.findOne({ slug }).lean();
     if (existing) {
       slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     }
@@ -93,14 +94,12 @@ export const POST = withApi(
     const badge = await ProductBadge.create({
       name: data.name,
       slug,
-      color: data.color || "#10b981",
+      color: data.color || "#18181b",
       textColor: data.textColor || "#ffffff",
       isActive: data.isActive ?? true,
       allowSellers: data.allowSellers ?? false,
       displayOrder: data.displayOrder ?? 0,
     });
-
-    revalidateCacheTags([CACHE_TAGS.products], "background");
 
     return createdResponse({
       badge: {

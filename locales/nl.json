@@ -4828,6 +4828,7 @@
       "analytics": "Analyse",
       "blogPosts": "Blogberichten",
       "brands": "Merken",
+      "productBadges": "Productbadges",
       "categories": "Categorieën",
       "collections": "Collecties",
       "content": "Inhoud",
@@ -4871,8 +4872,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "Affiliate-uitbetalingen",
       "riderApplications": "Aanmeldingen",
-      "riderPayouts": "Uitbetalingen",
-      "productBadges": "Productbadges"
+      "riderPayouts": "Uitbetalingen"
     },
     "seoChecklist": {
       "title": "SEO-checklist",

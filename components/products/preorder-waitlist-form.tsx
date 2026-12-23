@@ -113,11 +113,11 @@ export function PreorderWaitlistForm({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-3 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100">
+    <div className="space-y-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-3 text-sm text-foreground dark:border-primary/30 dark:bg-primary/10">
       <p className="font-medium">
         {tf("product.preorderWaitlist.full", "All pre-order spots are taken")}
       </p>
-      <p className="text-blue-800/90 dark:text-blue-200/80">
+      <p className="text-muted-foreground">
         {tf(
           "product.preorderWaitlist.hint",
           "Spots open up when someone cancels. Join the list and we'll tell you.",

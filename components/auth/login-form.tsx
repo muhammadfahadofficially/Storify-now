@@ -36,7 +36,14 @@ import {
   type Translate,
 } from "@/lib/auth/auth-error-message";
 import { AppleIcon, FacebookIcon, GoogleIcon, ShopIcon } from "@/components/auth/oauth-icons";
-import { toast } from "@/components/ui/toast-notification";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 /**
  * Sign-in, minus any chrome. The /login page wraps these in its card layout and
@@ -357,22 +364,24 @@ export function LoginOAuthButtons({
 }) {
   const t = useTranslations();
 
-  const showComingSoon = (provider: string) => {
-    toast.info(`${provider} sign-in is coming soon!`);
-  };
+  const [comingSoonProvider, setComingSoonProvider] = useState<string | null>(null);
+  const glassBtn =
+    "h-10 w-full gap-2 rounded-full border border-border/60 bg-background/55 backdrop-blur-md hover:bg-muted/60 active:scale-[0.98] transition";
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
-          onClick={
-            oauthEnabled.google
-              ? state.handleGoogleSignIn
-              : () => showComingSoon("Google")
-          }
+          className={glassBtn}
+          onClick={() => {
+            if (oauthEnabled.google) {
+              void state.handleGoogleSignIn();
+            } else {
+              setComingSoonProvider("Google");
+            }
+          }}
           disabled={state.busy}
         >
           {state.isGoogleLoading ? (
@@ -380,29 +389,31 @@ export function LoginOAuthButtons({
           ) : (
             <GoogleIcon className="h-4 w-4 shrink-0" />
           )}
-          <span>Continue with Google</span>
+          <span className="truncate text-xs font-medium">Google</span>
         </Button>
 
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
-          onClick={() => showComingSoon("Apple")}
+          className={glassBtn}
+          onClick={() => setComingSoonProvider("Apple")}
           disabled={state.busy}
         >
           <AppleIcon className="h-4 w-4 shrink-0" />
-          <span>Continue with Apple</span>
+          <span className="truncate text-xs font-medium">Apple</span>
         </Button>
 
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
-          onClick={
-            oauthEnabled.facebook
-              ? state.handleFacebookSignIn
-              : () => showComingSoon("Facebook")
-          }
+          className={glassBtn}
+          onClick={() => {
+            if (oauthEnabled.facebook) {
+              void state.handleFacebookSignIn();
+            } else {
+              setComingSoonProvider("Facebook");
+            }
+          }}
           disabled={state.busy}
         >
           {state.isFacebookLoading ? (
@@ -410,23 +421,43 @@ export function LoginOAuthButtons({
           ) : (
             <FacebookIcon className="h-4 w-4 shrink-0" />
           )}
-          <span>Continue with Facebook</span>
+          <span className="truncate text-xs font-medium">Facebook</span>
         </Button>
 
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full justify-center gap-2.5 rounded-xl border-border/60 bg-transparent hover:bg-foreground/[0.04]"
-          onClick={() => showComingSoon("Shop.com")}
+          className={glassBtn}
+          onClick={() => setComingSoonProvider("Shop.com")}
           disabled={state.busy}
         >
           <ShopIcon className="h-4 w-4 shrink-0" />
-          <span>Continue with Shop.com</span>
-          <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Coming soon
-          </span>
+          <span className="truncate text-xs font-medium">Shop.com</span>
         </Button>
       </div>
+
+      <Dialog
+        open={Boolean(comingSoonProvider)}
+        onOpenChange={(open) => !open && setComingSoonProvider(null)}
+      >
+        <DialogContent className="sm:max-w-xs text-center">
+          <DialogHeader>
+            <DialogTitle className="text-center">Coming soon</DialogTitle>
+            <DialogDescription className="text-center">
+              Sign in with {comingSoonProvider} is not enabled yet. Please continue with your email and password.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="sm:justify-center">
+            <Button
+              type="button"
+              className="rounded-full px-6"
+              onClick={() => setComingSoonProvider(null)}
+            >
+              Got it
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <div className="relative my-4">
         <div className="absolute inset-0 flex items-center">
           <Separator />
@@ -549,13 +580,13 @@ export function LoginFields({
         <div className="flex items-center justify-end">
           <Link
             href={`/${state.locale}/forgot-password`}
-            className="text-sm text-foreground underline underline-offset-4 hover:text-primary"
+            className="text-sm font-medium text-primary underline underline-offset-4 hover:opacity-80"
           >
             {t("auth.forgotPassword")}
           </Link>
         </div>
 
-        <Button type="submit" className="h-11 w-full rounded-xl font-semibold" disabled={isLoading}>
+        <Button type="submit" className="h-11 w-full rounded-full font-semibold active:scale-[0.98]" disabled={isLoading}>
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

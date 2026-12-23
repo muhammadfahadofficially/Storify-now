@@ -1,11 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Shield, X } from "lucide-react";
+import { ArrowLeft, LogIn, Shield, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SheetClose, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DemoCredentialsList,
   LoginFields,
@@ -32,15 +32,8 @@ interface AccountDrawerContentProps {
   emailVerificationRequired: boolean;
 }
 
-/**
- * The body of the guest account drawer: the same sign-in / sign-up hooks the
- * /login and /register pages use, in a sheet.
- *
- * Split from `AccountDrawer` so this module — and with it the auth forms,
- * react-hook-form and zod — is fetched only when a guest opens the drawer.
- * The drawer sits in the storefront header, so before the split every
- * storefront page shipped all of that in its first load.
- */
+type SheetStep = "choose" | "signin" | "register";
+
 export function AccountDrawerContent({
   locale,
   close,
@@ -49,6 +42,7 @@ export function AccountDrawerContent({
   emailVerificationRequired,
 }: AccountDrawerContentProps) {
   const t = useTranslations();
+  const [step, setStep] = useState<SheetStep>("choose");
 
   const loginState = useLoginForm({ locale, onSuccess: close });
   const registerState = useRegisterForm({
@@ -59,16 +53,31 @@ export function AccountDrawerContent({
 
   const showDemoCredentials = demoCredentials.length > 0;
 
+  const title = loginState.requires2FA
+    ? t("auth.twoFactorTitle")
+    : step === "signin"
+      ? t("auth.signIn")
+      : step === "register"
+        ? t("auth.signUp")
+        : t("common.account");
+
   return (
     <div className="flex min-h-full flex-col pb-[env(safe-area-inset-bottom)]">
-      {/* Same sticky bar as the menu drawer: the sheet's default close
-          button floats over the content at 70% opacity, this one is a real
-          36px target that stays put while a long form scrolls. */}
       <div className="sticky top-0 z-10 flex items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        {!loginState.requires2FA && step !== "choose" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setStep("choose")}
+            className="h-9 w-9 shrink-0 rounded-full"
+            aria-label="Back to account options"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+        ) : null}
         <SheetTitle className="min-w-0 flex-1 truncate text-base font-bold">
-          {loginState.requires2FA
-            ? t("auth.twoFactorTitle")
-            : t("common.account")}
+          {title}
         </SheetTitle>
         <SheetClose className="grid h-9 w-9 shrink-0 place-items-center rounded-full border bg-muted/60 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95">
           <X className="h-[18px] w-[18px]" />
@@ -77,11 +86,9 @@ export function AccountDrawerContent({
       </div>
 
       {loginState.requires2FA ? (
-        /* Takes over the whole drawer — swapping tabs mid-challenge would
-           lose the pending sign-in. */
         <div className="px-5 py-5">
           <div className="mb-4 flex flex-col items-center gap-2 text-center">
-            <Shield className="h-10 w-10 text-store-link" />
+            <Shield className="h-10 w-10 text-primary" />
             <p className="text-sm text-muted-foreground">
               {t("auth.twoFactorDescription")}
             </p>
@@ -95,58 +102,96 @@ export function AccountDrawerContent({
             {t("auth.backToLogin")}
           </Button>
         </div>
-      ) : (
-        <Tabs defaultValue="signin" className="gap-0">
-          <div className="px-5 pt-4">
-            <TabsList className="w-full">
-              <TabsTrigger value="signin">{t("auth.signIn")}</TabsTrigger>
-              <TabsTrigger value="register">
-                {t("auth.signUp")}
-              </TabsTrigger>
-            </TabsList>
+      ) : step === "choose" ? (
+        <div className="space-y-4 px-5 py-6">
+          <div className="space-y-1 text-center">
+            <p className="text-base font-semibold text-foreground">
+              Welcome to your account
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Sign in to track orders, save favorites, and check out faster, or create a new account.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-1">
+            <Button
+              type="button"
+              onClick={() => setStep("signin")}
+              className="h-11 w-full gap-2 rounded-full font-semibold active:scale-[0.98]"
+            >
+              <LogIn className="h-4 w-4" />
+              Login
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setStep("register")}
+              className="h-11 w-full gap-2 rounded-full border-border/70 bg-background/60 font-semibold backdrop-blur-md active:scale-[0.98]"
+            >
+              <UserPlus className="h-4 w-4" />
+              Create account
+            </Button>
+          </div>
+        </div>
+      ) : step === "signin" ? (
+        <div className="px-5 py-5">
+          <LoginOAuthButtons
+            state={loginState}
+            oauthEnabled={oauthEnabled}
+            dividerClassName="bg-background"
+          />
+          <LoginFields state={loginState} error={loginState.error} />
+
+          <div className="mt-4 text-center text-xs text-muted-foreground">
+            New here?{" "}
+            <button
+              type="button"
+              onClick={() => setStep("register")}
+              className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
+            >
+              Create account
+            </button>
           </div>
 
-          <TabsContent value="signin" className="px-5 py-5">
-            <LoginOAuthButtons
-              state={loginState}
-              oauthEnabled={oauthEnabled}
-              dividerClassName="bg-background"
-            />
-            <LoginFields state={loginState} error={loginState.error} />
-
-            {showDemoCredentials && (
-              <>
-                <Separator className="my-5" />
-                <div className="mb-2">
-                  <p className="text-sm font-semibold">
-                    Demo account login credentials
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Select a role to fill the login form.
-                  </p>
-                </div>
-                <DemoCredentialsList
-                  state={loginState}
-                  credentials={demoCredentials}
-                />
-              </>
-            )}
-          </TabsContent>
-
-          {/* No "become a vendor" pitch here — that lives on the full
-              /register page, where there is room for it. */}
-          <TabsContent value="register" className="px-5 py-5">
-            <RegisterOAuthButtons
-              state={registerState}
-              oauthEnabled={oauthEnabled}
-              dividerClassName="bg-background"
-            />
-            <RegisterFields state={registerState} />
-            <div className="pt-4">
-              <RegisterTermsNotice />
-            </div>
-          </TabsContent>
-        </Tabs>
+          {showDemoCredentials && (
+            <>
+              <Separator className="my-5" />
+              <div className="mb-2">
+                <p className="text-sm font-semibold">
+                  Demo account login credentials
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Select a role to fill the login form.
+                </p>
+              </div>
+              <DemoCredentialsList
+                state={loginState}
+                credentials={demoCredentials}
+              />
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="px-5 py-5">
+          <RegisterOAuthButtons
+            state={registerState}
+            oauthEnabled={oauthEnabled}
+            dividerClassName="bg-background"
+          />
+          <RegisterFields state={registerState} />
+          <div className="mt-4 text-center text-xs text-muted-foreground">
+            Already have an account?{" "}
+            <button
+              type="button"
+              onClick={() => setStep("signin")}
+              className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
+            >
+              Login
+            </button>
+          </div>
+          <div className="pt-4">
+            <RegisterTermsNotice />
+          </div>
+        </div>
       )}
     </div>
   );

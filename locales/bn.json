@@ -4426,6 +4426,7 @@
       "abandonedCheckouts": "পরিত্যক্ত চেকআউট",
       "globalVariants": "গ্লোবাল ভ্যারিয়েন্ট",
       "brands": "ব্র্যান্ড",
+      "productBadges": "পণ্যের ব্যাজ",
       "shipping": "শিপিং",
       "inbox": "ইনবক্স",
       "boosts": "বুস্টিং",
@@ -4457,8 +4458,7 @@
       "affiliates": "Affiliates",
       "affiliatePayouts": "অ্যাফিলিয়েট পেআউট",
       "riderApplications": "আবেদন",
-      "riderPayouts": "পেআউট",
-      "productBadges": "প্রোডাক্ট ব্যাজ"
+      "riderPayouts": "পেআউট"
     },
     "dashboardSubtitle": "স্বাগতম! এখানে কি হচ্ছে দেখুন।",
     "totalRevenue": "মোট আয়",

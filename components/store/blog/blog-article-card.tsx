@@ -88,9 +88,13 @@ export function BlogArticleCard({
               )}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-foreground sm:text-sm">
-                By {article.authorName}
-              </p>
+              {article.authorName?.trim() ? (
+                <p className="truncate text-xs font-semibold text-foreground sm:text-sm">
+                  {/^by\s+/i.test(article.authorName.trim())
+                    ? article.authorName.trim()
+                    : `By ${article.authorName.trim()}`}
+                </p>
+              ) : null}
               <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
                 {formatDate(article.publishedAt)}
               </p>
@@ -102,7 +106,7 @@ export function BlogArticleCard({
             // (globals.css) — raw CTAs opt in so "Square"/"Rounded" reshape
             // them like every real Button.
             data-slot="button"
-            className="group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-foreground/80 bg-background px-3 text-[11px] font-semibold text-foreground transition-colors hover:border-primary hover:text-store-link sm:h-9 sm:gap-2 sm:px-5 sm:text-xs"
+            className="group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-foreground/80 bg-background px-3 text-[11px] font-semibold text-foreground transition-colors hover:border-primary hover:text-primary sm:h-9 sm:gap-2 sm:px-5 sm:text-xs"
           >
             Read More
             <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 sm:h-3.5 sm:w-3.5" />

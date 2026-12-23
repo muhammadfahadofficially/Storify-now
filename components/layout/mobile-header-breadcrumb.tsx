@@ -17,9 +17,6 @@ interface MobileHeaderBreadcrumbProps {
   productContext?: HeaderProductContext | null;
   enableProductContext?: boolean;
   cycleIntervalMs?: number;
-  mainLogoUrl?: string;
-  brandName?: string;
-  isVisible?: boolean;
   className?: string;
 }
 
@@ -55,9 +52,6 @@ export function MobileHeaderBreadcrumb({
   productContext = null,
   enableProductContext = true,
   cycleIntervalMs = 4500,
-  mainLogoUrl,
-  brandName,
-  isVisible = true,
   className,
 }: MobileHeaderBreadcrumbProps) {
   const reducedMotion = Boolean(useReducedMotion());
@@ -68,19 +62,8 @@ export function MobileHeaderBreadcrumb({
 
   const slides: HeaderCenterSlide[] = useMemo(() => {
     // Product Page: Category first -> Brand (Admin logo) second, NEVER product title
-    const logoSlide: HeaderCenterSlide | null = mainLogoUrl
-      ? {
-          key: "brand-main-logo",
-          label: brandName || "",
-          href: "/",
-          logoUrl: mainLogoUrl,
-          logoOnly: true,
-        }
-      : null;
-
     if (isProductPage && enableProductContext && productContext) {
       const list: HeaderCenterSlide[] = [];
-      if (logoSlide) list.push(logoSlide);
       if (productContext.categoryName) {
         list.push({
           key: `cat-${productContext.categorySlug || productContext.categoryName}`,
@@ -114,16 +97,14 @@ export function MobileHeaderBreadcrumb({
         ? filtered.slice(0, -1)
         : filtered;
 
-    const mapped: HeaderCenterSlide[] = finalItems.map((item, idx) => ({
+    return finalItems.map((item, idx) => ({
       key: `crumb-${idx}-${item.label}`,
       label: item.label,
       href: item.href,
       logoUrl: item.logoUrl,
       logoOnly: false,
     }));
-    if (logoSlide) return [logoSlide, ...mapped];
-    return mapped;
-  }, [brandName, enableProductContext, isProductPage, items, mainLogoUrl, productContext]);
+  }, [enableProductContext, isProductPage, items, productContext]);
 
   const slidesSignature = slides.map((s) => s.key).join("|");
 
@@ -133,19 +114,16 @@ export function MobileHeaderBreadcrumb({
     setDirection(1);
   }, [slidesSignature]);
 
-  // Smooth vertical one-by-one cycle: pauses when header is offscreen and lets long marquee lines finish before advancing
+  // Smooth vertical one-by-one cycle when 2+ items exist (Category -> Brand or Page -> Subpage)
   useEffect(() => {
-    if (slides.length <= 1 || !isVisible) return;
-    const activeSlide = slides[((activeIndex % slides.length) + slides.length) % slides.length];
-    const baseMs = Math.min(12000, Math.max(2800, Math.round(cycleIntervalMs || 4500)));
-    const labelLen = activeSlide && !activeSlide.logoOnly ? activeSlide.label.length : 0;
-    const dwellMs = labelLen > 20 ? Math.min(16000, Math.max(baseMs, 2600 + labelLen * 150)) : baseMs;
-    const id = window.setTimeout(() => {
+    if (slides.length <= 1) return;
+    const ms = Math.min(12000, Math.max(2600, Math.round(cycleIntervalMs || 4500)));
+    const id = window.setInterval(() => {
       setDirection(1);
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, dwellMs);
-    return () => window.clearTimeout(id);
-  }, [slides, activeIndex, cycleIntervalMs, slidesSignature, isVisible]);
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [slides.length, cycleIntervalMs, slidesSignature]);
 
   const stepSlide = (dir: 1 | -1) => {
     if (slides.length <= 1) return;
@@ -189,7 +167,7 @@ export function MobileHeaderBreadcrumb({
             alt={current.label || "Brand"}
             width={164}
             height={42}
-            className="h-7 w-auto max-w-[136px] rounded-md object-contain"
+            className="h-9 w-auto max-w-[148px] rounded-md object-contain"
           />
         ) : (
           <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md">
